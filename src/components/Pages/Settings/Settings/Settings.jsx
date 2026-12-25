@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Bell,
   Building2,
@@ -13,6 +14,7 @@ import {
   Save,
   Settings as SettingsIcon,
   ShieldCheck,
+  User,
   X,
 } from 'lucide-react';
 import Card from '../../../UI/Card';
@@ -58,7 +60,11 @@ const ROLE_PERMISSIONS = [
  * Centralizes all 8 configurable Solar Care rules & platform preferences.
  */
 const Settings = () => {
-  const [activeSection, setActiveSection] = useState('general');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedSection = searchParams.get('section');
+  const activeSection = SETTINGS_SECTIONS.some((s) => s.key === requestedSection)
+    ? requestedSection
+    : 'general';
   const [savedBanner, setSavedBanner] = useState('');
   const [confirmPricingSave, setConfirmPricingSave] = useState(false);
 
@@ -151,15 +157,9 @@ const Settings = () => {
 
   // G. Admin Account / Security Settings
   const [security, setSecurity] = useState({
-    adminName: 'Admin',
-    adminEmail: 'admin@solarcare.in',
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
     twoFactorEnabled: true,
     sessionTimeoutMins: 30,
     auditRetentionDays: 365,
-    passwordError: '',
   });
 
   // H. Legal & Policies
@@ -181,30 +181,6 @@ const Settings = () => {
     if (activeSection === 'pricing') {
       setConfirmPricingSave(true);
       return;
-    }
-
-    if (activeSection === 'security' && security.newPassword) {
-      if (security.newPassword.length < 8) {
-        setSecurity((s) => ({
-          ...s,
-          passwordError: 'New password must be at least 8 characters.',
-        }));
-        return;
-      }
-      if (security.newPassword !== security.confirmPassword) {
-        setSecurity((s) => ({
-          ...s,
-          passwordError: 'New password and confirmation do not match.',
-        }));
-        return;
-      }
-      setSecurity((s) => ({
-        ...s,
-        currentPassword: '',
-        newPassword: '',
-        confirmPassword: '',
-        passwordError: '',
-      }));
     }
 
     const sectionTitle =
@@ -264,7 +240,7 @@ const Settings = () => {
                 key={sec.key}
                 type="button"
                 onClick={() => {
-                  setActiveSection(sec.key);
+                  setSearchParams(sec.key === 'general' ? {} : { section: sec.key });
                   setSavedBanner('');
                 }}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors cursor-pointer text-left ${active
@@ -1279,81 +1255,35 @@ const Settings = () => {
             <div className="space-y-4">
               <Card
                 icon={Lock}
-                title="Admin Account & Security Configuration"
-                subtitle="Admin profile, password rotation, 2FA & session security controls"
+                title="Admin Account & Security"
+                subtitle="System-wide authentication policies, session timeout & audit retention"
               >
                 <div className="space-y-4 text-xs">
-                  {security.passwordError && (
-                    <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-rose-700">
-                      {security.passwordError}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/70 p-4">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="w-9 h-9 rounded-lg bg-[#00397F]/10 text-[#00397F] flex items-center justify-center shrink-0">
+                        <User className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900">
+                          Manage Your Profile &amp; Password
+                        </p>
+                        <p className="text-slate-600 mt-0.5">
+                          Update your name, phone number, email, preferred language, profile photo
+                          or password from the dedicated Profile page.
+                        </p>
+                      </div>
                     </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block font-medium text-slate-700 mb-1">Admin Name</label>
-                      <input
-                        type="text"
-                        value={security.adminName}
-                        onChange={(e) => setSecurity((s) => ({ ...s, adminName: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-medium text-slate-700 mb-1">Admin Email</label>
-                      <input
-                        type="email"
-                        value={security.adminEmail}
-                        onChange={(e) => setSecurity((s) => ({ ...s, adminEmail: e.target.value }))}
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                      />
-                    </div>
+                    <Link
+                      to="/profile"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3.5 py-2 text-xs font-semibold text-white shrink-0 transition-colors"
+                    >
+                      <User className="w-3.5 h-3.5" />
+                      <span>Open My Profile</span>
+                    </Link>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-                    <div>
-                      <label className="block font-medium text-slate-700 mb-1">
-                        Current Password
-                      </label>
-                      <input
-                        type="password"
-                        value={security.currentPassword}
-                        onChange={(e) =>
-                          setSecurity((s) => ({ ...s, currentPassword: e.target.value }))
-                        }
-                        placeholder="••••••••"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-medium text-slate-700 mb-1">New Password</label>
-                      <input
-                        type="password"
-                        value={security.newPassword}
-                        onChange={(e) =>
-                          setSecurity((s) => ({ ...s, newPassword: e.target.value }))
-                        }
-                        placeholder="Min 8 characters"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-medium text-slate-700 mb-1">
-                        Confirm Password
-                      </label>
-                      <input
-                        type="password"
-                        value={security.confirmPassword}
-                        onChange={(e) =>
-                          setSecurity((s) => ({ ...s, confirmPassword: e.target.value }))
-                        }
-                        placeholder="Repeat new password"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 items-center">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
                     <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
                       <input
                         type="checkbox"

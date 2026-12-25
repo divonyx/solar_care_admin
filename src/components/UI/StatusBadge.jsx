@@ -63,6 +63,7 @@ const STATUS_TO_VARIANT = {
   'under review': 'warning',
   medium: 'warning',
   inactive: 'danger',
+  blocked: 'danger',
   expired: 'danger',
   failed: 'danger',
   'payment failed': 'danger',

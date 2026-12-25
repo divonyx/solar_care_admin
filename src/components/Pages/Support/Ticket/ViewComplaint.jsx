@@ -1,39 +1,84 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import {
-  AlertOctagon,
   Building2, CheckCircle2,
-  Clock, Edit3, Image,
+  Clock, ExternalLink,
+  Image, Loader2,
   Lock, MessageSquare,
   MessageSquareWarning,
   Phone, RotateCcw,
-  Send, User, UserCog,
-  Video,
+  Send, Trash2,
+  User, Video,
 } from 'lucide-react';
+import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
-
+import { getComplaintById } from '../../../Redux/Services/complaintServices';
+import { mapApiComplaint } from './complaintHelpers';
 
 const ViewComplaint = ({
   complaint,
+  submitting = false,
   onClose,
   onEdit,
   onQuickAction,
   onPostMessage,
 }) => {
   const [drawerTab, setDrawerTab] = useState('details');
+  const [freshComplaint, setFreshComplaint] = useState(complaint);
+  const [loading, setLoading] = useState(false);
   const [messageType, setMessageType] = useState('response');
   const [messageText, setMessageText] = useState('');
+  const [messageError, setMessageError] = useState('');
+
+  const rawId = complaint?.rawId;
+
+  useEffect(() => {
+    if (!rawId) return;
+    const controller = new AbortController();
+
+    const loadDetail = async () => {
+      setLoading(true);
+      try {
+        const res = await getComplaintById(rawId, controller.signal);
+        if (res?.data) {
+          setFreshComplaint(mapApiComplaint(res.data));
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDetail();
+    return () => controller.abort();
+  }, [rawId]);
 
   if (!complaint) return null;
 
-  const handleSendMessage = (event) => {
+  const active = freshComplaint || complaint;
+
+  const handleSendMessage = async (event) => {
     event.preventDefault();
-    if (!messageText.trim()) return;
-    onPostMessage?.(complaint.id, {
-      kind: messageType,
-      text: messageText.trim(),
-    });
-    setMessageText('');
+    if (!messageText.trim()) {
+      setMessageError('Please enter a message before posting.');
+      return;
+    }
+    setMessageError('');
+    try {
+      await onPostMessage?.(active.rawId, {
+        kind: messageType,
+        text: messageText.trim(),
+      });
+      setMessageText('');
+    } catch {
+      // Toast handled by parent
+    }
   };
 
   return (
@@ -50,27 +95,16 @@ const ViewComplaint = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                {complaint.id} · {complaint.category}
+                {active.id} · {active.category}
               </h2>
-              <StatusBadge status={complaint.priority} />
-              <StatusBadge status={complaint.status} />
+              <StatusBadge status={active.priority} />
+              <StatusBadge status={active.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {complaint.customerName} · Booking {complaint.relatedBooking} · Submitted{' '}
-              {complaint.submittedAt}
+              {active.customerName} · {active.subscriptionId} · Submitted {active.submittedAt}
             </p>
           </div>
         </div>
-      }
-      headerActions={
-        <button
-          type="button"
-          onClick={() => onEdit?.(complaint)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
-        >
-          <Edit3 className="w-3.5 h-3.5" />
-          <span>Assign / Update</span>
-        </button>
       }
     >
       <div className="flex flex-col h-full">
@@ -82,7 +116,7 @@ const ViewComplaint = ({
             },
             {
               key: 'timeline',
-              label: `Timeline & Conversation (${complaint.conversation.length})`,
+              label: `Timeline & Response (${active.timeline.length})`
             },
           ].map((tab) => (
             <button
@@ -99,57 +133,53 @@ const ViewComplaint = ({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
+          {loading && (
+            <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+              <Loader variant="inline" size="sm" text="Refreshing complaint details..." />
+            </div>
+          )}
+
           {drawerTab === 'details' && (
             <>
               <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex flex-wrap items-center gap-2">
-                {complaint.status === 'Submitted' && (
+                {active.statusRaw === 'submitted' && (
                   <button
                     type="button"
-                    onClick={() => onQuickAction?.('acknowledge', complaint)}
+                    onClick={() => onQuickAction?.('acknowledge', active)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Acknowledge Complaint</span>
+                    <span>Acknowledge</span>
+                  </button>
+                )}
+                {active.statusRaw !== 'resolved' && active.statusRaw !== 'rejected' && (
+                  <button
+                    type="button"
+                    onClick={() => onQuickAction?.('resolve', active)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Resolve</span>
+                  </button>
+                )}
+                {active.statusRaw === 'resolved' && (
+                  <button
+                    type="button"
+                    onClick={() => onQuickAction?.('reopen', active)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reopen</span>
                   </button>
                 )}
                 <button
                   type="button"
-                  onClick={() => onEdit?.(complaint)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
+                  onClick={() => onQuickAction?.('delete', active)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
                 >
-                  <UserCog className="w-3.5 h-3.5 text-[#00397F]" />
-                  <span>Assign Staff / Change Priority</span>
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete</span>
                 </button>
-                {complaint.status !== 'Resolved' && complaint.status !== 'Rejected' && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onQuickAction?.('escalate', complaint)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
-                    >
-                      <AlertOctagon className="w-3.5 h-3.5" />
-                      <span>Escalate Complaint</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onQuickAction?.('resolve', complaint)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Resolve Complaint</span>
-                    </button>
-                  </>
-                )}
-                {complaint.status === 'Resolved' && (
-                  <button
-                    type="button"
-                    onClick={() => onQuickAction?.('reopen', complaint)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reopen Complaint</span>
-                  </button>
-                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -158,81 +188,122 @@ const ViewComplaint = ({
                     <User className="w-3.5 h-3.5 text-[#00397F]" />
                     Customer Information
                   </h3>
-                  <p className="font-bold text-slate-900 text-sm">{complaint.customerName}</p>
+                  <p className="font-bold text-slate-900 text-sm">{active.customerName}</p>
                   <p className="text-slate-600 inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-[#00397F]" />
-                    {complaint.customerMobile}
+                    {active.customerMobile}
                   </p>
                   <p className="text-slate-500">
-                    Preferred Contact: <strong className="text-slate-700">{complaint.preferredContactTime}</strong>
+                    Preferred Contact:{' '}
+                    <strong className="text-slate-700">{active.preferredContactTime}</strong>
                   </p>
                 </div>
 
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2 text-xs">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-sky-600" />
-                    Related Service Details
+                    Related Property &amp; Subscription
                   </h3>
-                  <p className="font-bold text-slate-900 text-sm">{complaint.propertyName}</p>
+                  <p className="font-bold text-slate-900 text-sm">{active.propertyName}</p>
                   <p className="text-slate-600">
-                    Installation: <strong>{complaint.installationId || 'INST-Linked'}</strong> ·
-                    Subscription: <strong>{complaint.subscriptionId}</strong>
+                    Installation: <strong>{active.installationName || active.installationId}</strong>
                   </p>
                   <p className="text-slate-600">
-                    Service Visit: <strong>{complaint.relatedService || '—'}</strong> · Booking:{' '}
-                    <strong>{complaint.relatedBooking}</strong>
+                    Subscription: <strong>{active.subscriptionId}</strong>
+                    {active.planName ? ` · ${active.planName}` : ''}
                   </p>
                   <p className="text-slate-500">
-                    Assigned Staff: <strong className="text-slate-800">{complaint.assignedStaff}</strong>
+                    Assigned To: <strong className="text-slate-800">{active.assignedStaff}</strong>
                   </p>
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2 text-xs">
+              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-1.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Complaint Description
+                  {active.subject}
                 </h3>
                 <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-                  {complaint.description}
+                  {active.description || 'No description provided.'}
                 </p>
               </div>
 
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Uploaded Photos & Videos ({complaint.attachments.length})
+                  Uploaded Attachments ({active.attachments.length})
                 </h3>
-                {complaint.attachments.length === 0 ? (
+                {active.attachments.length === 0 ? (
                   <p className="text-slate-400">No photos or videos attached by the customer.</p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {complaint.attachments.map((att, idx) => (
-                      <div
+                    {active.attachments.map((att, idx) => (
+                      <a
                         key={`${att.name}-${idx}`}
-                        className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center gap-2.5"
+                        href={att.url || '#'}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-xl border border-slate-200 bg-slate-50 hover:border-[#00397F] overflow-hidden flex flex-col transition-colors"
                       >
-                        <span className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0">
-                          {att.kind === 'video' ? (
-                            <Video className="w-4 h-4 text-violet-600" />
-                          ) : (
-                            <Image className="w-4 h-4 text-sky-600" />
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-800 truncate">{att.name}</p>
-                          <p className="text-[11px] text-slate-400 capitalize">
-                            {att.kind} attachment · Verified
-                          </p>
+                        {att.kind === 'photo' && att.url ? (
+                          <img
+                            src={att.url}
+                            alt={att.name}
+                            className="w-full h-36 object-cover bg-slate-100"
+                          />
+                        ) : (
+                          <div className="w-full h-24 bg-slate-100 flex items-center justify-center">
+                            {att.kind === 'video' ? (
+                              <Video className="w-6 h-6 text-violet-600" />
+                            ) : (
+                              <Image className="w-6 h-6 text-sky-600" />
+                            )}
+                          </div>
+                        )}
+                        <div className="p-2.5 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-800 truncate">{att.name}</p>
+                            <p className="text-[11px] text-slate-400 capitalize">
+                              {att.kind} attachment
+                            </p>
+                          </div>
+                          {att.url && <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
                         </div>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 )}
               </div>
 
-              {complaint.resolutionNotes && (
-                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-1 text-xs">
-                  <p className="font-bold text-[#00224D]">Resolution Notes</p>
-                  <p className="text-[#00397F]">{complaint.resolutionNotes}</p>
+              {(active.supportResponse || active.internalNotes) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  {active.supportResponse && (
+                    <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-1">
+                      <p className="font-bold text-[#00224D]">Support Response (Customer)</p>
+                      <p className="text-[#00397F]">{active.supportResponse}</p>
+                    </div>
+                  )}
+                  {active.internalNotes && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-1">
+                      <p className="font-bold text-amber-900 inline-flex items-center gap-1">
+                        <Lock className="w-3 h-3" />
+                        Internal Notes
+                      </p>
+                      <p className="text-amber-800">{active.internalNotes}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {(active.resolutionReason || active.resolutionNotes) && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-1 text-xs">
+                  <p className="font-bold text-emerald-900">
+                    Resolution{active.resolutionReason ? `: ${active.resolutionReason}` : ''}
+                  </p>
+                  {active.resolutionNotes && (
+                    <p className="text-emerald-800">{active.resolutionNotes}</p>
+                  )}
+                  {active.resolvedAt && (
+                    <p className="text-[11px] text-emerald-700/80">Resolved on {active.resolvedAt}</p>
+                  )}
                 </div>
               )}
             </>
@@ -245,54 +316,42 @@ const ViewComplaint = ({
                   <Clock className="w-3.5 h-3.5 text-[#00397F]" />
                   Complaint Status Timeline
                 </h3>
-                <ol className="relative border-l-2 border-blue-200 ml-2.5 space-y-3.5 pl-5">
-                  {complaint.timeline.map((step, idx) => (
-                    <li key={`${step.status}-${idx}`} className="relative">
-                      <span className="absolute -left-[27px] top-0.5 w-3.5 h-3.5 rounded-full bg-[#00397F] ring-4 ring-white" />
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-slate-800">{step.status}</span>
-                        <span className="text-slate-400">{step.at}</span>
-                      </div>
-                      {step.note && <p className="text-[11.5px] text-slate-500 mt-0.5">{step.note}</p>}
-                    </li>
-                  ))}
-                </ol>
+                {active.timeline.length === 0 ? (
+                  <p className="text-xs text-slate-400">No timeline events recorded yet.</p>
+                ) : (
+                  <ol className="relative border-l-2 border-blue-200 ml-2.5 space-y-3.5 pl-5">
+                    {active.timeline.map((step, idx) => (
+                      <li key={`${step.status}-${idx}`} className="relative">
+                        <span className="absolute -left-[27px] top-0.5 w-3.5 h-3.5 rounded-full bg-[#00397F] ring-4 ring-white" />
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-slate-800">{step.status}</span>
+                          <span className="text-slate-400">{step.at}</span>
+                        </div>
+                        {step.note && (
+                          <p className="text-[11.5px] text-slate-600 mt-0.5">{step.note}</p>
+                        )}
+                        {(step.byName || step.byRole) && (
+                          <p className="text-[11px] text-slate-400 mt-0.5">
+                            By {step.byName || step.byRole}
+                            {step.byName && step.byRole ? ` (${step.byRole})` : ''}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
 
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
-                  Conversation & Internal Notes
+                  Post Response or Internal Note
                 </h3>
-
-                <div className="space-y-2.5">
-                  {complaint.conversation.map((entry, idx) => {
-                    const isInternal = entry.kind === 'internal';
-                    return (
-                      <div
-                        key={`${entry.at}-${idx}`}
-                        className={`rounded-xl border p-3 text-xs ${isInternal
-                          ? 'bg-amber-50/70 border-amber-200'
-                          : entry.senderRole === 'Customer'
-                            ? 'bg-slate-50 border-slate-200'
-                            : 'bg-blue-50/60 border-blue-200'}`}
-                      >
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-bold text-slate-800 inline-flex items-center gap-1">
-                            {isInternal && <Lock className="w-3 h-3 text-amber-700" />}
-                            {entry.sender} ({isInternal ? 'Internal Note' : entry.senderRole})
-                          </span>
-                          <span className="text-slate-400">{entry.at}</span>
-                        </div>
-                        <p className="text-slate-700 mt-1">{entry.text}</p>
-                      </div>
-                    );
-                  })}
-                </div>
 
                 <form
                   onSubmit={handleSendMessage}
-                  className="pt-3 border-t border-slate-100 space-y-2"
+                  noValidate
+                  className="space-y-2.5"
                 >
                   <div className="flex items-center gap-2">
                     <button
@@ -302,7 +361,7 @@ const ViewComplaint = ({
                         ? 'bg-[#00397F] text-white'
                         : 'bg-slate-100 text-slate-600'}`}
                     >
-                      Admin Response (Customer)
+                      Support Response (Customer)
                     </button>
                     <button
                       type="button"
@@ -318,22 +377,33 @@ const ViewComplaint = ({
                     <input
                       type="text"
                       value={messageText}
-                      onChange={(e) => setMessageText(e.target.value)}
+                      onChange={(e) => {
+                        setMessageText(e.target.value);
+                        if (messageError) setMessageError('');
+                      }}
                       placeholder={
                         messageType === 'internal'
                           ? 'Add internal note (only visible to staff)...'
                           : 'Reply to customer...'
                       }
-                      className="flex-1 min-w-0 rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm focus:border-[#00397F] focus:outline-none"
+                      className={`flex-1 min-w-0 rounded-lg border px-3 py-2 text-xs sm:text-sm focus:outline-none ${messageError
+                        ? 'border-red-500 focus:border-red-500'
+                        : 'border-slate-200 focus:border-[#00397F]'}`}
                     />
                     <button
                       type="submit"
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer shrink-0"
+                      disabled={submitting}
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer shrink-0"
                     >
-                      <Send className="w-3.5 h-3.5" />
+                      {submitting ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Send className="w-3.5 h-3.5" />
+                      )}
                       <span>Post</span>
                     </button>
                   </div>
+                  {messageError && <p className="text-xs text-red-600">{messageError}</p>}
                 </form>
               </div>
             </div>

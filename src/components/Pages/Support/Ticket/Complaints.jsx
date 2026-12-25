@@ -1,15 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import {
-  CheckCircle2,
-  Clock,
-  Download,
-  Edit3,
-  Eye,
-  Inbox,
+  CheckCircle2, Clock,
+  Edit3, Eye, Inbox,
   MessageSquareWarning,
-  RotateCcw,
-  Search,
-  Wrench,
+  RotateCcw, Search,
+  Trash2, Wrench,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
 import ConfirmModel from '../../../UI/ConfirmModel';
@@ -17,168 +14,47 @@ import DataTable from '../../../UI/DataTable';
 import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
+import {
+  deleteComplaint,
+  getComplaints,
+  updateComplaint,
+} from '../../../Redux/Services/complaintServices';
+import {
+  COMPLAINT_STATUS_OPTIONS,
+  mapApiComplaint,
+} from './complaintHelpers';
 import ManageComplaint from './ManageComplaint';
 import ViewComplaint from './ViewComplaint';
 
-const INITIAL_COMPLAINTS = [
-  {
-    id: 'CMP-891',
-    customerId: 'CUST-004',
-    customerName: 'Neha Mehta',
-    customerMobile: '+91 90123 45678',
-    preferredContactTime: '09:00 AM – 11:00 AM',
-    propertyName: 'Sunview Bungalows 4B',
-    installationId: 'INST-121',
-    relatedBooking: 'BK-2035',
-    relatedService: 'SRV-292',
-    subscriptionId: 'SUB-1051',
-    category: 'Missed Visit',
-    submittedAt: '17 Dec 2026',
-    ageLabel: '3h ago',
-    priority: 'High',
-    assignedStaff: 'Karan Patel (Tech)',
-    status: 'Technician Visit Required',
-    description:
-      'Technician marked unable to access terrace at 8:35 AM, but our security guard had the spare key. Please re-send technician today.',
-    resolutionNotes: '',
-    attachments: [{ name: 'gate-cctv-timestamp.jpg', kind: 'photo' }],
-    timeline: [
-      { status: 'Submitted', at: '17 Dec · 09:10 AM', note: 'Submitted via Customer Mobile App' },
-      { status: 'Acknowledged', at: '17 Dec · 09:25 AM', note: 'Auto-acknowledged & escalated (High Priority)' },
-      { status: 'Technician Visit Required', at: '17 Dec · 10:00 AM', note: 'Reassigned to Karan Patel for same-day slot' },
-    ],
-    conversation: [
-      { sender: 'Neha Mehta', senderRole: 'Customer', kind: 'customer', at: '09:10 AM', text: 'Please arrange a re-visit today after 4 PM.' },
-      { sender: 'Support Lead', senderRole: 'Staff', kind: 'internal', at: '09:30 AM', text: 'Verified guard log; coordinating with Karan Patel for 5 PM.' },
-      { sender: 'Operations Manager', senderRole: 'Admin', kind: 'response', at: '10:00 AM', text: 'We have scheduled a priority visit today between 5:00 PM and 6:00 PM.' },
-    ],
-  },
-  {
-    id: 'CMP-890',
-    customerId: 'CUST-008',
-    customerName: 'Apex Textile Mills',
-    customerMobile: '+91 97777 67676',
-    preferredContactTime: '11:00 AM – 04:00 PM',
-    propertyName: 'GIDC Plot 44, Unit B',
-    installationId: 'INST-148',
-    relatedBooking: 'BK-2031',
-    relatedService: 'SRV-298',
-    subscriptionId: 'SUB-1064',
-    category: 'Cleaning Quality',
-    submittedAt: '16 Dec 2026',
-    ageLabel: '1d ago',
-    priority: 'Medium',
-    assignedStaff: 'Operations Manager',
-    status: 'Under Review',
-    description:
-      'Lower edge of West Shed rows 3 and 4 still had hard-water residue streaks after drying.',
-    resolutionNotes: '',
-    attachments: [
-      { name: 'west-shed-row3.jpg', kind: 'photo' },
-      { name: 'walkthrough-clip.mp4', kind: 'video' },
-    ],
-    timeline: [
-      { status: 'Submitted', at: '16 Dec · 04:15 PM', note: 'Submitted with 1 photo & 1 video' },
-      { status: 'Under Review', at: '16 Dec · 05:00 PM', note: 'Reviewing against service report SRV-298' },
-    ],
-    conversation: [
-      { sender: 'Vikash Singh', senderRole: 'Customer', kind: 'customer', at: '16 Dec · 04:15 PM', text: 'Sharing video of water marks on lower edges.' },
-    ],
-  },
-  {
-    id: 'CMP-889',
-    customerId: 'CUST-002',
-    customerName: 'Ramesh Patel',
-    customerMobile: '+91 98245 67890',
-    preferredContactTime: 'Anytime',
-    propertyName: 'Surya Row House 7',
-    installationId: 'INST-109',
-    relatedBooking: 'BK-2032',
-    relatedService: 'SRV-295',
-    subscriptionId: 'SUB-1008',
-    category: 'Panel Damage Concern',
-    submittedAt: '15 Dec 2026',
-    ageLabel: '2d ago',
-    priority: 'High',
-    assignedStaff: 'Mahesh Joshi (Tech)',
-    status: 'Submitted',
-    description:
-      'Technician flagged a hairline crack on panel #7; customer wants confirmation whether it existed prior to cleaning.',
-    resolutionNotes: '',
-    attachments: [{ name: 'panel-7-crack.jpg', kind: 'photo' }],
-    timeline: [
-      { status: 'Submitted', at: '15 Dec · 12:30 PM', note: 'Customer requested pre-wash photo verification' },
-    ],
-    conversation: [
-      { sender: 'Ramesh Patel', senderRole: 'Customer', kind: 'customer', at: '15 Dec · 12:30 PM', text: 'Please share the timestamped before-cleaning photo of Panel #7.' },
-    ],
-  },
-  {
-    id: 'CMP-888',
-    customerId: 'CUST-003',
-    customerName: 'Dhaval Patel',
-    customerMobile: '+91 99099 88777',
-    preferredContactTime: '02:00 PM – 05:00 PM',
-    propertyName: 'Patel Precision Plant 1',
-    relatedBooking: 'BK-2024',
-    subscriptionId: 'SUB-1042',
-    category: 'Billing/Payment',
-    submittedAt: '14 Dec 2026',
-    ageLabel: '3d ago',
-    priority: 'Low',
-    assignedStaff: 'Support Lead (Ankit)',
-    status: 'Resolved',
-    description:
-      'Requested updated GST invoice copy for annual industrial renewal payment TXN-87119.',
-    resolutionNotes: 'Generated and emailed revised GST tax invoice INV-2026-1042; customer confirmed receipt.',
-    attachments: [],
-    timeline: [
-      { status: 'Submitted', at: '14 Dec · 10:00 AM', note: 'Ticket opened' },
-      { status: 'Resolved', at: '14 Dec · 03:45 PM', note: 'Revised invoice sent & confirmed' },
-    ],
-    conversation: [
-      { sender: 'Support Lead', senderRole: 'Admin', kind: 'response', at: '14 Dec · 03:45 PM', text: 'Revised GST invoice uploaded to your Payments tab.' },
-    ],
-  },
-  {
-    id: 'CMP-886',
-    customerId: 'CUST-005',
-    customerName: 'Sanjay Kumar',
-    customerMobile: '+91 90909 90909',
-    preferredContactTime: 'Morning',
-    propertyName: 'Shantiniketan Apt Terrace',
-    relatedBooking: 'BK-2019',
-    subscriptionId: 'SUB-1055',
-    category: 'Scheduling',
-    submittedAt: '12 Dec 2026',
-    ageLabel: '5d ago',
-    priority: 'Medium',
-    assignedStaff: 'Operations Manager',
-    status: 'Reopened',
-    description:
-      'December slot was moved by mistake when customer only wanted to verify weekend slot.',
-    resolutionNotes: 'Original Month 10 slot restored; customer reopened to confirm SMS reminder.',
-    attachments: [],
-    timeline: [
-      { status: 'Submitted', at: '12 Dec · 11:00 AM', note: 'Slot inquiry' },
-      { status: 'Resolved', at: '12 Dec · 02:00 PM', note: 'Slot restored' },
-      { status: 'Reopened', at: '16 Dec · 09:00 AM', note: 'Customer reopened requesting WhatsApp confirmation' },
-    ],
-    conversation: [
-      { sender: 'Sanjay Kumar', senderRole: 'Customer', kind: 'customer', at: '16 Dec · 09:00 AM', text: 'Reopening to confirm the updated time on WhatsApp.' },
-    ],
-  },
-];
-
 const Complaints = () => {
-  const [complaints, setComplaints] = useState(INITIAL_COMPLAINTS);
+  const [complaints, setComplaints] = useState([]);
+  const [summary, setSummary] = useState({
+    total: 0,
+    open: 0,
+    submitted: 0,
+    acknowledged: 0,
+    under_review: 0,
+    technician_visit_required: 0,
+    resolved: 0,
+    rejected: 0,
+    reopened: 0,
+    high_or_urgent_open: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [categoryFilter, setCategoryFilter] = useState('All');
-  const [priorityFilter, setPriorityFilter] = useState('All');
-  const [staffFilter, setStaffFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 10,
+    total_pages: 1,
+  });
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const [selectedComplaintId, setSelectedComplaintId] = useState(null);
   const [manageTarget, setManageTarget] = useState(null);
@@ -188,219 +64,228 @@ const Complaints = () => {
     complaint: null,
   });
 
+  const refreshComplaints = useCallback(() => {
+    setRefreshKey((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchComplaintsList = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const res = await getComplaints(
+          {
+            page: currentPage,
+            limit: pageSize,
+            search: debouncedSearch,
+            status: statusFilter,
+          },
+          controller.signal
+        );
+
+        const rows = Array.isArray(res?.data) ? res.data.map(mapApiComplaint) : [];
+        setComplaints(rows);
+
+        if (res?.summary) {
+          setSummary({
+            total: Number(res.summary.total ?? rows.length),
+            open: Number(res.summary.open ?? 0),
+            submitted: Number(res.summary.submitted ?? 0),
+            acknowledged: Number(res.summary.acknowledged ?? 0),
+            under_review: Number(res.summary.under_review ?? 0),
+            technician_visit_required: Number(res.summary.technician_visit_required ?? 0),
+            resolved: Number(res.summary.resolved ?? 0),
+            rejected: Number(res.summary.rejected ?? 0),
+            reopened: Number(res.summary.reopened ?? 0),
+            high_or_urgent_open: Number(res.summary.high_or_urgent_open ?? 0),
+          });
+        }
+
+        if (res?.pagination) {
+          setPagination({
+            total: Number(res.pagination.total ?? rows.length),
+            page: Number(res.pagination.page ?? currentPage),
+            limit: Number(res.pagination.limit ?? pageSize),
+            total_pages: Number(res.pagination.total_pages ?? 1),
+          });
+        } else {
+          setPagination({
+            total: rows.length,
+            page: currentPage,
+            limit: pageSize,
+            total_pages: 1,
+          });
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        const msg = err.response?.data?.message || err.message || 'Failed to load complaints.';
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchComplaintsList();
+    return () => controller.abort();
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+
   const selectedComplaint = useMemo(
-    () => complaints.find((c) => c.id === selectedComplaintId) || null,
+    () => complaints.find((c) => c.rawId === selectedComplaintId) || null,
     [complaints, selectedComplaintId]
   );
 
-  const staffOptions = useMemo(
-    () => ['All', ...Array.from(new Set(complaints.map((c) => c.assignedStaff)))],
-    [complaints]
-  );
-
-  const filteredComplaints = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return complaints.filter((c) => {
-      if (q) {
-        const matches =
-          c.id.toLowerCase().includes(q) ||
-          c.customerName.toLowerCase().includes(q) ||
-          c.relatedBooking.toLowerCase().includes(q) ||
-          c.description.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      if (statusFilter !== 'All' && c.status !== statusFilter) return false;
-      if (categoryFilter !== 'All' && c.category !== categoryFilter) return false;
-      if (priorityFilter !== 'All' && c.priority !== priorityFilter) return false;
-      if (staffFilter !== 'All' && c.assignedStaff !== staffFilter) return false;
-      return true;
-    });
-  }, [complaints, searchQuery, statusFilter, categoryFilter, priorityFilter, staffFilter]);
-
-  const paginatedComplaints = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredComplaints.slice(start, start + pageSize);
-  }, [filteredComplaints, currentPage, pageSize]);
-
-  const stats = useMemo(() => {
-    const total = complaints.length;
-    const submitted = complaints.filter((c) => c.status === 'Submitted').length;
-    const underReview = complaints.filter((c) => c.status === 'Under Review').length;
-    const techVisit = complaints.filter((c) => c.status === 'Technician Visit Required').length;
-    const resolved = complaints.filter((c) => c.status === 'Resolved').length;
-    const reopened = complaints.filter((c) => c.status === 'Reopened').length;
-    return { total, submitted, underReview, techVisit, resolved, reopened };
-  }, [complaints]);
-
-  const handleSaveTicketUpdate = (ticketId, payload) => {
-    const nowLabel = '17 Dec · Now';
-    setComplaints((prev) =>
-      prev.map((c) => {
-        if (c.id !== ticketId) return c;
-        const newConvo = [...c.conversation];
-        if (payload.internalNote) {
-          newConvo.push({
-            sender: 'Admin',
-            senderRole: 'Staff',
-            kind: 'internal',
-            at: nowLabel,
-            text: payload.internalNote,
-          });
-        }
-        if (payload.adminResponse) {
-          newConvo.push({
-            sender: 'Admin',
-            senderRole: 'Admin',
-            kind: 'response',
-            at: nowLabel,
-            text: payload.adminResponse,
-          });
-        }
-
-        const statusChanged = c.status !== payload.status;
-        const newTimeline = statusChanged
-          ? [
-            ...c.timeline,
-            {
-              status: payload.status,
-              at: nowLabel,
-              note: `Assigned: ${payload.assignedStaff} · Priority: ${payload.priority}`,
-            },
-          ]
-          : c.timeline;
-
-        return {
-          ...c,
-          assignedStaff: payload.assignedStaff,
-          priority: payload.priority,
-          status: payload.status,
-          resolutionNotes: payload.resolutionNotes || c.resolutionNotes,
-          timeline: newTimeline,
-          conversation: newConvo,
-        };
-      })
-    );
+  const handleSaveTicketUpdate = async (rawId, payload) => {
+    setSubmitting(true);
+    try {
+      const res = await updateComplaint(rawId, payload);
+      toast.success(res?.message || 'Complaint updated successfully.');
+      setManageTarget(null);
+      refreshComplaints();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to update complaint.';
+      toast.error(msg);
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handlePostMessage = (ticketId, msg) => {
-    const nowLabel = '17 Dec · Now';
-    setComplaints((prev) =>
-      prev.map((c) =>
-        c.id === ticketId
-          ? {
-            ...c,
-            conversation: [
-              ...c.conversation,
-              {
-                sender: 'Admin',
-                senderRole: msg.kind === 'internal' ? 'Staff' : 'Admin',
-                kind: msg.kind,
-                at: nowLabel,
-                text: msg.text,
-              },
-            ],
-          }
-          : c
-      )
-    );
+  const handlePostMessage = async (rawId, msg) => {
+    setSubmitting(true);
+    try {
+      const payload =
+        msg.kind === 'internal'
+          ? { internal_notes: msg.text }
+          : { support_response: msg.text };
+      const res = await updateComplaint(rawId, payload);
+      toast.success(res?.message || 'Message saved successfully.');
+      refreshComplaints();
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || 'Failed to save message.';
+      toast.error(errMsg);
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleConfirmAction = (reason) => {
+  const handleConfirmAction = async (reason) => {
     const { actionType, complaint } = confirmState;
     if (!complaint) return;
 
-    const statusMap = {
-      acknowledge: 'Acknowledged',
-      resolve: 'Resolved',
-      reopen: 'Reopened',
-      escalate: 'Under Review',
-    };
-    const nextStatus = statusMap[actionType] || complaint.status;
-    const nowLabel = '17 Dec · Now';
-
-    setComplaints((prev) =>
-      prev.map((c) =>
-        c.id === complaint.id
-          ? {
-            ...c,
-            priority: actionType === 'escalate' ? 'High' : c.priority,
-            status: nextStatus,
-            resolutionNotes:
-              actionType === 'resolve' && reason ? reason : c.resolutionNotes,
-            timeline: [
-              ...c.timeline,
-              {
-                status: actionType === 'escalate' ? 'Escalated (High Priority)' : nextStatus,
-                at: nowLabel,
-                note: reason || `Status updated to ${nextStatus}`,
-              },
-            ],
-            conversation: reason
-              ? [
-                ...c.conversation,
-                {
-                  sender: 'Admin',
-                  senderRole: actionType === 'escalate' ? 'Staff' : 'Admin',
-                  kind: actionType === 'escalate' ? 'internal' : 'response',
-                  at: nowLabel,
-                  text: `${actionType === 'escalate' ? 'Escalated' : nextStatus}: ${reason}`,
-                },
-              ]
-              : c.conversation,
-          }
-          : c
-      )
-    );
-    setConfirmState({
-      isOpen: false,
-      actionType: null,
-      complaint: null
-    });
+    setSubmitting(true);
+    try {
+      if (actionType === 'delete') {
+        const res = await deleteComplaint(complaint.rawId);
+        toast.success(res?.message || 'Complaint deleted successfully.');
+        if (selectedComplaintId === complaint.rawId) {
+          setSelectedComplaintId(null);
+        }
+      } else {
+        const payloadMap = {
+          acknowledge: {
+            status: 'acknowledged',
+            ...(reason ? { internal_notes: reason } : {}),
+          },
+          escalate: {
+            status: 'under_review',
+            priority: 'high',
+            ...(reason ? { internal_notes: `Escalated: ${reason}` } : {}),
+          },
+          resolve: {
+            status: 'resolved',
+            resolution_reason: 'Issue resolved',
+            resolution_notes: reason || 'Complaint resolved by admin.',
+            support_response: reason || 'Your complaint has been resolved.',
+          },
+          reopen: {
+            status: 'reopened',
+            ...(reason ? { internal_notes: `Reopened: ${reason}` } : {}),
+          },
+        };
+        const res = await updateComplaint(complaint.rawId, payloadMap[actionType]);
+        toast.success(res?.message || 'Complaint updated successfully.');
+      }
+      refreshComplaints();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Action failed. Please try again.';
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+      setConfirmState({
+        isOpen: false,
+        actionType: null,
+        complaint: null
+      });
+    }
   };
 
   const columns = [
     {
       key: 'id',
       header: 'Ticket ID',
-      className: 'font-bold text-slate-800 whitespace-nowrap',
-    },
-    {
-      key: 'customerName',
-      header: 'Customer Name',
       render: (row) => (
         <div className="whitespace-nowrap">
-          <div className="font-medium text-slate-800">{row.customerName}</div>
+          <div className="font-bold text-slate-800">{row.id}</div>
           <div className="text-[11px] text-slate-400">{row.ageLabel}</div>
         </div>
       ),
     },
     {
-      key: 'category',
-      header: 'Category',
-      className: 'text-xs font-medium text-slate-700 whitespace-nowrap',
+      key: 'customerName',
+      header: 'Customer',
+      render: (row) => (
+        <div className="whitespace-nowrap">
+          <div className="font-medium text-slate-800">{row.customerName}</div>
+          <div className="text-[11px] text-slate-400">{row.customerMobile}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'subject',
+      header: 'Subject / Category',
+      render: (row) => (
+        <div className="min-w-[190px] max-w-[260px]">
+          <div className="text-xs font-semibold text-slate-800 truncate">{row.subject}</div>
+          <div className="text-[11px] text-slate-400 truncate">{row.category}</div>
+        </div>
+      ),
     },
     {
       key: 'propertyName',
       header: 'Property',
       render: (row) => (
-        <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
-          {row.propertyName}
-        </span>
-      ),
-    },
-    {
-      key: 'relatedService',
-      header: 'Service ID',
-      render: (row) => (
-        <span className="text-xs font-semibold text-slate-600 whitespace-nowrap">
-          {row.relatedService || row.relatedBooking}
-        </span>
+        <div className="whitespace-nowrap">
+          <div className="text-xs font-medium text-slate-700">{row.propertyName}</div>
+          <div className="text-[11px] text-slate-400">{row.subscriptionId}</div>
+        </div>
       ),
     },
     {
       key: 'submittedAt',
       header: 'Submitted Date',
-      className: 'text-xs text-slate-600 whitespace-nowrap',
+      render: (row) => (
+        <div className="text-xs whitespace-nowrap">
+          <div className="text-slate-700">{row.submittedAt}</div>
+          {row.isSlaBreached && (
+            <span className="text-[10px] font-semibold text-rose-600">SLA Breached</span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'priority',
@@ -409,12 +294,12 @@ const Complaints = () => {
     },
     {
       key: 'assignedStaff',
-      header: 'Assigned Staff',
+      header: 'Assigned To',
       className: 'text-xs font-medium text-slate-700 whitespace-nowrap',
     },
     {
       key: 'status',
-      header: 'Complaint Status',
+      header: 'Status',
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
@@ -430,25 +315,19 @@ const Complaints = () => {
               label: 'View Complaint',
               icon: Eye,
               tone: 'success',
-              onClick: () => setSelectedComplaintId(row.id),
-            },
-            {
-              label: 'Assign / Update Status',
-              icon: Edit3,
-              tone: 'info',
-              onClick: () => setManageTarget(row),
+              onClick: () => setSelectedComplaintId(row.rawId),
             },
             {
               label: 'Resolve Complaint',
               icon: CheckCircle2,
               tone: 'success',
               divider: true,
-              hidden: row.status === 'Resolved' || row.status === 'Rejected',
+              hidden: row.statusRaw === 'resolved' || row.statusRaw === 'rejected',
               onClick: () =>
                 setConfirmState({
                   isOpen: true,
                   actionType: 'resolve',
-                  complaint: row
+                  complaint: row,
                 }),
             },
             {
@@ -456,12 +335,23 @@ const Complaints = () => {
               icon: RotateCcw,
               tone: 'warning',
               divider: true,
-              hidden: row.status !== 'Resolved',
+              hidden: row.statusRaw !== 'resolved',
               onClick: () =>
                 setConfirmState({
                   isOpen: true,
                   actionType: 'reopen',
-                  complaint: row
+                  complaint: row,
+                }),
+            },
+            {
+              label: 'Delete Complaint',
+              icon: Trash2,
+              tone: 'danger',
+              onClick: () =>
+                setConfirmState({
+                  isOpen: true,
+                  actionType: 'delete',
+                  complaint: row,
                 }),
             },
           ]}
@@ -475,93 +365,61 @@ const Complaints = () => {
     resolve: 'Resolve Complaint',
     reopen: 'Reopen Complaint',
     escalate: 'Escalate Complaint',
+    delete: 'Delete Complaint',
   };
 
-  const handleExportCsv = () => {
-    const headers = ['Ticket ID', 'Customer', 'Category', 'Property', 'Priority', 'Assigned Staff', 'Status', 'Submitted'];
-    const rows = filteredComplaints.map((c) => [
-      c.id,
-      `"${c.customerName}"`,
-      `"${c.category}"`,
-      `"${c.propertyName}"`,
-      c.priority,
-      `"${c.assignedStaff}"`,
-      c.status,
-      c.submittedAt,
-    ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'solar-care-complaints.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
+  const isDelete = confirmState.actionType === 'delete';
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Complaint Management"
         subtitle="Review, assign, escalate & resolve customer complaints across bookings and services"
-        actions={
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
-          >
-            <Download className="w-4 h-4 text-[#00397F]" />
-            <span>Export CSV</span>
-          </button>
-        }
       />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs sm:text-sm text-rose-700"
+        >
+          {errorMsg}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         <StatCard
-          variant="compact"
           title="Total Complaints"
-          value={stats.total}
-          subtitle="All tickets"
+          value={summary.total}
           icon={Inbox}
           color="emerald"
         />
         <StatCard
-          variant="compact"
           title="Submitted"
-          value={stats.submitted}
-          subtitle="Needs acknowledgement"
+          value={summary.submitted}
           icon={MessageSquareWarning}
           color="sky"
         />
         <StatCard
-          variant="compact"
           title="Under Review"
-          value={stats.underReview}
-          subtitle="Staff investigating"
+          value={summary.under_review}
           icon={Clock}
           color="amber"
         />
         <StatCard
-          variant="compact"
-          title="Technician Visit Req."
-          value={stats.techVisit}
-          subtitle="Revisit scheduled"
+          title="Visit Required"
+          value={summary.technician_visit_required}
           icon={Wrench}
           color="amber"
         />
         <StatCard
-          variant="compact"
           title="Resolved"
-          value={stats.resolved}
-          subtitle="Closed with notes"
+          value={summary.resolved}
           icon={CheckCircle2}
           color="emerald"
         />
         <StatCard
-          variant="compact"
           title="Reopened"
-          value={stats.reopened}
-          subtitle="Follow-up active"
+          value={summary.reopened}
           icon={RotateCcw}
           color="violet"
         />
@@ -569,10 +427,12 @@ const Complaints = () => {
 
       <DataTable
         columns={columns}
-        data={paginatedComplaints}
+        data={complaints}
+        loading={loading}
+        loadingText="Loading complaints..."
         minTableWidth="min-w-[1100px]"
         emptyMessage="No complaints match your search or filters."
-        onRowClick={(row) => setSelectedComplaintId(row.id)}
+        onRowClick={(row) => setSelectedComplaintId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div className="relative flex items-center flex-1 min-w-0">
@@ -584,88 +444,34 @@ const Complaints = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by ticket ID, customer name, booking or description..."
+                placeholder="Search by ticket ID, customer name, subject or description..."
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:flex lg:flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter by category"
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Categories</option>
-                <option value="Cleaning Quality">Cleaning Quality</option>
-                <option value="Missed Visit">Missed Visit</option>
-                <option value="Technician Conduct">Technician Conduct</option>
-                <option value="Panel Damage Concern">Panel Damage Concern</option>
-                <option value="Inverter/System Concern">Inverter/System Concern</option>
-                <option value="Billing/Payment">Billing/Payment</option>
-                <option value="Scheduling">Scheduling</option>
-                <option value="Other">Other</option>
-              </select>
-
-              <select
-                aria-label="Filter by priority"
-                value={priorityFilter}
-                onChange={(e) => {
-                  setPriorityFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Priorities</option>
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
-              </select>
-
-              <select
-                aria-label="Filter by assigned staff"
-                value={staffFilter}
-                onChange={(e) => {
-                  setStaffFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                {staffOptions.map((st) => (
-                  <option key={st} value={st}>
-                    {st === 'All' ? 'All Staff' : st}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label="Filter by status"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Statuses</option>
-                <option value="Submitted">Submitted</option>
-                <option value="Acknowledged">Acknowledged</option>
-                <option value="Under Review">Under Review</option>
-                <option value="Technician Visit Required">Technician Visit Required</option>
-                <option value="Resolved">Resolved</option>
-                <option value="Rejected">Rejected</option>
-                <option value="Reopened">Reopened</option>
-              </select>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2"> <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
+            >
+              <option value="All">All Status</option>
+              {COMPLAINT_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
             </div>
           </div>
         }
         pagination={{
           currentPage,
           pageSize,
-          totalItems: filteredComplaints.length,
+          totalItems: pagination.total,
           itemLabel: 'tickets',
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
@@ -677,15 +483,16 @@ const Complaints = () => {
 
       {selectedComplaint && (
         <ViewComplaint
-          key={selectedComplaint.id}
+          key={`${selectedComplaint.rawId}-${refreshKey}`}
           complaint={selectedComplaint}
+          submitting={submitting}
           onClose={() => setSelectedComplaintId(null)}
           onEdit={(c) => setManageTarget(c)}
           onQuickAction={(actionType, c) =>
             setConfirmState({
               isOpen: true,
               actionType,
-              complaint: c
+              complaint: c,
             })
           }
           onPostMessage={handlePostMessage}
@@ -694,9 +501,10 @@ const Complaints = () => {
 
       {manageTarget && (
         <ManageComplaint
-          key={manageTarget.id}
+          key={manageTarget.rawId}
           isOpen={Boolean(manageTarget)}
           complaint={manageTarget}
+          submitting={submitting}
           onClose={() => setManageTarget(null)}
           onSave={handleSaveTicketUpdate}
         />
@@ -709,26 +517,32 @@ const Complaints = () => {
             setConfirmState({
               isOpen: false,
               actionType: null,
-              complaint: null
+              complaint: null,
             })
           }
           onConfirm={handleConfirmAction}
           variant={
-            confirmState.actionType === 'resolve'
-              ? 'success'
-              : confirmState.actionType === 'reopen'
-                ? 'warning'
-                : 'primary'
+            isDelete
+              ? 'danger'
+              : confirmState.actionType === 'resolve'
+                ? 'success'
+                : confirmState.actionType === 'reopen'
+                  ? 'warning'
+                  : 'primary'
           }
           title={confirmTitleMap[confirmState.actionType] || 'Update Complaint'}
           description={
             confirmState.complaint
-              ? `${confirmTitleMap[confirmState.actionType]} ${confirmState.complaint.id} (${confirmState.complaint.customerName}).`
+              ? isDelete
+                ? `Are you sure you want to permanently delete complaint ${confirmState.complaint.id} (${confirmState.complaint.customerName})?`
+                : `${confirmTitleMap[confirmState.actionType]} ${confirmState.complaint.id} (${confirmState.complaint.customerName}).`
               : ''
           }
           confirmLabel={confirmTitleMap[confirmState.actionType] || 'Confirm'}
-          showReasonInput
-          reasonRequired={confirmState.actionType === 'resolve' || confirmState.actionType === 'reopen'}
+          showReasonInput={!isDelete}
+          reasonRequired={
+            confirmState.actionType === 'resolve' || confirmState.actionType === 'reopen'
+          }
           reasonLabel={
             confirmState.actionType === 'resolve' ? 'Resolution Notes' : 'Status Note'
           }

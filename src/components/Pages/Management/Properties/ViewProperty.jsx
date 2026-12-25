@@ -1,30 +1,71 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import {
   Building2,
-  Compass,
-  Edit3,
   ExternalLink,
-  History,
-  Info,
-  KeyRound,
-  MapPin,
-  Phone,
-  Sun,
-  User,
+  Info, KeyRound,
+  MapPin, Phone,
+  Sun, User,
 } from 'lucide-react';
+import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
+import { getCustomerInstallations } from '../../../Redux/Services/customerServices';
 
+const capitalize = (val, fallback = 'Active') => {
+  if (!val) return fallback;
+  const str = String(val);
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+};
 
-const ViewProperty = ({
-  property,
-  initialTab = 'details',
-  onClose,
-  onEdit,
-}) => {
+const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
   const [drawerTab, setDrawerTab] = useState(initialTab);
+  const [linkedInstallations, setLinkedInstallations] = useState(
+    Array.isArray(property?.installations) ? property.installations : []
+  );
+  const [instLoading, setInstLoading] = useState(false);
   const navigate = useNavigate();
+
+  const userId = property?.userId;
+  const addressRawId = property?.rawId;
+
+  useEffect(() => {
+    if (!userId || !addressRawId) return;
+    const controller = new AbortController();
+
+    const loadLinkedInstallations = async () => {
+      setInstLoading(true);
+      try {
+        const res = await getCustomerInstallations(userId, controller.signal);
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        const matched = rows
+          .filter((inst) => Number(inst.address_id) === Number(addressRawId))
+          .map((inst) => ({
+            rawId: inst.id,
+            id: `INST-${String(inst.id).padStart(3, '0')}`,
+            installationName: inst.installation_name || `Installation #${inst.id}`,
+            installationType: capitalize(inst.category, 'Residential'),
+            panelCount: Number(inst.panel_count ?? 0),
+            capacityKw: `${inst.capacity_kw ?? 0} kW`,
+            panelMakeModel: inst.panel_make_model || '',
+            status: capitalize(inst.status),
+          }));
+        setLinkedInstallations(matched);
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setInstLoading(false);
+        }
+      }
+    };
+
+    loadLinkedInstallations();
+    return () => controller.abort();
+  }, [userId, addressRawId]);
 
   if (!property) return null;
 
@@ -50,16 +91,11 @@ const ViewProperty = ({
                 {property.siteName}
               </h2>
               <StatusBadge status={property.status} />
-              {property.isDefault && (
-                <span className="text-[10.5px] font-semibold bg-blue-50 text-[#00397F] border border-blue-200 px-2 py-0.5 rounded-full">
-                  Default Address
-                </span>
-              )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {property.id} · {property.propertyType} · {property.city}, {property.state} ·{' '}
-              {property.installations.length} Linked Solar Installation
-              {property.installations.length === 1 ? '' : 's'}
+              {property.id}
+              {property.label ? ` · ${property.label}` : ''} · {property.city}
+              {property.state ? `, ${property.state}` : ''}
             </p>
           </div>
         </div>
@@ -72,18 +108,9 @@ const ViewProperty = ({
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-sky-700"
           >
-            <Compass className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">View Map</span>
             <ExternalLink className="w-3 h-3" />
           </a>
-          <button
-            type="button"
-            onClick={() => onEdit?.(property)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
-          >
-            <Edit3 className="w-3.5 h-3.5" />
-            <span>Edit Property</span>
-          </button>
         </div>
       }
     >
@@ -92,15 +119,11 @@ const ViewProperty = ({
           {[
             {
               key: 'details',
-              label: 'Property & Location'
+              label: 'Property & Location',
             },
             {
               key: 'installations',
-              label: `Linked Installations (${property.installations.length})`,
-            },
-            {
-              key: 'audit',
-              label: 'Audit Log'
+              label: `Linked Installations (${linkedInstallations.length})`,
             },
           ].map((tab) => (
             <button
@@ -109,7 +132,8 @@ const ViewProperty = ({
               onClick={() => setDrawerTab(tab.key)}
               className={`py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${drawerTab === tab.key
                 ? 'border-[#00397F] text-[#00397F]'
-                : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
             >
               {tab.label}
             </button>
@@ -130,8 +154,16 @@ const ViewProperty = ({
                     <span className="font-semibold text-slate-800">{property.siteName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Property Type</span>
-                    <span className="font-semibold text-slate-800">{property.propertyType}</span>
+                    <span className="text-slate-400 block">Address Label</span>
+                    <span className="font-semibold text-slate-800">
+                      {property.label || property.propertyType || '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Service Zone</span>
+                    <span className="font-semibold text-slate-800">
+                      {property.serviceZone || '—'}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Default Address Status</span>
@@ -144,6 +176,10 @@ const ViewProperty = ({
                     <div className="mt-0.5">
                       <StatusBadge status={property.status} />
                     </div>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Added On</span>
+                    <span className="font-semibold text-slate-800">{property.createdAt || '—'}</span>
                   </div>
                 </div>
               </div>
@@ -181,7 +217,6 @@ const ViewProperty = ({
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800"
                   >
-                    <Compass className="w-3.5 h-3.5" />
                     <span>View Map Location</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
@@ -190,26 +225,25 @@ const ViewProperty = ({
                   <div className="sm:col-span-2">
                     <span className="text-slate-400 block">Full Address</span>
                     <span className="font-semibold text-slate-800">
-                      {property.address}
+                      {property.address || '—'}
                       {property.locality ? `, ${property.locality}` : ''}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">City, State, PIN Code</span>
                     <span className="font-semibold text-slate-800">
-                      {property.city}, {property.state} - {property.pinCode}
+                      {[property.city, property.state].filter(Boolean).join(', ')}
+                      {property.pinCode ? ` - ${property.pinCode}` : ''}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Landmark</span>
-                    <span className="font-semibold text-slate-800">
-                      {property.landmark || '—'}
-                    </span>
+                    <span className="font-semibold text-slate-800">{property.landmark || '—'}</span>
                   </div>
                   <div className="sm:col-span-2">
                     <span className="text-slate-400 block">GPS / Map Coordinates</span>
                     <span className="font-semibold text-slate-800">
-                      {property.gpsCoords || '21.1702, 72.8311'}
+                      {property.gpsCoords || '—'}
                     </span>
                   </div>
                 </div>
@@ -250,7 +284,7 @@ const ViewProperty = ({
                   <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
                   <span>
                     Property records the service location. Technical specs (panel brand/model,
-                    inverter, documents & panel-count changes) are managed in Solar Installations.
+                    inverter, documents &amp; photos) are managed in Solar Installations.
                   </span>
                 </div>
                 <button
@@ -265,28 +299,41 @@ const ViewProperty = ({
                 </button>
               </div>
 
+              {instLoading && (
+                <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+                  <Loader
+                    variant="inline"
+                    size="sm"
+                    text="Fetching linked solar installations..."
+                  />
+                </div>
+              )}
+
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Sun className="w-3.5 h-3.5 text-amber-500" />
-                  Linked Solar Installations ({property.installations.length})
+                  Linked Solar Installations ({linkedInstallations.length})
                 </h3>
-                {property.installations.length === 0 ? (
+                {!instLoading && linkedInstallations.length === 0 ? (
                   <div className="bg-white rounded-xl border border-slate-200/80 p-5 text-center text-xs text-slate-500">
                     No solar installations linked to this property yet.
                   </div>
                 ) : (
-                  property.installations.map((inst) => (
+                  linkedInstallations.map((inst) => (
                     <div
                       key={inst.id}
                       className="bg-white rounded-xl border border-slate-200/80 p-4 flex flex-wrap items-center justify-between gap-3"
                     >
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-slate-800">{inst.id}</span>
+                          <span className="text-sm font-bold text-slate-800">
+                            {inst.installationName || inst.id}
+                          </span>
                           <StatusBadge status={inst.status || 'Active'} />
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {inst.installationType} Solar System
+                          {inst.id} · {inst.installationType} Solar System
+                          {inst.panelMakeModel ? ` · ${inst.panelMakeModel}` : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 text-xs">
@@ -304,32 +351,6 @@ const ViewProperty = ({
             </div>
           )}
 
-          {drawerTab === 'audit' && (
-            <div className="space-y-2.5">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-[#00397F]" />
-                Property Audit Trail
-              </h3>
-              {(property.auditLog || []).length === 0 ? (
-                <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                  No property activity logged yet.
-                </p>
-              ) : (
-                property.auditLog.map((log, idx) => (
-                  <div
-                    key={`${log.at}-${idx}`}
-                    className="bg-white rounded-xl border border-slate-200/80 p-3 text-xs"
-                  >
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
-                      <span className="font-semibold text-slate-600">{log.actor}</span>
-                      <span>{log.at}</span>
-                    </div>
-                    <p className="text-slate-700 mt-1">{log.note}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
         </div>
       </div>
     </SideModel>

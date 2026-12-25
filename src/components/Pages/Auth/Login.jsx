@@ -1,44 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import {
-  AlertCircle, ArrowRight,
-  CheckCircle2, Eye,
-  EyeOff, KeyRound,
-  Lock, Mail, Phone,
-  ShieldCheck, Sparkles,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
   Sun,
 } from 'lucide-react';
-
-const DEMO_ROLES = [
-  {
-    key: 'admin',
-    label: 'Administrator',
-    email: 'admin@solarcare.in',
-    phone: '9876500001',
-    note: 'Full system access',
-  },
-  {
-    key: 'ops',
-    label: 'Operations Manager',
-    email: 'ops@solarcare.in',
-    phone: '9876500002',
-    note: 'Calendar, jobs & technicians',
-  },
-  {
-    key: 'finance',
-    label: 'Finance / Support',
-    email: 'support@solarcare.in',
-    phone: '9876500003',
-    note: 'Payments, invoices & complaints',
-  },
-  {
-    key: 'supervisor',
-    label: 'Supervisor',
-    email: 'bhavesh.c@solarcare.in',
-    phone: '9876500004',
-    note: 'Service reports & field dispatch',
-  },
-];
+import { clearError, loginAdmin } from '../../Redux/Slice/authSlice';
 
 function SolarCareBrandMark() {
   return (
@@ -71,107 +46,64 @@ function SolarCareBrandMark() {
 }
 
 const Login = () => {
+  const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { loading, error } = useSelector((state) => state.auth);
 
-  const [authMode, setAuthMode] = useState('password');
-  const [selectedRole, setSelectedRole] = useState('admin');
-  const [identifier, setIdentifier] = useState('admin@solarcare.in');
-  const [password, setPassword] = useState('SolarCare@2026');
+  const [email, setEmail] = useState('admin123@gmail.com');
+  const [password, setPassword] = useState('123456789');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [apiError, setApiError] = useState('');
 
-  const [mobile, setMobile] = useState('9876500001');
-  const [otpSent, setOtpSent] = useState(false);
-  const [otp, setOtp] = useState('');
-  const [resendSeconds, setResendSeconds] = useState(0);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setApiError('');
+    dispatch(clearError());
 
-  const [error, setError] = useState('');
-  const [infoMessage, setInfoMessage] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+    const errors = {};
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      errors.email = 'Please enter your email address.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+    if (!password) {
+      errors.password = 'Please enter your password.';
+    }
 
-  useEffect(() => {
-    if (resendSeconds <= 0) return undefined;
-    const timer = setTimeout(() => setResendSeconds((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendSeconds]);
-
-  const handleSelectDemoRole = (role) => {
-    setSelectedRole(role.key);
-    setIdentifier(role.email);
-    setMobile(role.phone);
-    setError('');
-    setInfoMessage(`Selected ${role.label} demo credentials.`);
-  };
-
-  const handleSendOtp = () => {
-    setError('');
-    setInfoMessage('');
-    const digits = mobile.replace(/\D/g, '');
-    if (digits.length < 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
       return;
     }
-    setOtpSent(true);
-    setOtp('123456');
-    setResendSeconds(30);
-    setInfoMessage(`Verification OTP sent to +91 ${digits.slice(-10)}. (Demo OTP: 123456)`);
-  };
+    setFieldErrors({});
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setError('');
-    setInfoMessage('');
-
-    if (authMode === 'password') {
-      if (!identifier.trim()) {
-        setError('Please enter your email or mobile number.');
-        return;
-      }
-      if (password.trim().length < 6) {
-        setError('Password must be at least 6 characters.');
-        return;
-      }
-    } else {
-      const digits = mobile.replace(/\D/g, '');
-      if (digits.length < 10) {
-        setError('Please enter a valid 10-digit mobile number.');
-        return;
-      }
-      if (!otpSent) {
-        handleSendOtp();
-        return;
-      }
-      if (otp.trim().length !== 6) {
-        setError('Please enter the 6-digit OTP.');
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-    const activeRole = DEMO_ROLES.find((r) => r.key === selectedRole) || DEMO_ROLES[0];
     try {
-      const storage = rememberMe ? localStorage : sessionStorage;
-      storage.setItem(
-        'solarcare_admin_session',
-        JSON.stringify({
-          role: activeRole.label,
-          identifier: authMode === 'password' ? identifier.trim() : `+91 ${mobile}`,
-          loggedInAt: new Date().toISOString(),
-        })
-      );
-    } catch {
-      // Ignore storage errors in restricted browser contexts
-    }
+      const result = await dispatch(
+        loginAdmin({ email: trimmedEmail, password, rememberMe })
+      ).unwrap();
 
-    setTimeout(() => {
-      setIsSubmitting(false);
-      navigate('/');
-    }, 300);
+      if (result?.success) {
+        toast.success(result.message || 'Login successful');
+        navigate('/', { replace: true });
+      }
+    } catch (errMessage) {
+      const msg = typeof errMessage === 'string' ? errMessage : 'Login failed. Please try again.';
+      const lower = msg.toLowerCase();
+      if (lower.includes('email') && !lower.includes('password')) {
+        setFieldErrors({ email: msg });
+      } else if (lower.includes('password') && !lower.includes('email')) {
+        setFieldErrors({ password: msg });
+      } else {
+        setApiError(msg);
+      }
+      toast.error(msg);
+    }
   };
 
   return (
     <div className="min-h-screen flex bg-[#F4F7FA] text-slate-800">
-      {/* Left Hero Panel (Desktop) */}
       <div className="hidden lg:flex lg:w-[46%] xl:w-[48%] bg-[#00397F] text-white p-10 xl:p-14 flex-col justify-between relative overflow-hidden">
         <div
           className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-blue-400/15 blur-3xl pointer-events-none"
@@ -201,10 +133,10 @@ const Login = () => {
           </span>
 
           <h1 className="mt-5 text-3xl xl:text-4xl font-bold tracking-tight text-white leading-tight">
-            Manage solar care subscriptions, visits & technicians in one place.
+            Manage solar care subscriptions, visits &amp; technicians in one place.
           </h1>
           <p className="mt-4 text-sm xl:text-[15px] text-blue-100/80 leading-relaxed">
-            Centralized operations portal for residential & industrial solar panel maintenance —
+            Centralized operations portal for residential &amp; industrial solar panel maintenance —
             track annual plans, 12-month cleaning schedules, technician photo reports, and
             customer complaints.
           </p>
@@ -217,7 +149,7 @@ const Login = () => {
               <div>
                 <p className="text-sm font-semibold text-white">Configurable Plan Pricing</p>
                 <p className="text-xs text-blue-100/75 mt-0.5">
-                  Residential ₹50/panel & Industrial ₹30/panel with 12 monthly visit occurrences
+                  Residential ₹50/panel &amp; Industrial ₹30/panel with 12 monthly visit occurrences
                 </p>
               </div>
             </div>
@@ -229,7 +161,7 @@ const Login = () => {
               <div>
                 <p className="text-sm font-semibold text-white">Role-Based Admin Security</p>
                 <p className="text-xs text-blue-100/75 mt-0.5">
-                  Dedicated permissions for Administrator, Operations Manager & Finance / Support
+                  Dedicated permissions for Administrator, Operations Manager &amp; Finance / Support
                 </p>
               </div>
             </div>
@@ -242,7 +174,6 @@ const Login = () => {
         </div>
       </div>
 
-      {/* Right Sign-In Form */}
       <div className="flex-1 flex flex-col justify-center items-center p-4 sm:p-8">
         <div className="lg:hidden mb-6 flex items-center gap-2.5">
           <div className="p-1.5 rounded-xl bg-[#00397F]">
@@ -256,240 +187,109 @@ const Login = () => {
 
         <div className="w-full max-w-[440px] bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Admin Sign In</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Sign In</h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-500">
-              Sign in with your operations account to continue
+              Sign in with your administrator email and password
             </p>
           </div>
-
-          <div className="mt-5 grid grid-cols-2 p-1 rounded-xl bg-slate-100">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('password');
-                setError('');
-                setInfoMessage('');
-              }}
-              className={`py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${authMode === 'password'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-500 hover:text-slate-700'
-                }`}
-            >
-              Password Login
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('otp');
-                setError('');
-                setInfoMessage('');
-              }}
-              className={`py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${authMode === 'otp'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-500 hover:text-slate-700'
-                }`}
-            >
-              Mobile OTP
-            </button>
-          </div>
-
-          <div className="mt-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
-              Role Access Preset
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {DEMO_ROLES.map((role) => {
-                const active = selectedRole === role.key;
-                return (
-                  <button
-                    key={role.key}
-                    type="button"
-                    onClick={() => handleSelectDemoRole(role)}
-                    className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${active
-                      ? 'bg-blue-50 border-blue-300 text-[#00397F]'
-                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                      }`}
-                  >
-                    {role.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="mt-4 flex items-start gap-2 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs sm:text-sm text-rose-700"
-            >
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {infoMessage && !error && (
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2.5 text-xs text-[#00397F]">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#00397F]" />
-              <span>{infoMessage}</span>
-            </div>
-          )}
 
           <form
             onSubmit={handleSubmit}
             className="mt-5 space-y-4"
             noValidate
           >
-            {authMode === 'password' ? (
-              <>
-                <div>
-                  <label
-                    htmlFor="login-identifier"
-                    className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5"
-                  >
-                    Email or Mobile Number
-                  </label>
-                  <div className="relative flex items-center">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                    <input
-                      id="login-identifier"
-                      type="text"
-                      value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="admin@solarcare.in"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none focus:ring-2 focus:ring-[#00397F]/15"
-                    />
-                  </div>
-                </div>
+            <div>
+              <label
+                htmlFor="login-email"
+                className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5"
+              >
+                Email Address
+              </label>
+              <div className="relative flex items-center">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+                <input
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (fieldErrors.email)
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        email: ''
+                      }));
+                    if (apiError) setApiError('');
+                    if (error) dispatch(clearError());
+                  }}
+                  placeholder="admin@solarcare.in"
+                  className={`w-full rounded-xl border bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`}
+                />
+              </div>
+              {fieldErrors.email && (
+                <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
+              )}
+            </div>
 
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label
-                      htmlFor="login-password"
-                      className="block text-xs sm:text-sm font-medium text-slate-700"
-                    >
-                      Password
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError('');
-                        setInfoMessage(
-                          'Contact your Solar Care Administrator or use Mobile OTP to recover access.'
-                        );
-                      }}
-                      className="text-xs font-medium text-[#00397F] hover:text-[#002B61] cursor-pointer"
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-                  <div className="relative flex items-center">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                    <input
-                      id="login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none focus:ring-2 focus:ring-[#00397F]/15"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="absolute right-3 text-slate-400 hover:text-slate-600 cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
+            <div>
+              <label
+                htmlFor="login-password"
+                className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5"
+              >
+                Password
+              </label>
+              <div className="relative flex items-center">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password)
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        password: ''
+                      }));
+                    if (apiError) setApiError('');
+                    if (error) dispatch(clearError());
+                  }}
+                  placeholder="Enter your password"
+                  className={`w-full rounded-xl border bg-slate-50/50 py-2.5 pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 text-slate-400 hover:text-slate-600 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              {fieldErrors.password && (
+                <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
+              )}
+            </div>
 
-                <label className="flex items-center gap-2 text-xs sm:text-sm text-slate-600 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-[#00397F] focus:ring-[#00397F]"
-                  />
-                  Keep me signed in on this device
-                </label>
-              </>
-            ) : (
-              <>
-                <div>
-                  <label
-                    htmlFor="login-mobile"
-                    className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5"
-                  >
-                    Registered Mobile Number
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex items-center flex-1 min-w-0">
-                      <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                      <input
-                        id="login-mobile"
-                        type="tel"
-                        value={mobile}
-                        onChange={(e) => setMobile(e.target.value)}
-                        placeholder="9876500001"
-                        className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none focus:ring-2 focus:ring-[#00397F]/15"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={resendSeconds > 0}
-                      onClick={handleSendOtp}
-                      className="shrink-0 rounded-xl border border-[#00397F]/30 bg-blue-50 hover:bg-blue-100 disabled:opacity-50 px-3 py-2.5 text-xs font-semibold text-[#00397F] transition-colors cursor-pointer"
-                    >
-                      {resendSeconds > 0 ? `${resendSeconds}s` : otpSent ? 'Resend' : 'Send OTP'}
-                    </button>
-                  </div>
-                </div>
-
-                {otpSent && (
-                  <div>
-                    <label
-                      htmlFor="login-otp"
-                      className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5"
-                    >
-                      6-Digit Verification OTP
-                    </label>
-                    <div className="relative flex items-center">
-                      <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-                      <input
-                        id="login-otp"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={otp}
-                        onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                        placeholder="Enter 6-digit OTP"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm tracking-[0.2em] font-semibold text-slate-800 placeholder:tracking-normal placeholder:font-normal placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none focus:ring-2 focus:ring-[#00397F]/15"
-                      />
-                    </div>
-                  </div>
-                )}
-              </>
+            {apiError && (
+              <p role="alert" className="text-xs text-red-600">
+                {apiError}
+              </p>
             )}
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={loading}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 shadow-xs transition-colors cursor-pointer"
             >
-              <span>
-                {isSubmitting
-                  ? 'Signing in...'
-                  : authMode === 'otp' && !otpSent
-                    ? 'Send OTP'
-                    : 'Sign In to Dashboard'}
-              </span>
-              <ArrowRight className="w-4 h-4" />
+              {loading ? (
+                <span>Signing in...</span>
+              ) : (
+                <span>Sign In</span>
+              )}
             </button>
           </form>
-
-          <p className="mt-5 text-center text-[11.5px] text-slate-400">
-            Protected role-based access · Audit logging enabled
-          </p>
         </div>
       </div>
     </div>

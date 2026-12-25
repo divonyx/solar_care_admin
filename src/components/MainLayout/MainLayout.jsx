@@ -1,21 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { Outlet, useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'react-hot-toast';
 import Header from './Header';
 import Sidebar from './Sidebar';
-
-function getStoredSessionUser() {
-    try {
-        const raw =
-            localStorage.getItem('solarcare_admin_session') ||
-            sessionStorage.getItem('solarcare_admin_session');
-        if (!raw) return null;
-        const parsed = JSON.parse(raw);
-        if (!parsed?.role) return null;
-        return { name: parsed.role === 'Administrator' ? 'Admin' : parsed.role, role: parsed.role };
-    } catch {
-        return null;
-    }
-}
+import { fetchProfile, logout, updateProfile } from '../Redux/Slice/authSlice';
+import { LANGUAGE_CODES, normalizeRoleName, resolveProfileImageUrl } from '../../utils/auth';
 
 function MainLayoutShell({
     children,
@@ -27,13 +17,14 @@ function MainLayoutShell({
     onSearchChange,
     user,
     onProfileAction,
+    onLanguageChange,
     onPromoLearnMore,
 }) {
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
     const [internalSearch, setInternalSearch] = useState('');
 
-    const resolvedUser = user || getStoredSessionUser() || { name: 'Admin', role: 'Administrator' };
+    const resolvedUser = user || { name: 'Admin', role: 'Administrator' };
     const searchValue = controlledSearch !== undefined ? controlledSearch : internalSearch;
 
     const handleSearchChange = (value) => {
@@ -73,6 +64,7 @@ function MainLayoutShell({
                     notificationCount={notificationCount}
                     user={resolvedUser}
                     onProfileAction={onProfileAction}
+                    onLanguageChange={onLanguageChange}
                 />
 
                 <main className="flex-1 p-4 sm:p-6 overflow-x-hidden">
@@ -84,8 +76,25 @@ function MainLayoutShell({
 }
 
 function RouterSyncedMainLayout({ children, onNavigate, onProfileAction, ...props }) {
+    const dispatch = useDispatch();
     const location = useLocation();
     const navigate = useNavigate();
+    const { admin, token } = useSelector((state) => state.auth);
+
+    useEffect(() => {
+        if (token) {
+            dispatch(fetchProfile());
+        }
+    }, [dispatch, token]);
+
+    const mappedUser = admin
+        ? {
+            name: admin.name || 'Admin',
+            role: normalizeRoleName(admin.role),
+            avatarUrl: resolveProfileImageUrl(admin),
+            preferredLanguage: admin.preferred_language || 'en',
+        }
+        : undefined;
 
     const handleSelectMenu = (item) => {
         if (item?.path) {
@@ -96,25 +105,41 @@ function RouterSyncedMainLayout({ children, onNavigate, onProfileAction, ...prop
 
     const handleProfileAction = (action) => {
         if (action === 'logout') {
-            try {
-                localStorage.removeItem('solarcare_admin_session');
-                sessionStorage.removeItem('solarcare_admin_session');
-            } catch {
-                // Ignore storage errors
-            }
-            navigate('/login');
-        } else if (action === 'settings' || action === 'profile') {
+            dispatch(logout());
+            toast.success('Logged out successfully');
+            navigate('/login', { replace: true });
+        } else if (action === 'profile') {
+            navigate('/profile');
+        } else if (action === 'settings') {
             navigate('/settings');
         }
         onProfileAction?.(action);
     };
 
+    const handleLanguageChange = async (langLabel) => {
+        const code = LANGUAGE_CODES[langLabel];
+        if (!code || !admin) return;
+        try {
+            const formData = new FormData();
+            formData.append('name', admin.name || '');
+            formData.append('phone', admin.phone || '');
+            formData.append('email', admin.email || '');
+            formData.append('preferred_language', code);
+            const res = await dispatch(updateProfile(formData)).unwrap();
+            toast.success(res?.message || `Language changed to ${langLabel}`);
+        } catch (errMessage) {
+            toast.error(typeof errMessage === 'string' ? errMessage : 'Failed to update language');
+        }
+    };
+
     return (
         <MainLayoutShell
             {...props}
+            user={props.user || mappedUser}
             currentPath={location.pathname}
             onSelectMenu={handleSelectMenu}
             onProfileAction={handleProfileAction}
+            onLanguageChange={handleLanguageChange}
         >
             {children ?? <Outlet />}
         </MainLayoutShell>
@@ -150,6 +175,6 @@ const MainLayout = ({
             {children}
         </MainLayoutShell>
     );
-}
+};
 
-export default MainLayout
+export default MainLayout;

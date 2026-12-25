@@ -1,35 +1,65 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import {
-  Ban,
-  Building2,
-  CalendarCheck,
-  CheckCircle2,
-  Clock,
-  Edit3,
-  History,
-  MapPin,
-  Phone,
-  RefreshCw,
-  ShieldCheck,
-  Sun,
-  User,
-  UserCog,
+  Building2, CalendarCheck,
+  CheckCircle2, Clock,
+  ExternalLink, FileText,
+  Image, MapPin,
+  Phone, ShieldAlert,
+  ShieldCheck, Sun,
+  Trash2, User, UserCog,
 } from 'lucide-react';
+import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
-
+import { getServiceById } from '../../../Redux/Services/bookingServices';
+import { mapApiService } from './serviceHelpers';
 
 const ViewBooking = ({
   booking,
   initialTab = 'details',
   onClose,
-  onEdit,
-  onConfirmBooking,
-  onCancelBooking,
+  onAssign,
+  onComplete,
+  onDelete,
 }) => {
   const [drawerTab, setDrawerTab] = useState(initialTab);
+  const [freshService, setFreshService] = useState(booking);
+  const [loading, setLoading] = useState(false);
+
+  const serviceRawId = booking?.rawId;
+
+  useEffect(() => {
+    if (!serviceRawId) return;
+    const controller = new AbortController();
+
+    const loadDetail = async () => {
+      setLoading(true);
+      try {
+        const res = await getServiceById(serviceRawId, controller.signal);
+        if (res?.data) {
+          setFreshService(mapApiService(res.data));
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDetail();
+    return () => controller.abort();
+  }, [serviceRawId]);
 
   if (!booking) return null;
+
+  const active = freshService || booking;
+  const report = active.report || {};
+  const canModify = !['completed', 'cancelled'].includes(active.statusRaw);
 
   return (
     <SideModel
@@ -45,34 +75,23 @@ const ViewBooking = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                {booking.id} · {booking.customerName}
+                {active.id} · {active.customerName}
               </h2>
-              <StatusBadge status={booking.status} />
+              <StatusBadge status={active.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              Month {booking.monthIndex} / 12 · {booking.bookingDate} · {booking.slot} ·{' '}
-              {booking.subscriptionId}
+              Month {active.monthIndex} / 12 · Due {active.dueWindowStart} to {active.dueWindowEnd} ·{' '}
+              {active.subscriptionId}
             </p>
           </div>
         </div>
       }
-      headerActions={
-        <button
-          type="button"
-          onClick={() => onEdit?.(booking)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
-        >
-          <Edit3 className="w-3.5 h-3.5" />
-          <span>Reschedule / Assign</span>
-        </button>
-      }
     >
       <div className="flex flex-col h-full">
-        {/* Tabs */}
         <div className="px-5 pt-2 border-b border-slate-200 flex items-center gap-5 overflow-x-auto bg-white shrink-0">
           {[
-            { key: 'details', label: 'Booking Details' },
-            { key: 'history', label: `Booking History (${(booking.auditLog || []).length})` },
+            { key: 'details', label: 'Visit Details' },
+            { key: 'report', label: 'Service Report & Photos' },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -89,48 +108,68 @@ const ViewBooking = ({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
+          {loading && (
+            <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+              <Loader variant="inline" size="sm" text="Refreshing service visit details..." />
+            </div>
+          )}
+
           {drawerTab === 'details' && (
             <>
-              {/* Service Month, Requested Date, Confirmed Date, Time Slot & Technician */}
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-[#00397F]" />
-                  Visit Schedule & Technician
+                  Visit Schedule &amp; Technician
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
                     <span className="text-slate-400 block">Service Month</span>
-                    <span className="font-bold text-slate-900">
-                      Month {booking.monthIndex} of 12
-                    </span>
+                    <span className="font-bold text-slate-900">Month {active.monthIndex} of 12</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Requested Date</span>
+                    <span className="text-slate-400 block">Due Window</span>
                     <span className="font-semibold text-slate-800">
-                      {booking.requestedDate || booking.bookingDate}
+                      {active.dueWindowStart || '—'} → {active.dueWindowEnd || '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Confirmed Date</span>
+                    <span className="text-slate-400 block">Reschedules</span>
+                    <span className="font-semibold text-slate-800">
+                      {active.rescheduleCount} / {active.maxReschedules} used
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Scheduled Date</span>
                     <span className="font-semibold text-[#00397F]">
-                      {booking.confirmedDate || 'Pending Confirmation'}
+                      {active.scheduledDate || 'Not scheduled'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Time Slot</span>
-                    <span className="font-semibold text-slate-800">{booking.slot}</span>
+                    <span className="font-semibold text-slate-800">
+                      {active.scheduledSlot || active.preferredSlot || '—'}
+                    </span>
                   </div>
-                  <div className="sm:col-span-2">
+                  <div>
                     <span className="text-slate-400 block">Assigned Technician</span>
-                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
                       <UserCog className="w-3.5 h-3.5 text-sky-600" />
-                      {booking.technician} ({booking.zone})
+                      {active.technicianName}
                     </span>
                   </div>
                 </div>
+                {active.rescheduleReason && (
+                  <p className="pt-2 border-t border-slate-100 text-slate-600">
+                    <strong>Reschedule Reason:</strong> {active.rescheduleReason}
+                  </p>
+                )}
+                {active.missedOrCancelReason && (
+                  <p className="pt-2 border-t border-rose-100 text-rose-700">
+                    <strong>Reason:</strong> {active.missedOrCancelReason}
+                  </p>
+                )}
               </div>
 
-              {/* Customer Details */}
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#00397F]" />
@@ -140,137 +179,228 @@ const ViewBooking = ({
                   <div>
                     <span className="text-slate-400 block">Customer</span>
                     <span className="font-semibold text-slate-800">
-                      {booking.customerName} ({booking.customerId})
+                      {active.customerName} ({active.customerId})
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Mobile</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
                       <Phone className="w-3.5 h-3.5 text-[#00397F]" />
-                      {booking.customerMobile}
+                      {active.customerMobile}
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Property Address */}
-              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
+              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#00397F]" />
                   Property Address
                 </h3>
-                <p className="font-semibold text-slate-800">{booking.siteName}</p>
+                <p className="font-semibold text-slate-800">{active.siteName}</p>
                 <p className="text-slate-600 inline-flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#00397F] shrink-0" />
                   <span>
-                    {booking.propertyAddress} · Service Zone: {booking.zone}
+                    {active.propertyAddress} · Zone: {active.zone}
                   </span>
                 </p>
+                {active.accessInstructions && (
+                  <p className="text-slate-500 pt-1 border-t border-slate-100">
+                    <strong className="text-slate-600">Access:</strong> {active.accessInstructions}
+                  </p>
+                )}
               </div>
 
-              {/* Solar Installation Details */}
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Sun className="w-3.5 h-3.5 text-amber-500" />
                   Solar Installation Details
                 </h3>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
-                    <span className="text-slate-400 block">Installation ID</span>
-                    <span className="font-semibold text-slate-800">{booking.installationId}</span>
+                    <span className="text-slate-400 block">Installation</span>
+                    <span className="font-semibold text-slate-800">
+                      {active.installationName || active.installationId}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Panels</span>
-                    <span className="font-semibold text-slate-800">{booking.panels} panels</span>
+                    <span className="text-slate-400 block">Panels / Capacity</span>
+                    <span className="font-semibold text-slate-800">
+                      {active.panels} panels · {active.capacityKw}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Capacity</span>
-                    <span className="font-semibold text-slate-800">{booking.capacityKw}</span>
+                    <span className="text-slate-400 block">Panel Make</span>
+                    <span className="font-semibold text-slate-800">
+                      {active.panelMakeModel || '—'}
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* Subscription Details */}
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00397F]" />
-                  Subscription Details
+                  Subscription
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-slate-400 block">Linked Subscription</span>
-                    <span className="font-semibold text-slate-800">{booking.subscriptionId}</span>
+                    <span className="text-slate-400 block">Subscription Number</span>
+                    <span className="font-semibold text-slate-800">{active.subscriptionId}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Plan Name</span>
-                    <span className="font-semibold text-slate-800">{booking.planName}</span>
+                    <span className="font-semibold text-slate-800">{active.planName}</span>
                   </div>
                 </div>
-                {booking.notes && (
-                  <p className="pt-2 border-t border-slate-100 text-slate-600">
-                    <strong className="text-slate-700">Visit Note:</strong> {booking.notes}
-                  </p>
-                )}
               </div>
 
-              {/* Quick Actions */}
-              {booking.status !== 'Cancelled' && booking.status !== 'Completed' && (
+              {((canModify && (onAssign || onComplete)) || onDelete) && (
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 flex flex-wrap items-center gap-2">
-                  {booking.status !== 'Confirmed' && (
+                  {canModify && onAssign && (
                     <button
                       type="button"
-                      onClick={() => onConfirmBooking?.(booking)}
+                      onClick={() => onAssign(active)}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Confirm Booking</span>
+                      <UserCog className="w-3.5 h-3.5" />
+                      <span>{active.technicianRawId ? 'Reschedule / Reassign' : 'Assign / Schedule'}</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => onEdit?.(booking)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Reschedule / Reassign</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onCancelBooking?.(booking)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
-                  >
-                    <Ban className="w-3.5 h-3.5" />
-                    <span>Cancel Booking</span>
-                  </button>
+                  {canModify && onComplete && (
+                    <button
+                      type="button"
+                      onClick={() => onComplete(active)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-xs font-semibold text-[#00397F] cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Complete Visit</span>
+                    </button>
+                  )}
+                  {onDelete && (
+                    <button
+                      type="button"
+                      onClick={() => onDelete(active)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Delete Visit</span>
+                    </button>
+                  )}
                 </div>
               )}
             </>
           )}
 
-          {drawerTab === 'history' && (
-            <div className="space-y-2">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-[#00397F]" />
-                Booking History
-              </h3>
-              {(booking.auditLog || []).length === 0 ? (
-                <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                  No booking changes logged yet.
-                </p>
-              ) : (
-                booking.auditLog.map((log, idx) => (
-                  <div
-                    key={`${log.at}-${idx}`}
-                    className="bg-white rounded-xl border border-slate-200/80 p-3.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
-                      <span className="font-semibold text-slate-600">{log.actor}</span>
-                      <span>{log.at}</span>
-                    </div>
-                    <p className="text-slate-700 mt-1">{log.note}</p>
-                  </div>
-                ))
+          {drawerTab === 'report' && (
+            <div className="space-y-4 text-xs">
+              {report.safetyFlag && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 flex items-center gap-2 text-rose-700 font-medium">
+                  <ShieldAlert className="w-4 h-4 shrink-0" />
+                  <span>Safety issue flagged on this service report.</span>
+                </div>
               )}
+
+              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                  <FileText className="w-3.5 h-3.5 text-[#00397F]" />
+                  Inspection Summary
+                </h3>
+                {!report.completedAt && !report.inspectionNotes ? (
+                  <p className="text-slate-500">
+                    Service report has not been submitted yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2 text-slate-700">
+                    <div>
+                      <span className="text-slate-400 block">Completed At</span>
+                      <span className="font-semibold text-slate-800">{report.completedAt || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">Inspection Notes</span>
+                      <p>{report.inspectionNotes || '—'}</p>
+                    </div>
+                    {report.recommendations && (
+                      <div>
+                        <span className="text-slate-400 block">Recommendations</span>
+                        <p>{report.recommendations}</p>
+                      </div>
+                    )}
+                    {report.partsRequired && (
+                      <div>
+                        <span className="text-slate-400 block">Parts Required</span>
+                        <p>{report.partsRequired}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {(report.checklist || []).length > 0 && (
+                <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Checklist ({report.checklist.length})
+                  </h3>
+                  <div className="divide-y divide-slate-100">
+                    {report.checklist.map((item, idx) => (
+                      <div key={idx} className="py-2 flex items-center justify-between gap-2">
+                        <span className="font-medium text-slate-700">{item.item}</span>
+                        <StatusBadge status={item.status} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  {
+                    title: 'Before Photos',
+                    items: report.beforePhotos || []
+                  },
+                  {
+                    title: 'After Photos',
+                    items: report.afterPhotos || []
+                  },
+                ].map(({ title, items }) => (
+                  <div
+                    key={title}
+                    className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5"
+                  >
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                      <Image className="w-3.5 h-3.5 text-[#00397F]" />
+                      {title} ({items.length})
+                    </h3>
+                    {items.length === 0 ? (
+                      <p className="text-slate-400">No photos uploaded.</p>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        {items.map((photo, idx) => (
+                          <a
+                            key={`${photo.label}-${idx}`}
+                            href={photo.url || '#'}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-lg border border-slate-200 overflow-hidden bg-slate-50 hover:border-[#00397F] transition-colors"
+                          >
+                            {photo.url && (
+                              <img
+                                src={photo.url}
+                                alt={photo.label}
+                                className="w-full h-24 object-cover"
+                              />
+                            )}
+                            <div className="p-1.5 flex items-center justify-between gap-1 text-[10.5px]">
+                              <span className="truncate text-slate-700">{photo.label}</span>
+                              <ExternalLink className="w-3 h-3 text-slate-400 shrink-0" />
+                            </div>
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

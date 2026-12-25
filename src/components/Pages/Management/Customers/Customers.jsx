@@ -1,15 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import {
-  Download,
-  Edit3,
-  Eye,
-  Plus,
-  Search,
-  ShieldCheck,
-  UserCheck,
-  UserPlus,
-  Users,
-  UserX,
+  Ban, Download, Eye, Search,
+  ShieldCheck, UserX,
+  UserCheck, Users,
 } from 'lucide-react';
 import ConfirmModel from '../../../UI/ConfirmModel';
 import ActionMenu from '../../../UI/ActionMenu';
@@ -17,779 +12,262 @@ import DataTable from '../../../UI/DataTable';
 import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
-import AddCustomer from './AddCustomer';
+import {
+  getCustomers,
+  updateCustomerStatus,
+} from '../../../Redux/Services/customerServices';
 import ViewCustomer from './ViewCustomer';
+import { LANGUAGE_LABELS, resolveProfileImageUrl } from '../../../../utils/auth';
 
-const INITIAL_CUSTOMERS = [
-  {
-    id: 'CUST-001',
-    name: 'Priya Sharma',
-    mobile: '+91 98765 43210',
-    email: 'priya@email.com',
-    city: 'Surat',
-    state: 'Gujarat',
-    zone: 'Adajan',
-    type: 'Residential',
-    preferredLanguage: 'English',
-    totalSites: 2,
-    panels: 20,
-    activeSubscription: 'Annual Residential · SUB-1001',
-    subscriptionStatus: 'Active',
-    registrationDate: '01 Jan 2026',
+const capitalize = (val, fallback = 'Active') => {
+  if (!val) return fallback;
+  const str = String(val);
+  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+};
+
+const formatDate = (iso) => {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+const isRecentDate = (iso, days = 30) => {
+  if (!iso) return false;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return false;
+  const diffMs = Date.now() - date.getTime();
+  return diffMs >= 0 && diffMs <= days * 24 * 60 * 60 * 1000;
+};
+
+const mapApiCustomer = (item) => {
+  const summary = item.summary || {};
+  return {
+    rawId: item.id,
+    id: `CUST-${String(item.id).padStart(3, '0')}`,
+    name: item.name || '—',
+    mobile: item.phone || '—',
+    phone: item.phone || '',
+    email: item.email || '',
+    avatarUrl: resolveProfileImageUrl(item),
+    preferredLanguage: LANGUAGE_LABELS[item.preferred_language] || item.preferred_language || 'English',
+    preferredLanguageCode: item.preferred_language || 'en',
+    isPhoneVerified: Boolean(item.is_phone_verified),
+    city: item.city || 'Surat',
+    state: item.state || 'Gujarat',
+    zone: item.zone || '',
+    type: item.category ? capitalize(item.category) : 'Residential',
+    totalSites: Number(summary.total_addresses ?? 0),
+    activeSites: Number(summary.active_addresses ?? 0),
+    totalInstallations: Number(summary.total_installations ?? 0),
+    activeInstallations: Number(summary.active_installations ?? 0),
+    panels: Number(summary.total_active_panels ?? 0),
+    summary,
+    activeSubscription: item.active_subscription || '—',
+    subscriptionStatus: item.subscription_status ? capitalize(item.subscription_status) : 'None',
+    registrationDate: formatDate(item.created_at),
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
     registrationSource: 'Customer App',
-    isNew: false,
-    status: 'Active',
+    isNew: isRecentDate(item.created_at, 30),
+    status: capitalize(item.status),
     avatarTone: 'bg-blue-100 text-[#00397F]',
-    addresses: [
-      {
-        siteName: 'Green Villa Bungalow #12',
-        address: '12 Green Villa Society, Near LP Savani Rd',
-        locality: 'Adajan',
-        city: 'Surat, Gujarat - 395009',
-        contact: 'Priya Sharma · +91 98765 43210',
-        accessNotes: 'Terrace key available with security guard.',
-        isDefault: true,
-      },
-      {
-        siteName: 'Pal Lakeview Duplex',
-        address: '45 Lakeview Residency, Pal Gam',
-        locality: 'Pal',
-        city: 'Surat, Gujarat - 395009',
-        contact: 'Rajesh Sharma · +91 98765 43211',
-        accessNotes: 'Call 15 mins prior to arrival.',
-        isDefault: false,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-101',
-        siteName: 'Green Villa Bungalow #12',
-        category: 'Residential',
-        panelCount: 12,
-        capacityKw: '6.5 kW',
-        panelMake: 'Waaree Mono PERC',
-        inverterMake: 'Growatt 6kW',
-        roofType: 'Flat RCC Terrace',
-      },
-      {
-        id: 'INST-102',
-        siteName: 'Pal Lakeview Duplex',
-        category: 'Residential',
-        panelCount: 8,
-        capacityKw: '4.4 kW',
-        panelMake: 'Adani Bifacial',
-        inverterMake: 'Sungrow 5kW',
-        roofType: 'Sloped Shed',
-      },
-    ],
-    pendingPanelRequest: null,
-    contracts: [
-      {
-        id: 'SUB-1001',
-        planName: 'Annual Residential Care',
-        ratePerPanel: 50,
-        panels: 20,
-        startDate: '01 Jan 2026',
-        renewalDate: '31 Dec 2026',
-        status: 'Active',
-        visitsUsed: '9 / 12',
-      },
-    ],
-    payments: [
-      {
-        id: 'TXN-88412',
-        invoiceId: 'INV-2026-0101',
-        date: '01 Jan 2026',
-        method: 'UPI · Razorpay',
-        amount: 14160,
-        status: 'Verified',
-      },
-    ],
-    visits: [
-      { id: 'JOB-2041', date: '17 Dec 2026', slot: '09:30 AM', technician: 'Karan Patel', status: 'Completed' },
-      { id: 'JOB-1960', date: '17 Nov 2026', slot: '10:00 AM', technician: 'Karan Patel', status: 'Completed' },
-    ],
-    complaints: [],
-    auditLog: [
-      { at: '01 Jan 2026', actor: 'Customer App', note: 'Registered via OTP and activated SUB-1001.' },
-    ],
-  },
-  {
-    id: 'CUST-002',
-    name: 'Ramesh Patel',
-    mobile: '+91 98245 67890',
-    email: 'ramesh@email.com',
-    city: 'Surat',
-    state: 'Gujarat',
-    zone: 'Vesu',
-    type: 'Residential',
-    preferredLanguage: 'Gujarati',
-    totalSites: 1,
-    panels: 15,
-    activeSubscription: 'Annual Residential · SUB-1008',
-    subscriptionStatus: 'Active',
-    registrationDate: '15 Feb 2026',
-    registrationSource: 'Customer App',
-    isNew: false,
-    status: 'Active',
-    avatarTone: 'bg-sky-100 text-sky-700',
-    addresses: [
-      {
-        siteName: 'Surya Row House 7',
-        address: '7 Surya Residency, VIP Road',
-        locality: 'Vesu',
-        city: 'Surat, Gujarat - 395007',
-        contact: 'Ramesh Patel · +91 98245 67890',
-        accessNotes: 'Water tap available on east terrace.',
-        isDefault: true,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-109',
-        siteName: 'Surya Row House 7',
-        category: 'Residential',
-        panelCount: 15,
-        capacityKw: '8.0 kW',
-        panelMake: 'Tata Power Solar',
-        inverterMake: 'Fronius 8kW',
-        roofType: 'Flat RCC Terrace',
-      },
-    ],
-    pendingPanelRequest: null,
-    contracts: [
-      {
-        id: 'SUB-1008',
-        planName: 'Annual Residential Care',
-        ratePerPanel: 50,
-        panels: 15,
-        startDate: '15 Feb 2026',
-        renewalDate: '14 Feb 2027',
-        status: 'Active',
-        visitsUsed: '10 / 12',
-      },
-    ],
-    payments: [
-      {
-        id: 'TXN-89004',
-        invoiceId: 'INV-2026-0142',
-        date: '15 Feb 2026',
-        method: 'NetBanking',
-        amount: 9000,
-        status: 'Verified',
-      },
-    ],
-    visits: [
-      { id: 'JOB-2055', date: '22 Dec 2026', slot: '11:00 AM', technician: 'Suresh Parmar', status: 'Upcoming' },
-    ],
-    complaints: [
-      {
-        ticket: 'CMP-888',
-        category: 'Inverter / System Concern',
-        priority: 'High',
-        status: 'Acknowledged',
-        resolution: 'Assigned senior technician for inverter indicator verification.',
-      },
-    ],
-    auditLog: [
-      { at: '15 Feb 2026', actor: 'Customer App', note: 'Verified payment TXN-89004.' },
-    ],
-  },
-  {
-    id: 'CUST-003',
-    name: 'Dhaval Patel',
-    mobile: '+91 99099 88777',
-    email: 'dhaval@email.com',
-    city: 'Vadodara',
-    state: 'Gujarat',
-    zone: 'Makarpura',
-    type: 'Industrial',
-    preferredLanguage: 'English',
-    totalSites: 3,
-    panels: 120,
-    activeSubscription: 'Renewal Due · SUB-1042',
-    subscriptionStatus: 'Renewal Due',
-    registrationDate: '25 Dec 2025',
-    registrationSource: 'Customer App',
-    isNew: false,
-    status: 'Active',
-    avatarTone: 'bg-violet-100 text-violet-700',
-    addresses: [
-      {
-        siteName: 'Patel Precision Plant 1',
-        address: 'Plot 18, GIDC Makarpura',
-        locality: 'Makarpura',
-        city: 'Vadodara, Gujarat - 390010',
-        contact: 'Plant Supervisor · +91 99099 88778',
-        accessNotes: 'Safety helmet & harness mandatory for roof access.',
-        isDefault: true,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-115',
-        siteName: 'Patel Precision Plant 1',
-        category: 'Industrial',
-        panelCount: 120,
-        capacityKw: '65 kW',
-        panelMake: 'Vikram Solar Eldora',
-        inverterMake: 'ABB 60kW',
-        roofType: 'Industrial Tin Shed',
-      },
-    ],
-    pendingPanelRequest: {
-      id: 'REQ-402',
-      currentPanels: 120,
-      requestedPanels: 140,
-      ratePerPanel: 30,
-      reason: 'Added 20 panels on North Warehouse Shed',
-      requestedAt: '14 Dec 2026',
-    },
-    contracts: [
-      {
-        id: 'SUB-1042',
-        planName: 'Annual Industrial Care',
-        ratePerPanel: 30,
-        panels: 120,
-        startDate: '25 Dec 2025',
-        renewalDate: '24 Dec 2026',
-        status: 'Renewal Due',
-        visitsUsed: '12 / 12',
-      },
-    ],
-    payments: [
-      {
-        id: 'TXN-87119',
-        invoiceId: 'INV-2025-1208',
-        date: '25 Dec 2025',
-        method: 'NEFT · Offline Ref',
-        amount: 43200,
-        status: 'Verified',
-      },
-    ],
-    visits: [
-      { id: 'JOB-2043', date: '18 Dec 2026', slot: '11:30 AM', technician: 'Mahesh Joshi', status: 'Upcoming' },
-    ],
-    complaints: [
-      {
-        ticket: 'CMP-884',
-        category: 'Billing / Payment',
-        priority: 'Low',
-        status: 'Resolved',
-        resolution: 'GST invoice PDF regenerated and sent to billing email.',
-      },
-    ],
-    auditLog: [
-      { at: '14 Dec 2026', actor: 'Customer App', note: 'Submitted panel increase request: 120 → 140 panels.' },
-    ],
-  },
-  {
-    id: 'CUST-004',
-    name: 'Neha Mehta',
-    mobile: '+91 90123 45678',
-    email: 'neha@email.com',
-    city: 'Ahmedabad',
-    state: 'Gujarat',
-    zone: 'Satellite',
-    type: 'Residential',
-    preferredLanguage: 'Hindi',
-    totalSites: 1,
-    panels: 12,
-    activeSubscription: 'Pending Payment · SUB-1051',
-    subscriptionStatus: 'Pending',
-    registrationDate: '14 Dec 2026',
-    registrationSource: 'Customer App',
-    isNew: true,
-    status: 'Active',
-    avatarTone: 'bg-amber-100 text-amber-700',
-    addresses: [
-      {
-        siteName: 'Sunview Bungalows 4B',
-        address: '4B Sunview Enclave, Jodhpur Cross Rd',
-        locality: 'Satellite',
-        city: 'Ahmedabad, Gujarat - 380015',
-        contact: 'Neha Mehta · +91 90123 45678',
-        accessNotes: 'Morning slot preferred before 10 AM.',
-        isDefault: true,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-121',
-        siteName: 'Sunview Bungalows 4B',
-        category: 'Residential',
-        panelCount: 12,
-        capacityKw: '6.0 kW',
-        panelMake: 'Loom Solar Shark',
-        inverterMake: 'Luminous 6kW',
-        roofType: 'Flat RCC Terrace',
-      },
-    ],
-    pendingPanelRequest: {
-      id: 'REQ-405',
-      currentPanels: 12,
-      requestedPanels: 16,
-      ratePerPanel: 50,
-      reason: 'Installed 4 extra panels on pergola',
-      requestedAt: '16 Dec 2026',
-    },
-    contracts: [
-      {
-        id: 'SUB-1051',
-        planName: 'Annual Residential Care',
-        ratePerPanel: 50,
-        panels: 12,
-        startDate: '10 Dec 2026',
-        renewalDate: '09 Dec 2027',
-        status: 'Pending',
-        visitsUsed: '0 / 12',
-      },
-    ],
+    role: item.role || null,
+    addresses: [],
+    installations: [],
+    contracts: [],
     payments: [],
-    visits: [
-      { id: 'JOB-2044', date: '17 Dec 2026', slot: '08:30 AM', technician: 'Karan Patel', status: 'Missed' },
-    ],
-    complaints: [
-      {
-        ticket: 'CMP-891',
-        category: 'Missed Visit',
-        priority: 'High',
-        status: 'In Progress',
-        resolution: 'Priority replacement visit scheduled for tomorrow 09:00 AM.',
-      },
-    ],
-    auditLog: [
-      { at: '14 Dec 2026', actor: 'Customer App', note: 'Registered via mobile + OTP.' },
-    ],
-  },
-  {
-    id: 'CUST-005',
-    name: 'Sanjay Kumar',
-    mobile: '+91 90909 90909',
-    email: 'sanjay@email.com',
-    city: 'Surat',
-    state: 'Gujarat',
-    zone: 'Piplod',
-    type: 'Residential',
-    preferredLanguage: 'English',
-    totalSites: 1,
-    panels: 10,
-    activeSubscription: 'Annual Residential · SUB-1055',
-    subscriptionStatus: 'Active',
-    registrationDate: '05 Mar 2026',
-    registrationSource: 'Customer App',
-    isNew: false,
-    status: 'Active',
-    avatarTone: 'bg-orange-100 text-orange-700',
-    addresses: [
-      {
-        siteName: 'Shantiniketan Apt Terrace',
-        address: 'Flat 602, Shantiniketan, Dumas Road',
-        locality: 'Piplod',
-        city: 'Surat, Gujarat - 395007',
-        contact: 'Sanjay Kumar · +91 90909 90909',
-        accessNotes: 'Society caretaker opens terrace door.',
-        isDefault: true,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-124',
-        siteName: 'Shantiniketan Apt Terrace',
-        category: 'Residential',
-        panelCount: 10,
-        capacityKw: '5.4 kW',
-        panelMake: 'Waaree',
-        inverterMake: 'Polycab 5kW',
-        roofType: 'Elevated Structure',
-      },
-    ],
-    pendingPanelRequest: null,
-    contracts: [
-      {
-        id: 'SUB-1055',
-        planName: 'Annual Residential Care',
-        ratePerPanel: 50,
-        panels: 10,
-        startDate: '05 Mar 2026',
-        renewalDate: '04 Mar 2027',
-        status: 'Active',
-        visitsUsed: '9 / 12',
-      },
-    ],
-    payments: [
-      {
-        id: 'TXN-89941',
-        invoiceId: 'INV-2026-0218',
-        date: '05 Mar 2026',
-        method: 'UPI',
-        amount: 6000,
-        status: 'Verified',
-      },
-    ],
-    visits: [
-      { id: 'JOB-1998', date: '05 Dec 2026', slot: '09:00 AM', technician: 'Karan Patel', status: 'Completed' },
-    ],
-    complaints: [],
-    auditLog: [],
-  },
-  {
-    id: 'CUST-006',
-    name: 'Amit Shah',
-    mobile: '+91 91717 71717',
-    email: 'amit@email.com',
-    city: 'Rajkot',
-    state: 'Gujarat',
-    zone: 'Shapar',
-    type: 'Industrial',
-    preferredLanguage: 'Gujarati',
-    totalSites: 2,
-    panels: 80,
-    activeSubscription: 'Annual Industrial · SUB-0982',
-    subscriptionStatus: 'Expired',
-    registrationDate: '01 Oct 2025',
-    registrationSource: 'Customer App',
-    isNew: false,
-    status: 'Inactive',
-    avatarTone: 'bg-rose-100 text-rose-700',
-    addresses: [
-      {
-        siteName: 'Shah Foundry Works',
-        address: 'Plot 92, Shapar Veraval GIDC',
-        locality: 'Shapar',
-        city: 'Rajkot, Gujarat - 360024',
-        contact: 'Amit Shah · +91 91717 71717',
-        accessNotes: 'Closed on Wednesdays.',
-        isDefault: true,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-132',
-        siteName: 'Shah Foundry Works',
-        category: 'Industrial',
-        panelCount: 80,
-        capacityKw: '44 kW',
-        panelMake: 'Goldi Solar',
-        inverterMake: 'Sungrow 50kW',
-        roofType: 'Industrial Tin Shed',
-      },
-    ],
-    pendingPanelRequest: null,
-    contracts: [
-      {
-        id: 'SUB-0982',
-        planName: 'Annual Industrial Care',
-        ratePerPanel: 30,
-        panels: 80,
-        startDate: '01 Oct 2025',
-        renewalDate: '30 Sep 2026',
-        status: 'Expired',
-        visitsUsed: '12 / 12',
-      },
-    ],
-    payments: [
-      {
-        id: 'TXN-84210',
-        invoiceId: 'INV-2025-0982',
-        date: '01 Oct 2025',
-        method: 'Bank Transfer',
-        amount: 28800,
-        status: 'Verified',
-      },
-    ],
     visits: [],
     complaints: [],
-    auditLog: [
-      { at: '05 Oct 2026', actor: 'Admin', note: 'Deactivated account on customer request; financial records retained.' },
-    ],
-  },
-  {
-    id: 'CUST-007',
-    name: 'Rohan Kulkarni',
-    mobile: '+91 98989 89898',
-    email: 'rohan.k@email.com',
-    city: 'Surat',
-    state: 'Gujarat',
-    zone: 'Vesu',
-    type: 'Residential',
-    preferredLanguage: 'English',
-    totalSites: 1,
-    panels: 14,
-    activeSubscription: 'Annual Residential · SUB-1069',
-    subscriptionStatus: 'Active',
-    registrationDate: '17 Dec 2026',
-    registrationSource: 'Customer App',
-    isNew: true,
-    status: 'Active',
-    avatarTone: 'bg-teal-100 text-teal-700',
-    addresses: [
-      {
-        siteName: 'Kulkarni Villa',
-        address: '14 Palm Avenue, Vesu',
-        locality: 'Vesu',
-        city: 'Surat, Gujarat - 395007',
-        contact: 'Rohan Kulkarni · +91 98989 89898',
-        accessNotes: 'Side staircase direct to terrace.',
-        isDefault: true,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-139',
-        siteName: 'Kulkarni Villa',
-        category: 'Residential',
-        panelCount: 14,
-        capacityKw: '7.5 kW',
-        panelMake: 'Tata Power Solar',
-        inverterMake: 'Growatt 7kW',
-        roofType: 'Flat RCC Terrace',
-      },
-    ],
-    pendingPanelRequest: null,
-    contracts: [
-      {
-        id: 'SUB-1069',
-        planName: 'Annual Residential Care',
-        ratePerPanel: 50,
-        panels: 14,
-        startDate: '17 Dec 2026',
-        renewalDate: '16 Dec 2027',
-        status: 'Active',
-        visitsUsed: '0 / 12',
-      },
-    ],
-    payments: [
-      {
-        id: 'TXN-90450',
-        invoiceId: 'INV-2026-0944',
-        date: '17 Dec 2026',
-        method: 'UPI · Razorpay',
-        amount: 9912,
-        status: 'Verified',
-      },
-    ],
-    visits: [],
-    complaints: [],
-    auditLog: [
-      { at: '17 Dec 2026', actor: 'Customer App', note: 'New customer registered via OTP.' },
-    ],
-  },
-  {
-    id: 'CUST-008',
-    name: 'Apex Textile Mills',
-    mobile: '+91 97777 67676',
-    email: 'ops@apextextiles.in',
-    city: 'Surat',
-    state: 'Gujarat',
-    zone: 'GIDC Sachin',
-    type: 'Industrial',
-    preferredLanguage: 'English',
-    totalSites: 4,
-    panels: 185,
-    activeSubscription: 'Annual Industrial · SUB-1064',
-    subscriptionStatus: 'Active',
-    registrationDate: '01 Apr 2026',
-    registrationSource: 'Customer App',
-    isNew: false,
-    status: 'Active',
-    avatarTone: 'bg-indigo-100 text-indigo-700',
-    addresses: [
-      {
-        siteName: 'GIDC Plot 44, Unit B',
-        address: 'Plot 44, Road No 4, Sachin GIDC',
-        locality: 'GIDC Sachin',
-        city: 'Surat, Gujarat - 394230',
-        contact: 'Vikash Singh · +91 97777 67676',
-        accessNotes: 'Report at Main Gate #2 with ID.',
-        isDefault: true,
-      },
-    ],
-    installations: [
-      {
-        id: 'INST-148',
-        siteName: 'GIDC Plot 44, Unit B',
-        category: 'Industrial',
-        panelCount: 185,
-        capacityKw: '100 kW',
-        panelMake: 'Adani Mono PERC',
-        inverterMake: 'Huawei 100kW',
-        roofType: 'Industrial Tin Shed',
-      },
-    ],
-    pendingPanelRequest: null,
-    contracts: [
-      {
-        id: 'SUB-1064',
-        planName: 'Annual Industrial Care',
-        ratePerPanel: 30,
-        panels: 185,
-        startDate: '01 Apr 2026',
-        renewalDate: '31 Mar 2027',
-        status: 'Active',
-        visitsUsed: '8 / 12',
-      },
-    ],
-    payments: [
-      {
-        id: 'TXN-90221',
-        invoiceId: 'INV-2026-0312',
-        date: '01 Apr 2026',
-        method: 'NEFT',
-        amount: 74659,
-        status: 'Verified',
-      },
-    ],
-    visits: [
-      { id: 'JOB-2042', date: '17 Dec 2026', slot: '10:30 AM', technician: 'Rohan Desai', status: 'In Progress' },
-    ],
-    complaints: [
-      {
-        ticket: 'CMP-890',
-        category: 'Cleaning Quality',
-        priority: 'Medium',
-        status: 'Under Review',
-        resolution: 'Supervisor reviewing post-wash panel photos.',
-      },
-    ],
     auditLog: [],
-  },
-];
+  };
+};
+
+function CustomerAvatar({ name = 'C', avatarUrl, tone = 'bg-blue-100 text-[#00397F]' }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const initials =
+    String(name || 'C')
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('') || 'C';
+
+  if (avatarUrl && !imgFailed) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name}
+        onError={() => setImgFailed(true)}
+        className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200 shrink-0"
+      />
+    );
+  }
+
+  return (
+    <span
+      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${tone}`}
+    >
+      {initials}
+    </span>
+  );
+}
 
 const Customers = () => {
-  const [customers, setCustomers] = useState(INITIAL_CUSTOMERS);
+  const [customers, setCustomers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [segmentFilter, setSegmentFilter] = useState('All');
-  const [cityFilter, setCityFilter] = useState('All');
-  const [categoryFilter, setCategoryFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 10,
+    total_pages: 1,
+  });
 
   const [selectedCustomerId, setSelectedCustomerId] = useState(null);
-  const [formModalState, setFormModalState] = useState({
-    isOpen: false,
-    customer: null
-  });
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [statusUpdating, setStatusUpdating] = useState(false);
   const [confirmState, setConfirmState] = useState({
     isOpen: false,
     customer: null,
+    targetStatus: null,
   });
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchCustomersList = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const statusParam =
+          segmentFilter === 'Active' ? 'active'
+            : segmentFilter === 'Inactive' ? 'inactive'
+              : segmentFilter === 'Blocked' ? 'blocked' : undefined;
+
+        const res = await getCustomers(
+          {
+            page: currentPage,
+            limit: pageSize,
+            search: debouncedSearch,
+            status: statusParam,
+          },
+          controller.signal
+        );
+
+        const rows = Array.isArray(res?.data) ? res.data.map(mapApiCustomer) : [];
+        setCustomers(rows);
+        if (res?.pagination) {
+          setPagination({
+            total: Number(res.pagination.total ?? rows.length),
+            page: Number(res.pagination.page ?? currentPage),
+            limit: Number(res.pagination.limit ?? pageSize),
+            total_pages: Number(res.pagination.total_pages ?? 1),
+          });
+        } else {
+          setPagination({
+            total: rows.length,
+            page: currentPage,
+            limit: pageSize,
+            total_pages: 1,
+          });
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        const msg = err.response?.data?.message || err.message || 'Failed to load customers.';
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchCustomersList();
+    return () => controller.abort();
+  }, [currentPage, pageSize, debouncedSearch, segmentFilter, refreshKey]);
+
+  const displayedCustomers = useMemo(() => {
+    if (segmentFilter === 'New Customers') {
+      return customers.filter((c) => c.isNew);
+    }
+    return customers;
+  }, [customers, segmentFilter]);
 
   const selectedCustomer = useMemo(
     () => customers.find((c) => c.id === selectedCustomerId) || null,
     [customers, selectedCustomerId]
   );
 
-  const filteredCustomers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return customers.filter((c) => {
-      if (q) {
-        const matches =
-          c.name.toLowerCase().includes(q) ||
-          c.mobile.toLowerCase().includes(q) ||
-          c.email.toLowerCase().includes(q) ||
-          c.id.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      if (segmentFilter === 'Active' && c.status !== 'Active') return false;
-      if (segmentFilter === 'Inactive' && c.status !== 'Inactive') return false;
-      if (segmentFilter === 'New Customers' && !c.isNew) return false;
-      if (cityFilter !== 'All' && c.city !== cityFilter) return false;
-      if (categoryFilter !== 'All' && c.type !== categoryFilter) return false;
-      return true;
-    });
-  }, [customers, searchQuery, segmentFilter, cityFilter, categoryFilter]);
-
-  const paginatedCustomers = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredCustomers.slice(start, start + pageSize);
-  }, [filteredCustomers, currentPage, pageSize]);
-
   const stats = useMemo(() => {
-    const total = customers.length;
+    const total = pagination.total || customers.length;
     const active = customers.filter((c) => c.status === 'Active').length;
     const inactive = customers.filter((c) => c.status === 'Inactive').length;
+    const blocked = customers.filter((c) => c.status === 'Blocked').length;
     const newlyRegistered = customers.filter((c) => c.isNew).length;
-    return { total, active, inactive, newlyRegistered };
-  }, [customers]);
+    return { total, active, inactive, blocked, newlyRegistered };
+  }, [customers, pagination.total]);
 
-  const handleSaveCustomer = (payload, editingId) => {
-    const today = '17 Dec 2026';
-    if (!editingId) {
-      const nextNum = customers.length + 1;
-      const newCustomer = {
-        id: `CUST-${String(nextNum).padStart(3, '0')}`,
-        name: payload.name,
-        mobile: payload.mobile,
-        email: payload.email,
-        city: payload.city,
-        state: 'Gujarat',
-        zone: payload.zone,
-        type: 'Residential',
-        preferredLanguage: payload.preferredLanguage,
-        totalSites: 0,
-        panels: 0,
-        activeSubscription: 'None',
-        subscriptionStatus: 'None',
-        registrationDate: today,
-        registrationSource: 'Admin Created',
-        isNew: true,
-        status: payload.status,
-        avatarTone: 'bg-blue-100 text-[#00397F]',
-        addresses: [],
-        installations: [],
-        pendingPanelRequest: null,
-        contracts: [],
-        payments: [],
-        visits: [],
-        complaints: [],
-        auditLog: [{ at: today, actor: 'Admin', note: payload.auditNote }],
-      };
-      setCustomers((prev) => [newCustomer, ...prev]);
-      return;
+  const handleConfirmAction = async (reason) => {
+    const { customer, targetStatus } = confirmState;
+    if (!customer || !targetStatus) return;
+
+    const apiStatus = String(targetStatus).toLowerCase();
+    setStatusUpdating(true);
+    try {
+      const res = await updateCustomerStatus(customer.rawId, apiStatus);
+      const updatedStatus = capitalize(res?.data?.status || apiStatus);
+      const note =
+        reason ||
+        (apiStatus === 'blocked'
+          ? 'Customer account blocked.'
+          : apiStatus === 'inactive'
+            ? 'Deactivated account; financial & service history retained.'
+            : 'Activated customer account.');
+
+      setCustomers((prev) =>
+        prev.map((c) =>
+          c.id === customer.id
+            ? {
+              ...c,
+              status: updatedStatus,
+              auditLog: [
+                { at: formatDate(new Date().toISOString()), actor: 'Admin', note },
+                ...(c.auditLog || []),
+              ],
+            }
+            : c
+        )
+      );
+      toast.success(res?.message || `Customer status updated to ${updatedStatus}.`);
+      setConfirmState({ isOpen: false, customer: null, targetStatus: null });
+      setRefreshKey((prev) => prev + 1);
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to update customer status.';
+      toast.error(msg);
+    } finally {
+      setStatusUpdating(false);
     }
-
-    setCustomers((prev) =>
-      prev.map((c) => {
-        if (c.id !== editingId) return c;
-        return {
-          ...c,
-          name: payload.name,
-          mobile: payload.mobile,
-          email: payload.email,
-          preferredLanguage: payload.preferredLanguage,
-          city: payload.city,
-          zone: payload.zone,
-          status: payload.status,
-          auditLog: [{ at: today, actor: 'Admin', note: payload.auditNote }, ...(c.auditLog || [])],
-        };
-      })
-    );
-  };
-
-  const handleConfirmAction = (reason) => {
-    const { customer } = confirmState;
-    if (!customer) return;
-
-    const nextStatus = customer.status === 'Inactive' ? 'Active' : 'Inactive';
-    const note =
-      reason ||
-      (nextStatus === 'Inactive'
-        ? 'Deactivated account; financial & service history retained.'
-        : 'Reactivated customer account.');
-
-    setCustomers((prev) =>
-      prev.map((c) =>
-        c.id === customer.id
-          ? {
-            ...c,
-            status: nextStatus,
-            auditLog: [{ at: '17 Dec 2026', actor: 'Admin', note }, ...(c.auditLog || [])],
-          }
-          : c
-      )
-    );
-    setConfirmState({ isOpen: false, customer: null });
   };
 
   const handleExportCsv = () => {
@@ -798,19 +276,25 @@ const Customers = () => {
       'Customer Name',
       'Mobile Number',
       'Email',
+      'Language',
+      'Phone Verified',
       'Registration Date',
-      'Total Properties',
-      'Subscription Status',
+      'Total Addresses',
+      'Total Installations',
+      'Active Panels',
       'Account Status',
     ];
-    const rows = filteredCustomers.map((c) => [
+    const rows = displayedCustomers.map((c) => [
       c.id,
       `"${c.name}"`,
       `"${c.mobile}"`,
       c.email || '',
+      c.preferredLanguage || '',
+      c.isPhoneVerified ? 'Yes' : 'No',
       c.registrationDate,
       c.totalSites,
-      c.subscriptionStatus || 'None',
+      c.totalInstallations,
+      c.panels,
       c.status,
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -832,36 +316,24 @@ const Customers = () => {
     {
       key: 'name',
       header: 'Customer Name',
-      render: (row) => {
-        const initials = String(row.name || 'C')
-          .split(' ')
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((part) => part[0].toUpperCase())
-          .join('');
-        return (
-          <div className="flex items-center gap-2.5 min-w-[175px]">
-            <span
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${row.avatarTone || 'bg-blue-100 text-[#00397F]'}`}
-            >
-              {initials}
-            </span>
-            <div className="min-w-0">
-              <div className="font-medium text-slate-800 truncate">{row.name}</div>
-              <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                {row.isNew && (
-                  <span className="text-[10px] font-semibold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded">
-                    New
-                  </span>
-                )}
-                <span className="text-[10px] font-medium text-slate-400">
-                  {row.registrationSource || 'Customer App'}
-                </span>
-              </div>
+      render: (row) => (
+        <div className="flex items-center gap-2.5 min-w-[185px]">
+          <CustomerAvatar
+            key={row.avatarUrl || row.id}
+            name={row.name}
+            avatarUrl={row.avatarUrl}
+            tone={row.avatarTone}
+          />
+          <div className="min-w-0">
+            <div className="font-medium text-slate-800 truncate">{row.name}</div>
+            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+              <span className="text-[10px] font-medium text-slate-400">
+                {row.preferredLanguage}
+              </span>
             </div>
           </div>
-        );
-      },
+        </div>
+      ),
     },
     {
       key: 'mobile',
@@ -882,19 +354,29 @@ const Customers = () => {
     },
     {
       key: 'totalSites',
-      header: 'Total Properties',
+      header: 'Properties',
       align: 'center',
-      className: 'font-semibold text-slate-700',
+      render: (row) => (
+        <div className="text-center">
+          <span className="font-semibold text-slate-800">{row.totalSites}</span>
+          <span className="block text-[10.5px] text-slate-400">
+            {row.activeSites} active
+          </span>
+        </div>
+      ),
     },
     {
-      key: 'subscriptionStatus',
-      header: 'Subscription Status',
+      key: 'totalInstallations',
+      header: 'Installations & Panels',
+      align: 'center',
       render: (row) => (
-        <div className="space-y-0.5 whitespace-nowrap">
-          <StatusBadge status={row.subscriptionStatus || 'None'} />
-          <p className="text-[11px] text-slate-400 truncate max-w-[175px]">
-            {row.activeSubscription}
-          </p>
+        <div className="text-center whitespace-nowrap">
+          <span className="font-semibold text-slate-800">
+            {row.totalInstallations} {row.totalInstallations === 1 ? 'site' : 'sites'}
+          </span>
+          <span className="block text-[10.5px] text-[#00397F] font-medium">
+            {row.panels} active panels
+          </span>
         </div>
       ),
     },
@@ -917,25 +399,48 @@ const Customers = () => {
               tone: 'success',
               onClick: () => setSelectedCustomerId(row.id),
             },
-            {
-              label: 'Edit Customer',
-              icon: Edit3,
-              tone: 'info',
-              onClick: () => setFormModalState({
-                isOpen: true,
-                customer: row
-              }),
-            },
-            {
-              label: row.status === 'Inactive' ? 'Activate Customer' : 'Deactivate Customer',
-              icon: row.status === 'Inactive' ? UserCheck : UserX,
-              tone: row.status === 'Inactive' ? 'success' : 'danger',
-              divider: true,
-              onClick: () => setConfirmState({
-                isOpen: true,
-                customer: row
-              }),
-            },
+            ...(row.status !== 'Active'
+              ? [{
+                label: 'Activate Customer',
+                icon: UserCheck,
+                tone: 'success',
+                divider: true,
+                onClick: () =>
+                  setConfirmState({
+                    isOpen: true,
+                    customer: row,
+                    targetStatus: 'active',
+                  }),
+              }]
+              : []),
+            ...(row.status !== 'Inactive'
+              ? [{
+                label: 'Deactivate Customer',
+                icon: UserX,
+                tone: 'warning',
+                divider: row.status === 'Active',
+                onClick: () =>
+                  setConfirmState({
+                    isOpen: true,
+                    customer: row,
+                    targetStatus: 'inactive',
+                  }),
+              }]
+              : []),
+            ...(row.status !== 'Blocked'
+              ? [{
+                label: 'Block Customer',
+                icon: Ban,
+                tone: 'danger',
+                divider: false,
+                onClick: () =>
+                  setConfirmState({
+                    isOpen: true,
+                    customer: row,
+                    targetStatus: 'blocked',
+                  }),
+              }]
+              : []),
           ]}
         />
       ),
@@ -943,27 +448,50 @@ const Customers = () => {
   ];
 
   const confirmTarget = confirmState.customer;
-  const isReactivate = confirmTarget?.status === 'Inactive';
+  const targetStatus = confirmState.targetStatus;
+  const confirmMeta =
+    targetStatus === 'active'
+      ? {
+        variant: 'success',
+        title: 'Activate Customer',
+        label: 'Activate',
+        description: confirmTarget
+          ? `Activate ${confirmTarget.name} (${confirmTarget.id}) account.`
+          : '',
+      }
+      : targetStatus === 'blocked'
+        ? {
+          variant: 'danger',
+          title: 'Block Customer',
+          label: 'Block',
+          description: confirmTarget
+            ? `Block ${confirmTarget.name} (${confirmTarget.id}). The customer will be restricted from accessing their account while records remain preserved.`
+            : '',
+        }
+        : {
+          variant: 'warning',
+          title: 'Deactivate Customer',
+          label: 'Deactivate',
+          description: confirmTarget
+            ? `Deactivate ${confirmTarget.name} (${confirmTarget.id}). All financial, booking, and complaint records will be preserved.`
+            : '',
+        };
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Customer Management"
-        subtitle={`Total ${stats.total} customers registered via Customer App & manual onboarding · manage personal profiles & account status`}
-        actions={
-          <button
-            type="button"
-            onClick={() => setFormModalState({
-              isOpen: true,
-              customer: null
-            })}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Customer</span>
-          </button>
-        }
+        subtitle={`Total ${stats.total} customers registered via Customer App · manage personal profiles & account status`}
       />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs sm:text-sm text-rose-700"
+        >
+          {errorMsg}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
@@ -982,15 +510,17 @@ const Customers = () => {
           icon={UserX}
         />
         <StatCard
-          title="New Customers"
-          value={stats.newlyRegistered}
-          icon={UserPlus}
+          title="Blocked Customers"
+          value={stats.blocked}
+          icon={Ban}
         />
       </div>
 
       <DataTable
         columns={columns}
-        data={paginatedCustomers}
+        data={displayedCustomers}
+        loading={loading}
+        loadingText="Loading customers..."
         minTableWidth="min-w-[1040px]"
         emptyMessage="No customers match your search or filter."
         onRowClick={(row) => setSelectedCustomerId(row.id)}
@@ -1011,38 +541,8 @@ const Customers = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter by city"
-                value={cityFilter}
-                onChange={(e) => {
-                  setCityFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Cities</option>
-                <option value="Surat">Surat</option>
-                <option value="Vadodara">Vadodara</option>
-                <option value="Ahmedabad">Ahmedabad</option>
-                <option value="Rajkot">Rajkot</option>
-              </select>
-
-              <select
-                aria-label="Filter by category"
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Categories</option>
-                <option value="Residential">Residential</option>
-                <option value="Industrial">Industrial</option>
-              </select>
-
               <div className="inline-flex flex-wrap p-1 rounded-lg bg-slate-100 gap-1">
-                {['All', 'Active', 'Inactive', 'New Customers'].map((filter) => (
+                {['All', 'Active', 'Inactive', 'Blocked'].map((filter) => (
                   <button
                     key={filter}
                     type="button"
@@ -1073,7 +573,7 @@ const Customers = () => {
         pagination={{
           currentPage,
           pageSize,
-          totalItems: filteredCustomers.length,
+          totalItems: segmentFilter === 'New Customers' ? displayedCustomers.length : pagination.total,
           itemLabel: 'customers',
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
@@ -1088,44 +588,25 @@ const Customers = () => {
           key={selectedCustomer.id}
           customer={selectedCustomer}
           onClose={() => setSelectedCustomerId(null)}
-          onEdit={(cust) => setFormModalState({
-            isOpen: true,
-            customer: cust
-          })}
-        />
-      )}
-
-      {formModalState.isOpen && (
-        <AddCustomer
-          key={formModalState.customer?.id || 'new-customer'}
-          isOpen={formModalState.isOpen}
-          customer={formModalState.customer}
-          onClose={() => setFormModalState({
-            isOpen: false,
-            customer: null
-          })}
-          onSave={handleSaveCustomer}
         />
       )}
 
       {confirmState.isOpen && (
         <ConfirmModel
           isOpen={confirmState.isOpen}
-          onClose={() => setConfirmState({
-            isOpen: false,
-            customer: null
-          })}
-          onConfirm={handleConfirmAction}
-          variant={isReactivate ? 'success' : 'warning'}
-          title={isReactivate ? 'Activate Customer' : 'Deactivate Customer'}
-          description={
-            confirmTarget
-              ? isReactivate
-                ? `Activate ${confirmTarget.name} (${confirmTarget.id}) account.`
-                : `Deactivate ${confirmTarget.name} (${confirmTarget.id}). All financial, booking, and complaint records will be preserved.`
-              : ''
+          onClose={() =>
+            setConfirmState({
+              isOpen: false,
+              customer: null,
+              targetStatus: null,
+            })
           }
-          confirmLabel={isReactivate ? 'Activate' : 'Deactivate'}
+          onConfirm={handleConfirmAction}
+          loading={statusUpdating}
+          variant={confirmMeta.variant}
+          title={confirmMeta.title}
+          description={confirmMeta.description}
+          confirmLabel={confirmMeta.label}
           showReasonInput
           reasonLabel="Audit Reason"
           reasonPlaceholder="e.g. Customer requested account deactivation"

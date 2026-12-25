@@ -1,38 +1,69 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import {
-  Award,
   CalendarClock,
-  CheckCircle2,
-  Clock,
-  Edit3,
-  Lock,
-  Mail,
-  MapPin,
-  Phone,
-  Star,
-  User,
-  Wrench,
+  Clock, Lock,
+  Mail, MapPin,
+  Phone, Star,
+  User, Award,
 } from 'lucide-react';
+import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
+import { getTechnicianById } from '../../../Redux/Services/technicianServices';
+import { formatSkillLabel, mapApiTechnician } from './technicianHelpers';
 
-
-const ViewTechnician = ({ technician, initialTab = 'profile', onClose, onEdit }) => {
+const ViewTechnician = ({
+  technician,
+  initialTab = 'profile',
+  onClose
+}) => {
   const [drawerTab, setDrawerTab] = useState(initialTab);
+  const [freshTech, setFreshTech] = useState(technician);
+  const [loading, setLoading] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  const techRawId = technician?.rawId;
+
+  useEffect(() => {
+    if (!techRawId) return;
+    const controller = new AbortController();
+
+    const loadDetail = async () => {
+      setLoading(true);
+      try {
+        const res = await getTechnicianById(techRawId, controller.signal);
+        if (res?.data) {
+          setFreshTech(mapApiTechnician(res.data));
+          setImgFailed(false);
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDetail();
+    return () => controller.abort();
+  }, [techRawId]);
 
   if (!technician) return null;
 
-  const initials = String(technician.name || 'T')
+  const activeTech = freshTech || technician;
+  const workload = activeTech.workload || {};
+  const assignments = Array.isArray(activeTech.assignments) ? activeTech.assignments : [];
+
+  const initials = String(activeTech.name || 'T')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join('');
-
-  const completionRate =
-    technician.totalAssigned > 0
-      ? Math.round((technician.completedJobs / technician.totalAssigned) * 100)
-      : 100;
 
   return (
     <SideModel
@@ -43,52 +74,41 @@ const ViewTechnician = ({ technician, initialTab = 'profile', onClose, onEdit })
       headerContent={
         <div className="flex items-center gap-3 min-w-0">
           <div className="relative shrink-0">
+            {activeTech.avatarUrl && !imgFailed ? (
+              <img
+                src={activeTech.avatarUrl}
+                alt={activeTech.name}
+                onError={() => setImgFailed(true)}
+                className="w-12 h-12 rounded-full object-cover ring-1 ring-slate-200"
+              />
+            ) : (
+              <span
+                className={`w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold ${activeTech.avatarTone || 'bg-blue-100 text-[#00397F]'}`}
+              >
+                {initials}
+              </span>
+            )}
             <span
-              className={`w-12 h-12 rounded-full flex items-center justify-center text-sm font-bold ${technician.avatarTone || 'bg-blue-100 text-[#00397F]'}`}
-            >
-              {initials}
-            </span>
-            <span
-              className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full ring-2 ring-white ${technician.availability === 'Available'
+              className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full ring-2 ring-white ${activeTech.statusRaw === 'active'
                 ? 'bg-emerald-500'
-                : technician.availability === 'On Field'
-                  ? 'bg-sky-500'
+                : activeTech.statusRaw === 'on_leave'
+                  ? 'bg-amber-500'
                   : 'bg-slate-400'}`}
             />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                {technician.name}
+                {activeTech.name}
               </h2>
-              <StatusBadge status={technician.status} />
-              <StatusBadge
-                status={
-                  technician.availability === 'Available'
-                    ? 'Active'
-                    : technician.availability === 'Busy' || technician.availability === 'On Field'
-                      ? 'Pending Review'
-                      : 'Low'
-                }
-                label={technician.availability}
-              />
+              <StatusBadge status={activeTech.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {technician.id} · Area: {technician.assignedArea} · {technician.todayLoad}/
-              {technician.dailyCapacity} jobs today
+              {activeTech.id} · {activeTech.serviceZones.join(', ') || 'No zones'} ·{' '}
+              {workload.activeJobs ?? 0}/{activeTech.dailyCapacity} capacity
             </p>
           </div>
         </div>
-      }
-      headerActions={
-        <button
-          type="button"
-          onClick={() => onEdit?.(technician)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
-        >
-          <Edit3 className="w-3.5 h-3.5" />
-          <span>Edit / Area</span>
-        </button>
       }
     >
       <div className="flex flex-col h-full">
@@ -96,15 +116,15 @@ const ViewTechnician = ({ technician, initialTab = 'profile', onClose, onEdit })
           {[
             {
               key: 'profile',
-              label: 'Profile & Service Area'
+              label: 'Profile & Service Zones'
             },
             {
               key: 'jobs',
-              label: `Jobs & History (${technician.assignedBookings.length + technician.completedHistory.length})`,
+              label: `Assignments (${assignments.length})`
             },
             {
               key: 'performance',
-              label: 'Performance Summary'
+              label: 'Workload & Performance'
             },
           ].map((tab) => (
             <button
@@ -121,6 +141,12 @@ const ViewTechnician = ({ technician, initialTab = 'profile', onClose, onEdit })
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
+          {loading && (
+            <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+              <Loader variant="inline" size="sm" text="Refreshing technician details..." />
+            </div>
+          )}
+
           {drawerTab === 'profile' && (
             <div className="space-y-4">
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
@@ -130,168 +156,146 @@ const ViewTechnician = ({ technician, initialTab = 'profile', onClose, onEdit })
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Technician ID</span>
-                    <span className="font-semibold text-slate-800">{technician.id}</span>
+                    <span className="text-slate-400 block">Technician Code</span>
+                    <span className="font-semibold text-slate-800">{activeTech.id}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Full Name</span>
-                    <span className="font-semibold text-slate-800">{technician.name}</span>
+                    <span className="font-semibold text-slate-800">{activeTech.name}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Home Base</span>
+                    <span className="text-slate-400 block">Phone Number</span>
+                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-[#00397F]" />
+                      {activeTech.mobile}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Email</span>
+                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-sky-600" />
+                      {activeTech.email || '—'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 block">Address</span>
                     <span className="font-semibold text-slate-800">
-                      {technician.address || 'Surat, Gujarat'}
+                      {activeTech.address || '—'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Account Status</span>
                     <div className="mt-0.5">
-                      <StatusBadge status={technician.status} />
+                      <StatusBadge status={activeTech.status} />
                     </div>
                   </div>
                 </div>
-              </div>
-
-              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-sky-600" />
-                  Contact Information
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="flex items-start gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-[#00397F] shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-slate-400 block">Mobile Number</span>
-                      <span className="font-semibold text-slate-800">{technician.mobile}</span>
-                    </div>
+                {activeTech.notes && (
+                  <div className="pt-2 border-t border-slate-100 text-xs">
+                    <span className="text-slate-400 block">Notes</span>
+                    <p className="text-slate-700 mt-0.5">{activeTech.notes}</p>
                   </div>
-                  <div className="flex items-start gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-sky-600 shrink-0 mt-0.5" />
-                    <div>
-                      <span className="text-slate-400 block">Email</span>
-                      <span className="font-semibold text-slate-800">{technician.email}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block">Emergency Contact</span>
-                    <span className="font-semibold text-slate-800">
-                      {technician.emergencyContact || 'Not listed'}
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
 
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-amber-600" />
-                  Service Area & Working Hours
+                  Service Zones, Skills &amp; Working Hours
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <span className="text-slate-400 block">Assigned Area</span>
-                    <span className="font-semibold text-slate-800">{technician.assignedArea}</span>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <span className="text-slate-400 block">Working Hours</span>
-                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
+                    <span className="font-semibold text-slate-800 inline-flex items-center gap-1 mt-0.5">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      {technician.workingHours}
+                      {activeTech.workingHours}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400 block">Daily Job Capacity</span>
-                    <span className="font-semibold text-slate-800">
-                      {technician.todayLoad} / {technician.dailyCapacity} jobs
+                    <span className="font-semibold text-slate-800 mt-0.5 block">
+                      {workload.activeJobs ?? 0} active / {activeTech.dailyCapacity} max per day
                     </span>
                   </div>
                 </div>
+
                 <div className="pt-2 border-t border-slate-100">
-                  <span className="text-slate-400 block mb-1.5">Certified Skills</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {technician.skills.map((skill) => (
-                      <span
-                        key={skill}
-                        className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#00397F] border border-blue-200/70 text-[11px] font-medium"
-                      >
-                        {skill}
-                      </span>
-                    ))}
-                  </div>
+                  <span className="text-slate-400 block mb-1.5">Service Zones</span>
+                  {activeTech.serviceZones.length === 0 ? (
+                    <span className="text-slate-400">No service zones assigned.</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeTech.serviceZones.map((zone) => (
+                        <span
+                          key={zone}
+                          className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-medium"
+                        >
+                          {zone}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-slate-100">
+                  <span className="text-slate-400 block mb-1.5">Skills</span>
+                  {activeTech.skills.length === 0 ? (
+                    <span className="text-slate-400">No skills listed.</span>
+                  ) : (
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeTech.skills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#00397F] border border-blue-200/70 text-[11px] font-medium"
+                        >
+                          {formatSkillLabel(skill)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
               <div className="rounded-xl bg-slate-100 border border-slate-200 p-3.5 flex items-start gap-2.5 text-xs text-slate-600">
                 <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-500" />
                 <span>
-                  Data isolation (PRD 5.5): Technician view is restricted strictly to assigned
-                  customer sites and scheduled job instructions.
+                  Data isolation: Technician access is restricted strictly to assigned customer
+                  sites and scheduled job instructions.
                 </span>
               </div>
             </div>
           )}
 
           {drawerTab === 'jobs' && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <CalendarClock className="w-3.5 h-3.5 text-sky-600" />
-                  Assigned Bookings ({technician.assignedBookings.length})
-                </h3>
-                {technician.assignedBookings.length === 0 ? (
-                  <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No active bookings assigned right now.
-                  </p>
-                ) : (
-                  technician.assignedBookings.map((job) => (
-                    <div
-                      key={job.id}
-                      className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div>
-                        <p className="font-bold text-slate-800">
-                          {job.id} · {job.customerName}
-                        </p>
-                        <p className="text-slate-500 mt-0.5">
-                          {job.siteName} · {job.date} ({job.slot}) · {job.panels} panels
-                        </p>
-                      </div>
-                      <StatusBadge status={job.status} />
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <CalendarClock className="w-3.5 h-3.5 text-sky-600" />
+                Job Assignments ({assignments.length})
+              </h3>
+              {assignments.length === 0 ? (
+                <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
+                  No assignments recorded for this technician yet.
+                </p>
+              ) : (
+                assignments.map((job, idx) => (
+                  <div
+                    key={job.id || idx}
+                    className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-slate-800">
+                        {job.job_number || job.id || `Job #${idx + 1}`}
+                        {job.customer_name ? ` · ${job.customer_name}` : ''}
+                      </p>
+                      <p className="text-slate-500 mt-0.5">
+                        {[job.scheduled_date, job.slot, job.notes].filter(Boolean).join(' · ') ||
+                          'Assigned service visit'}
+                      </p>
                     </div>
-                  ))
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#00397F]" />
-                  Completed Services ({technician.completedHistory.length})
-                </h3>
-                {technician.completedHistory.length === 0 ? (
-                  <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No completed job history logged yet.
-                  </p>
-                ) : (
-                  technician.completedHistory.map((item) => (
-                    <div
-                      key={item.id}
-                      className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div>
-                        <p className="font-bold text-slate-800">
-                          {item.id} · {item.customerName}
-                        </p>
-                        <p className="text-slate-500 mt-0.5">
-                          {item.date} · {item.panels} panels · {item.notes}
-                        </p>
-                      </div>
-                      <span className="inline-flex items-center gap-1 font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">
-                        <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-                        {item.rating}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
+                    {job.status && <StatusBadge status={job.status} />}
+                  </div>
+                ))
+              )}
             </div>
           )}
 
@@ -299,55 +303,54 @@ const ViewTechnician = ({ technician, initialTab = 'profile', onClose, onEdit })
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-400 block">Total Assigned</span>
+                  <span className="text-[11px] text-slate-400 block">Total Assignments</span>
                   <span className="text-lg font-bold text-slate-900">
-                    {technician.totalAssigned}
+                    {workload.totalAssignments ?? 0}
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
                   <span className="text-[11px] text-slate-400 block">Completed Jobs</span>
                   <span className="text-lg font-bold text-[#00397F]">
-                    {technician.completedJobs}
+                    {workload.completedJobs ?? 0}
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
                   <span className="text-[11px] text-slate-400 block">Completion Rate</span>
-                  <span className="text-lg font-bold text-slate-900">{completionRate}%</span>
+                  <span className="text-lg font-bold text-slate-900">
+                    {workload.completionRate ?? 0}%
+                  </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-400 block">Customer Rating</span>
+                  <span className="text-[11px] text-slate-400 block">Average Rating</span>
                   <span className="text-lg font-bold text-amber-600 inline-flex items-center gap-1">
                     <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
-                    {technician.rating}
+                    {workload.avgRating !== null && workload.avgRating !== undefined
+                      ? Number(workload.avgRating).toFixed(1)
+                      : 'N/A'}
                   </span>
                 </div>
               </div>
 
-              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3 text-xs">
+              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5 text-[#00397F]" />
-                  Travel, Attendance & Feedback Summary
+                  Workload Breakdown
                 </h3>
-                <div className="space-y-2 text-slate-600">
-                  <div className="flex justify-between">
-                    <span>On-Time Arrival Rate</span>
-                    <strong className="text-slate-900">{technician.onTimeRate || '96%'}</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Total Panels Cleaned</span>
-                    <strong className="text-slate-900">
-                      {(technician.panelsCleaned || 1840).toLocaleString('en-IN')} panels
-                    </strong>
-                  </div>
-                  <div className="pt-2 border-t border-slate-100">
-                    <span className="text-slate-400 block mb-1 flex items-center gap-1">
-                      <Wrench className="w-3.5 h-3.5" /> Attendance & Travel Notes
-                    </span>
-                    <p className="text-slate-700">
-                      {technician.attendanceNote ||
-                        'Regular check-ins on field; zero unexcused missed visits this month.'}
-                    </p>
-                  </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Active Jobs</span>
+                  <strong className="text-slate-900">{workload.activeJobs ?? 0}</strong>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Cancelled Jobs</span>
+                  <strong className="text-slate-900">{workload.cancelledJobs ?? 0}</strong>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Reassigned Jobs</span>
+                  <strong className="text-slate-900">{workload.reassignedJobs ?? 0}</strong>
+                </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Rating Count</span>
+                  <strong className="text-slate-900">{workload.ratingCount ?? 0}</strong>
                 </div>
               </div>
             </div>

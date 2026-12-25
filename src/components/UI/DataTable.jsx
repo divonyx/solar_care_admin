@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import Loader from './Loader';
 import Pagination from './Pagination';
 
 const ALIGN_CLASS = {
@@ -18,6 +19,7 @@ const DataTable = ({
   toolbar,
   emptyMessage = 'No records found.',
   loading = false,
+  loadingText = 'Loading...',
   minTableWidth = 'min-w-[640px]',
   onRowClick,
   pagination,
@@ -74,59 +76,60 @@ const DataTable = ({
         <div className="px-4 sm:px-5 py-3 border-b border-slate-100 bg-white">{toolbar}</div>
       )}
 
-      <div className="overflow-x-auto">
-        <table className={`w-full border-collapse text-left ${minTableWidth}`}>
-          <thead>
-            <tr className="bg-slate-50/80 border-b border-slate-100 text-[11.5px] font-semibold text-slate-500">
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className={`py-3 px-4 whitespace-nowrap ${ALIGN_CLASS[col.align || 'left']} ${col.headerClassName || ''
-                    }`}
-                >
-                  {col.header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-slate-100 text-xs sm:text-[13px] text-slate-700">
-            {loading ? (
-              Array.from({ length: 4 }, (_, rowIdx) => (
-                <tr key={`skeleton-${rowIdx}`}>
-                  {columns.map((col) => (
-                    <td key={col.key} className="py-3.5 px-4">
-                      <div className="h-4 bg-slate-100 rounded animate-pulse w-3/4" />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            ) : displayedRows.length === 0 ? (
-              <tr>
-                <td colSpan={Math.max(columns.length, 1)} className="py-10 px-4 text-center text-slate-400">
-                  {emptyMessage}
-                </td>
+      <div className="relative">
+        <div className="overflow-x-auto">
+          <table className={`w-full border-collapse text-left ${minTableWidth}`}>
+            <thead>
+              <tr className="bg-slate-50/80 border-b border-slate-100 text-[11.5px] font-semibold text-slate-500">
+                {columns.map((col) => (
+                  <th
+                    key={col.key}
+                    className={`py-3 px-4 whitespace-nowrap ${ALIGN_CLASS[col.align || 'left']} ${col.headerClassName || ''}`}
+                  >
+                    {col.header}
+                  </th>
+                ))}
               </tr>
-            ) : (
-              displayedRows.map((row, rowIndex) => (
-                <tr
-                  key={getRowKey(row, rowIndex)}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`hover:bg-slate-50/75 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
-                >
-                  {columns.map((col) => (
-                    <td
-                      key={col.key}
-                      className={`py-3 px-4 ${ALIGN_CLASS[col.align || 'left']} ${col.className || ''}`}
-                    >
-                      {col.render ? col.render(row, rowIndex) : row[col.key]}
-                    </td>
-                  ))}
+            </thead>
+
+            <tbody className="divide-y divide-slate-100 text-xs sm:text-[13px] text-slate-700">
+              {loading && displayedRows.length === 0 ? (
+                <tr>
+                  <td colSpan={Math.max(columns.length, 1)} className="py-12 px-4 text-center">
+                    <Loader size="md" text={loadingText} />
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : displayedRows.length === 0 ? (
+                <tr>
+                  <td colSpan={Math.max(columns.length, 1)} className="py-10 px-4 text-center text-slate-400">
+                    {emptyMessage}
+                  </td>
+                </tr>
+              ) : (
+                displayedRows.map((row, rowIndex) => (
+                  <tr
+                    key={getRowKey(row, rowIndex)}
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={`hover:bg-slate-50/75 transition-colors ${onRowClick ? 'cursor-pointer' : ''}`}
+                  >
+                    {columns.map((col) => (
+                      <td
+                        key={col.key}
+                        className={`py-3 px-4 ${ALIGN_CLASS[col.align || 'left']} ${col.className || ''}`}
+                      >
+                        {col.render ? col.render(row, rowIndex) : row[col.key]}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {loading && displayedRows.length > 0 && (
+          <Loader variant="overlay" size="md" text={loadingText} />
+        )}
       </div>
 
       {showPagination && (

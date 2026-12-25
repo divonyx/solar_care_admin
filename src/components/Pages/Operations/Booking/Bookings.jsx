@@ -1,16 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import {
-  Ban,
   CalendarCheck,
   CheckCircle2,
-  Clock,
-  Download,
-  Edit3,
-  Eye,
-  History,
-  Plus,
-  Search,
+  Clock, Eye,
+  Search, Trash2,
   UserCog,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
@@ -19,465 +14,365 @@ import DataTable from '../../../UI/DataTable';
 import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
-import AddBooking from './AddBooking';
+import {
+  assignOrScheduleService,
+  completeService,
+  deleteService,
+  getServices,
+} from '../../../Redux/Services/bookingServices';
+import {
+  assignJobsToTechnician,
+  getTechnicians,
+} from '../../../Redux/Services/technicianServices';
+import { mapApiService, SERVICE_STATUS_OPTIONS } from './serviceHelpers';
+import AssignServiceModal from './AssignServiceModal';
+import CompleteServiceModal from './CompleteServiceModal';
 import ViewBooking from './ViewBooking';
 
-const BOOKING_STATUSES = [
-  'Not Scheduled',
-  'Scheduled',
-  'Reschedule Requested',
-  'Confirmed',
-  'Assigned',
-  'In Progress',
-  'Completed',
-  'Missed',
-  'Cancelled',
-  'On Hold',
-];
-
-const INITIAL_BOOKINGS = [
-  {
-    id: 'BK-2041',
-    customerId: 'CUST-001',
-    customerName: 'Priya Sharma',
-    customerMobile: '+91 98765 43210',
-    siteName: 'Green Villa Bungalow #12',
-    propertyAddress: '12 Green Villa Society, Adajan, Surat',
-    zone: 'Adajan',
-    installationId: 'INST-104',
-    category: 'Residential',
-    panels: 20,
-    capacityKw: '10.8 kW',
-    subscriptionId: 'SUB-1001',
-    planName: 'Annual Residential Care',
-    monthIndex: 10,
-    requestedDate: '2026-12-17',
-    confirmedDate: '2026-12-17',
-    bookingDate: '2026-12-17',
-    slot: '09:30 AM',
-    technician: 'Karan Patel',
-    status: 'Completed',
-    notes: 'Month 10 service visit completed.',
-    auditLog: [
-      { at: '17 Dec 2026', actor: 'Karan Patel', note: 'Completed cleaning service.' },
-      { at: '15 Dec 2026', actor: 'Admin', note: 'Confirmed Month 10 booking.' },
-    ],
-  },
-  {
-    id: 'BK-2042',
-    customerId: 'CUST-008',
-    customerName: 'Apex Textile Mills',
-    customerMobile: '+91 97777 67676',
-    siteName: 'Apex Textile Plot 44, Unit B',
-    propertyAddress: 'Plot 44, Sachin GIDC, Surat',
-    zone: 'GIDC Sachin',
-    installationId: 'INST-148',
-    category: 'Industrial',
-    panels: 185,
-    capacityKw: '100.0 kW',
-    subscriptionId: 'SUB-1064',
-    planName: 'Annual Industrial Care',
-    monthIndex: 9,
-    requestedDate: '2026-12-17',
-    confirmedDate: '2026-12-17',
-    bookingDate: '2026-12-17',
-    slot: '10:30 AM',
-    technician: 'Rohan Desai',
-    status: 'In Progress',
-    notes: 'Report at Main Gate #2.',
-    auditLog: [{ at: '17 Dec 2026', actor: 'Rohan Desai', note: 'Started site visit.' }],
-  },
-  {
-    id: 'BK-2043',
-    customerId: 'CUST-003',
-    customerName: 'Dhaval Patel',
-    customerMobile: '+91 99099 88777',
-    siteName: 'Patel Precision Plant 1',
-    propertyAddress: 'Plot 18, GIDC Makarpura, Vadodara',
-    zone: 'Makarpura',
-    installationId: 'INST-115',
-    category: 'Industrial',
-    panels: 120,
-    capacityKw: '65.0 kW',
-    subscriptionId: 'SUB-1042',
-    planName: 'Annual Industrial Care',
-    monthIndex: 12,
-    requestedDate: '2026-12-18',
-    confirmedDate: '2026-12-18',
-    bookingDate: '2026-12-18',
-    slot: '11:30 AM',
-    technician: 'Mahesh Joshi',
-    status: 'Assigned',
-    notes: 'Final Month 12 visit of annual cycle.',
-    auditLog: [],
-  },
-  {
-    id: 'BK-2044',
-    customerId: 'CUST-004',
-    customerName: 'Neha Mehta',
-    customerMobile: '+91 90123 45678',
-    siteName: 'Sunview Bungalows 4B',
-    propertyAddress: '4B Sunview Enclave, Satellite, Ahmedabad',
-    zone: 'Satellite',
-    installationId: 'INST-121',
-    category: 'Residential',
-    panels: 12,
-    capacityKw: '6.0 kW',
-    subscriptionId: 'SUB-1051',
-    planName: 'Annual Residential Care',
-    monthIndex: 1,
-    requestedDate: '2026-12-17',
-    confirmedDate: '',
-    bookingDate: '2026-12-17',
-    slot: '08:30 AM',
-    technician: 'Unassigned',
-    status: 'Scheduled',
-    notes: 'Awaiting booking confirmation & technician assignment.',
-    auditLog: [],
-  },
-  {
-    id: 'BK-2045',
-    customerId: 'CUST-005',
-    customerName: 'Sanjay Kumar',
-    customerMobile: '+91 90909 90909',
-    siteName: 'Shantiniketan Apt Terrace',
-    propertyAddress: 'Flat 602, Shantiniketan, Piplod, Surat',
-    zone: 'Piplod',
-    installationId: 'INST-124',
-    category: 'Residential',
-    panels: 10,
-    capacityKw: '5.4 kW',
-    subscriptionId: 'SUB-1055',
-    planName: 'Annual Residential Care',
-    monthIndex: 10,
-    requestedDate: '2026-12-19',
-    confirmedDate: '2026-12-18',
-    bookingDate: '2026-12-19',
-    slot: '02:00 PM',
-    technician: 'Karan Patel',
-    status: 'Confirmed',
-    notes: 'Confirmed by customer via app.',
-    auditLog: [],
-  },
-  {
-    id: 'BK-2046',
-    customerId: 'CUST-009',
-    customerName: 'Rahul Patel',
-    customerMobile: '+91 98250 11223',
-    siteName: 'Property 01 – Home',
-    propertyAddress: '14 Shantiniketan Bungalows, Adajan, Surat',
-    zone: 'Adajan',
-    installationId: 'INST-101',
-    category: 'Residential',
-    panels: 15,
-    capacityKw: '8.1 kW',
-    subscriptionId: 'SUB-1012',
-    planName: 'Annual Residential Care',
-    monthIndex: 8,
-    requestedDate: '2026-12-20',
-    confirmedDate: '2026-12-18',
-    bookingDate: '2026-12-20',
-    slot: '09:30 AM',
-    technician: 'Karan Patel',
-    status: 'Reschedule Requested',
-    notes: 'Customer requested Saturday morning slot via Customer App.',
-    auditLog: [
-      { at: '16 Dec 2026', actor: 'Customer App', note: 'Requested reschedule to 20 Dec 09:30 AM.' },
-    ],
-  },
-  {
-    id: 'BK-2047',
-    customerId: 'CUST-002',
-    customerName: 'Ramesh Patel',
-    customerMobile: '+91 98245 67890',
-    siteName: 'Surya Row House 7',
-    propertyAddress: '7 Surya Residency, Vesu, Surat',
-    zone: 'Vesu',
-    installationId: 'INST-109',
-    category: 'Residential',
-    panels: 15,
-    capacityKw: '8.0 kW',
-    subscriptionId: 'SUB-1008',
-    planName: 'Annual Residential Care',
-    monthIndex: 11,
-    requestedDate: '2026-12-14',
-    confirmedDate: '2026-12-14',
-    bookingDate: '2026-12-14',
-    slot: '11:30 AM',
-    technician: 'Suresh Parmar',
-    status: 'Missed',
-    notes: 'Gate locked during visit window; needs rebooking.',
-    auditLog: [],
-  },
-  {
-    id: 'BK-2048',
-    customerId: 'CUST-009',
-    customerName: 'Rahul Patel',
-    customerMobile: '+91 98250 11223',
-    siteName: 'Property 02 – Factory',
-    propertyAddress: 'Plot 28, Sachin GIDC, Surat',
-    zone: 'GIDC Sachin',
-    installationId: 'INST-103',
-    category: 'Industrial',
-    panels: 60,
-    capacityKw: '32.0 kW',
-    subscriptionId: 'SUB-1019',
-    planName: 'Annual Industrial Care',
-    monthIndex: 11,
-    requestedDate: '2026-12-24',
-    confirmedDate: '',
-    bookingDate: '2026-12-24',
-    slot: '10:30 AM',
-    technician: 'Unassigned',
-    status: 'Not Scheduled',
-    notes: 'Monthly entitlement Month 11 available for scheduling.',
-    auditLog: [],
-  },
-];
-
-
 const Bookings = () => {
-  const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const [services, setServices] = useState([]);
+  const [summary, setSummary] = useState({
+    total: 0,
+    today_jobs: 0,
+    not_scheduled: 0,
+    scheduled_or_assigned: 0,
+    reschedule_requested: 0,
+    completed: 0,
+    missed: 0,
+    cancelled: 0,
+  });
+  const [technicians, setTechnicians] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
-  const [techFilter, setTechFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-
+  const [pageSize, setPageSize] = useState(20);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 20,
+    total_pages: 1,
+  });
+  const [selectedRowIds, setSelectedRowIds] = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [viewState, setViewState] = useState({
-    bookingId: null,
-    initialTab: 'details'
+    serviceId: null,
+    initialTab: 'details',
   });
-  const [formModalState, setFormModalState] = useState({
+  const [assignModalState, setAssignModalState] = useState({
     isOpen: false,
-    booking: null
+    service: null,
+    bulkServices: [],
   });
-  const [confirmState, setConfirmState] = useState({
+  const [completeModalState, setCompleteModalState] = useState({
     isOpen: false,
-    actionType: null,
-    booking: null,
+    service: null,
+  });
+  const [deleteState, setDeleteState] = useState({
+    isOpen: false,
+    service: null,
   });
 
-  const selectedBooking = useMemo(
-    () => bookings.find((b) => b.id === viewState.bookingId) || null,
-    [bookings, viewState.bookingId]
+  const refreshServices = useCallback(() => {
+    setRefreshKey((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getTechnicians({ page: 1, limit: 100 }, controller.signal)
+      .then((res) => {
+        if (Array.isArray(res?.data)) {
+          setTechnicians(res.data);
+        }
+      })
+      .catch(() => { });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchServicesList = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const res = await getServices(
+          {
+            page: currentPage,
+            limit: pageSize,
+            search: debouncedSearch,
+            status: statusFilter,
+          },
+          controller.signal
+        );
+
+        const rows = Array.isArray(res?.data) ? res.data.map(mapApiService) : [];
+        setServices(rows);
+        setSelectedRowIds([]);
+
+        if (res?.summary) {
+          setSummary({
+            total: Number(res.summary.total ?? rows.length),
+            today_jobs: Number(res.summary.today_jobs ?? 0),
+            not_scheduled: Number(res.summary.not_scheduled ?? 0),
+            scheduled_or_assigned: Number(res.summary.scheduled_or_assigned ?? 0),
+            reschedule_requested: Number(res.summary.reschedule_requested ?? 0),
+            completed: Number(res.summary.completed ?? 0),
+            missed: Number(res.summary.missed ?? 0),
+            cancelled: Number(res.summary.cancelled ?? 0),
+          });
+        }
+
+        if (res?.pagination) {
+          setPagination({
+            total: Number(res.pagination.total ?? rows.length),
+            page: Number(res.pagination.page ?? currentPage),
+            limit: Number(res.pagination.limit ?? pageSize),
+            total_pages: Number(res.pagination.total_pages ?? 1),
+          });
+        } else {
+          setPagination({
+            total: rows.length,
+            page: currentPage,
+            limit: pageSize,
+            total_pages: 1,
+          });
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        const msg = err.response?.data?.message || err.message || 'Failed to load service visits.';
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchServicesList();
+    return () => controller.abort();
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+
+  const selectedService = useMemo(
+    () => services.find((s) => s.rawId === viewState.serviceId) || null,
+    [services, viewState.serviceId]
   );
 
-  const filteredBookings = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return bookings.filter((b) => {
-      if (q) {
-        const matches =
-          b.id.toLowerCase().includes(q) ||
-          b.customerName.toLowerCase().includes(q) ||
-          b.siteName.toLowerCase().includes(q) ||
-          b.subscriptionId.toLowerCase().includes(q) ||
-          b.technician.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      if (statusFilter !== 'All' && b.status !== statusFilter) return false;
-      if (techFilter !== 'All' && b.technician !== techFilter) return false;
-      return true;
-    });
-  }, [bookings, searchQuery, statusFilter, techFilter]);
+  const assignableRows = useMemo(
+    () => services.filter((s) => !['completed', 'cancelled'].includes(s.statusRaw)),
+    [services]
+  );
 
-  const paginatedBookings = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredBookings.slice(start, start + pageSize);
-  }, [filteredBookings, currentPage, pageSize]);
+  const allAssignableSelected =
+    assignableRows.length > 0 &&
+    assignableRows.every((row) => selectedRowIds.includes(row.rawId));
 
-  const stats = useMemo(() => {
-    const total = bookings.length;
-    const confirmedAssigned = bookings.filter((b) =>
-      ['Confirmed', 'Assigned', 'In Progress'].includes(b.status)
-    ).length;
-    const reschedules = bookings.filter(
-      (b) => b.status === 'Reschedule Requested' || b.status === 'Not Scheduled'
-    ).length;
-    const completed = bookings.filter((b) => b.status === 'Completed').length;
-    return { total, confirmedAssigned, reschedules, completed };
-  }, [bookings]);
-
-  const handleSaveBooking = (payload, editingId) => {
-    const today = '17 Dec 2026';
-
-    if (editingId) {
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === editingId
-            ? {
-              ...b,
-              ...payload,
-              auditLog: [
-                {
-                  at: today,
-                  actor: 'Admin',
-                  note: `Updated booking: ${payload.bookingDate} (${payload.slot}) · Technician: ${payload.technician} · Status: ${payload.status}.`,
-                },
-                ...(b.auditLog || []),
-              ],
-            }
-            : b
-        )
-      );
+  const toggleSelectAll = () => {
+    if (allAssignableSelected) {
+      setSelectedRowIds([]);
     } else {
-      const newBooking = {
-        id: `BK-${2049 + bookings.length}`,
-        ...payload,
-        auditLog: [
-          {
-            at: today,
-            actor: 'Admin',
-            note: `Created booking (Month ${payload.monthIndex}/12) for ${payload.bookingDate} (${payload.slot}).`,
-          },
-        ],
-      };
-      setBookings((prev) => [newBooking, ...prev]);
-      setCurrentPage(1);
+      setSelectedRowIds(assignableRows.map((row) => row.rawId));
     }
   };
 
-  const handleConfirmAction = (reason) => {
-    const { actionType, booking } = confirmState;
-    if (!booking) return;
-
-    const today = '17 Dec 2026';
-    setBookings((prev) =>
-      prev.map((b) => {
-        if (b.id !== booking.id) return b;
-        if (actionType === 'confirm') {
-          return {
-            ...b,
-            status: 'Confirmed',
-            confirmedDate: b.confirmedDate || b.requestedDate,
-            auditLog: [
-              { at: today, actor: 'Admin', note: `Confirmed booking for ${b.bookingDate} (${b.slot}).` },
-              ...(b.auditLog || []),
-            ],
-          };
-        }
-        return {
-          ...b,
-          status: 'Cancelled',
-          auditLog: [
-            { at: today, actor: 'Admin', note: `Cancelled booking: ${reason}` },
-            ...(b.auditLog || []),
-          ],
-        };
-      })
+  const toggleRowSelection = (rawId) => {
+    setSelectedRowIds((prev) =>
+      prev.includes(rawId) ? prev.filter((id) => id !== rawId) : [...prev, rawId]
     );
-    setConfirmState({ isOpen: false, actionType: null, booking: null });
   };
 
-  const handleExportCsv = () => {
-    const headers = [
-      'Booking ID',
-      'Customer',
-      'Property',
-      'Subscription ID',
-      'Service Month',
-      'Booking Date',
-      'Time Slot',
-      'Technician',
-      'Status',
-    ];
-    const rows = filteredBookings.map((b) => [
-      b.id,
-      `"${b.customerName}"`,
-      `"${b.siteName}"`,
-      b.subscriptionId,
-      `Month ${b.monthIndex}`,
-      b.bookingDate,
-      `"${b.slot}"`,
-      `"${b.technician}"`,
-      b.status,
-    ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'solar-care-monthly-bookings.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+  const handleAssignSubmit = async ({ isBulk, serviceId, serviceIds, payload }) => {
+    setSubmitting(true);
+    try {
+      if (isBulk) {
+        const res = await assignJobsToTechnician({
+          technician_id: payload.technician_id,
+          service_ids: serviceIds,
+          scheduled_date: payload.scheduled_date,
+          scheduled_slot: payload.scheduled_slot,
+          travel_attendance_notes: payload.travel_attendance_notes,
+        });
+        toast.success(res?.message || `${serviceIds.length} service job(s) assigned successfully.`);
+      } else {
+        const res = await assignOrScheduleService(serviceId, {
+          technician_id: payload.technician_id,
+          scheduled_date: payload.scheduled_date,
+          scheduled_slot: payload.scheduled_slot,
+        });
+        toast.success(res?.message || 'Service visit scheduled & assigned successfully.');
+      }
+      setAssignModalState({ isOpen: false, service: null, bulkServices: [] });
+      setSelectedRowIds([]);
+      refreshServices();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to assign service visit.';
+      toast.error(msg);
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCompleteSubmit = async (serviceId, formData) => {
+    setSubmitting(true);
+    try {
+      const res = await completeService(serviceId, formData);
+      toast.success(res?.message || 'Service visit marked as completed.');
+      setCompleteModalState({ isOpen: false, service: null });
+      refreshServices();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to complete service visit.';
+      toast.error(msg);
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    const target = deleteState.service;
+    if (!target) return;
+
+    setSubmitting(true);
+    try {
+      const res = await deleteService(target.rawId);
+      toast.success(res?.message || 'Service visit deleted successfully.');
+      if (viewState.serviceId === target.rawId) {
+        setViewState({ serviceId: null, initialTab: 'details' });
+      }
+      refreshServices();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to delete service visit.';
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+      setDeleteState({ isOpen: false, service: null });
+    }
   };
 
   const columns = [
     {
+      key: 'select',
+      header: (
+        <input
+          type="checkbox"
+          aria-label="Select all assignable services"
+          checked={allAssignableSelected}
+          onChange={toggleSelectAll}
+          onClick={(e) => e.stopPropagation()}
+          className="rounded border-slate-300 text-[#00397F] cursor-pointer"
+        />
+      ),
+      align: 'center',
+      render: (row) => {
+        const disabled = ['completed', 'cancelled'].includes(row.statusRaw);
+        return (
+          <input
+            type="checkbox"
+            disabled={disabled}
+            checked={selectedRowIds.includes(row.rawId)}
+            onChange={() => toggleRowSelection(row.rawId)}
+            onClick={(e) => e.stopPropagation()}
+            className="rounded border-slate-300 text-[#00397F] disabled:opacity-30 cursor-pointer"
+          />
+        );
+      },
+    },
+    {
       key: 'id',
-      header: 'Booking ID',
-      className: 'font-bold text-slate-800 whitespace-nowrap',
-    },
-    {
-      key: 'customerName',
-      header: 'Customer',
-      className: 'font-medium text-slate-800 whitespace-nowrap',
-    },
-    {
-      key: 'siteName',
-      header: 'Property',
+      header: 'Service ID',
       render: (row) => (
-        <div className="min-w-[165px]">
-          <div className="text-xs font-medium text-slate-800">{row.siteName}</div>
-          <div className="text-[11px] text-slate-400">{row.zone}</div>
+        <div className="whitespace-nowrap">
+          <div className="font-bold text-slate-800">{row.id}</div>
+          <div className="text-[11px] text-slate-400">
+            Month {row.monthIndex}/12 · {row.subscriptionId}
+          </div>
         </div>
       ),
     },
     {
-      key: 'subscriptionId',
-      header: 'Subscription ID',
-      className: 'text-xs font-semibold text-slate-700 whitespace-nowrap',
-    },
-    {
-      key: 'monthIndex',
-      header: 'Service Month',
-      align: 'center',
+      key: 'customerName',
+      header: 'Customer',
       render: (row) => (
-        <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">
-          Month {row.monthIndex} / 12
-        </span>
+        <div className="min-w-[140px]">
+          <div className="font-medium text-slate-800">{row.customerName}</div>
+          <div className="text-[11px] text-slate-400">{row.customerMobile}</div>
+        </div>
       ),
     },
     {
-      key: 'bookingDate',
-      header: 'Booking Date',
-      className: 'text-xs font-medium text-slate-700 whitespace-nowrap',
-    },
-    {
-      key: 'slot',
-      header: 'Time Slot',
+      key: 'siteName',
+      header: 'Property / Solar',
       render: (row) => (
-        <span className="inline-flex items-center gap-1 text-xs text-slate-700 whitespace-nowrap">
-          <Clock className="w-3.5 h-3.5 text-slate-400" />
-          {row.slot}
-        </span>
+        <div className="min-w-[170px] max-w-[230px]">
+          <div className="text-xs font-medium text-slate-800 truncate">{row.siteName}</div>
+          <div className="text-[11px] text-slate-400 truncate">
+            {row.zone} · {row.panels} panels ({row.capacityKw})
+          </div>
+        </div>
       ),
     },
     {
-      key: 'technician',
+      key: 'dueWindow',
+      header: 'Due Window',
+      render: (row) => (
+        <div className="text-xs whitespace-nowrap">
+          <div className="text-slate-700">{row.dueWindowStart || '—'}</div>
+          <div className="text-[11px] text-slate-400">to {row.dueWindowEnd || '—'}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'schedule',
+      header: 'Scheduled / Slot',
+      render: (row) => (
+        <div className="text-xs whitespace-nowrap">
+          <div className="font-medium text-slate-800">{row.scheduledDate || 'Not scheduled'}</div>
+          <div className="text-[11px] text-slate-400">{row.scheduledSlot || '—'}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'technicianName',
       header: 'Technician',
-      render: (row) =>
-        row.technician === 'Unassigned' ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setFormModalState({ isOpen: true, booking: row });
-            }}
-            className="text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-full cursor-pointer whitespace-nowrap"
+      render: (row) => (
+        <div className="whitespace-nowrap">
+          <span
+            className={`text-xs font-medium ${row.technicianRawId ? 'text-slate-800' : 'text-amber-700'
+              }`}
           >
-            Assign Tech
-          </button>
-        ) : (
-          <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
-            {row.technician}
+            {row.technicianName}
           </span>
-        ),
+          {row.technicianCode && (
+            <div className="text-[10.5px] text-slate-400">{row.technicianCode}</div>
+          )}
+        </div>
+      ),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (row) => <StatusBadge status={row.status} />,
+      render: (row) => (
+        <div className="whitespace-nowrap">
+          <StatusBadge status={row.status} />
+          {row.isOverdue && (
+            <span className="block mt-0.5 text-[10px] font-semibold text-rose-600">Overdue</span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'actions',
@@ -486,57 +381,52 @@ const Bookings = () => {
       render: (row) => (
         <ActionMenu
           label={`Actions for ${row.id}`}
-          menuWidthClass="min-w-[215px]"
+          menuWidthClass="min-w-[205px]"
           items={[
             {
-              label: 'View Booking',
+              label: 'View Visit',
               icon: Eye,
               tone: 'success',
-              onClick: () => setViewState({
-                bookingId: row.id,
-                initialTab: 'details'
-              }),
-            },
-            {
-              label: 'Confirm Booking',
-              icon: CheckCircle2,
-              tone: 'success',
-              hidden: row.status !== 'Scheduled',
               onClick: () =>
-                setConfirmState({
-                  isOpen: true,
-                  actionType: 'confirm',
-                  booking: row
+                setViewState({
+                  serviceId: row.rawId,
+                  initialTab: 'details',
                 }),
             },
+            ...(row.statusRaw !== 'completed' && row.statusRaw !== 'cancelled'
+              ? [
+                {
+                  label: row.technicianRawId ? 'Reschedule / Reassign' : 'Assign / Schedule',
+                  icon: UserCog,
+                  tone: 'info',
+                  onClick: () =>
+                    setAssignModalState({
+                      isOpen: true,
+                      service: row,
+                      bulkServices: [],
+                    }),
+                },
+                {
+                  label: 'Complete Visit',
+                  icon: CheckCircle2,
+                  tone: 'success',
+                  onClick: () =>
+                    setCompleteModalState({
+                      isOpen: true,
+                      service: row,
+                    }),
+                },
+              ]
+              : []),
             {
-              label: 'Reschedule / Assign',
-              icon: Edit3,
-              tone: 'info',
-              onClick: () => setFormModalState({
-                isOpen: true,
-                booking: row
-              }),
-            },
-            {
-              label: 'Booking History',
-              icon: History,
-              onClick: () => setViewState({
-                bookingId: row.id,
-                initialTab: 'history'
-              }),
-            },
-            {
-              label: 'Cancel Booking',
-              icon: Ban,
+              label: 'Delete Visit',
+              icon: Trash2,
               tone: 'danger',
               divider: true,
-              hidden: row.status === 'Cancelled' || row.status === 'Completed',
               onClick: () =>
-                setConfirmState({
+                setDeleteState({
                   isOpen: true,
-                  actionType: 'cancel',
-                  booking: row
+                  service: row,
                 }),
             },
           ]}
@@ -545,90 +435,81 @@ const Bookings = () => {
     },
   ];
 
+  const deleteTarget = deleteState.service;
+  const selectedBulkServices = services.filter((s) => selectedRowIds.includes(s.rawId));
+
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Booking Management"
-        subtitle="Manage individual monthly subscription cleaning visit bookings, confirmations & technician assignments"
+        title="Service & Bookings"
+        subtitle="Manage subscription visit schedules, technician assignments, completions & reports"
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="tablist"
-              aria-label="Switch between Bookings and Services"
-              className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1 gap-1"
-            >
-              <Link
-                to="/bookings"
-                role="tab"
-                aria-selected="true"
-                className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors bg-[#00397F] text-white shadow-xs"
+            {selectedRowIds.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  setAssignModalState({
+                    isOpen: true,
+                    service: null,
+                    bulkServices: selectedBulkServices,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer"
               >
-                Bookings
-              </Link>
-              <Link
-                to="/services"
-                role="tab"
-                aria-selected="false"
-                className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors text-slate-600 hover:text-slate-900 hover:bg-white/80"
-              >
-                Services
-              </Link>
-            </div>
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
-            >
-              <Download className="w-4 h-4 text-[#00397F]" />
-              <span>Export</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormModalState({
-                isOpen: true,
-                booking: null
-              })}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create Booking</span>
-            </button>
+                <UserCog className="w-4 h-4" />
+                <span>Bulk Assign ({selectedRowIds.length})</span>
+              </button>
+            )}
           </div>
         }
       />
 
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs sm:text-sm text-rose-700"
+        >
+          {errorMsg}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Bookings"
-          value={stats.total}
+          title="Total Visits"
+          value={summary.total}
           icon={CalendarCheck}
         />
         <StatCard
-          title="Confirmed & Assigned"
-          value={stats.confirmedAssigned}
-          icon={UserCog}
-        />
-        <StatCard
-          title="Needs Scheduling / Reschedule"
-          value={stats.reschedules}
+          title="Not Scheduled"
+          value={summary.not_scheduled}
           icon={Clock}
         />
         <StatCard
+          title="Scheduled / Assigned"
+          value={summary.scheduled_or_assigned}
+          icon={UserCog}
+        />
+        <StatCard
           title="Completed Visits"
-          value={stats.completed}
+          value={summary.completed}
           icon={CheckCircle2}
         />
       </div>
 
       <DataTable
         columns={columns}
-        data={paginatedBookings}
+        data={services}
+        loading={loading}
+        loadingText="Loading service visits..."
         minTableWidth="min-w-[1160px]"
-        emptyMessage="No bookings match your search or filters."
-        onRowClick={(row) => setViewState({
-          bookingId: row.id,
-          initialTab: 'details'
-        })}
+        emptyMessage="No service visits match your search or filters."
+        onRowClick={(row) =>
+          setViewState({
+            serviceId: row.rawId,
+            initialTab: 'details',
+          })
+        }
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div className="relative flex items-center flex-1 min-w-0">
@@ -640,14 +521,14 @@ const Bookings = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by booking ID, customer, property, subscription ID or technician..."
+                placeholder="Search by service ID, customer, property, subscription or technician..."
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 lg:flex items-center gap-2">
               <select
-                aria-label="Filter by booking status"
+                aria-label="Filter by service status"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -656,28 +537,11 @@ const Bookings = () => {
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
                 <option value="All">All Statuses</option>
-                {BOOKING_STATUSES.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
+                {SERVICE_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
-              </select>
-
-              <select
-                aria-label="Filter by technician"
-                value={techFilter}
-                onChange={(e) => {
-                  setTechFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Technicians</option>
-                <option value="Karan Patel">Karan Patel</option>
-                <option value="Rohan Desai">Rohan Desai</option>
-                <option value="Mahesh Joshi">Mahesh Joshi</option>
-                <option value="Suresh Parmar">Suresh Parmar</option>
-                <option value="Unassigned">Unassigned</option>
               </select>
             </div>
           </div>
@@ -685,8 +549,8 @@ const Bookings = () => {
         pagination={{
           currentPage,
           pageSize,
-          totalItems: filteredBookings.length,
-          itemLabel: 'bookings',
+          totalItems: pagination.total,
+          itemLabel: 'visits',
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
             setPageSize(nextSize);
@@ -695,70 +559,90 @@ const Bookings = () => {
         }}
       />
 
-      {selectedBooking && (
+      {selectedService && (
         <ViewBooking
-          key={`${selectedBooking.id}-${viewState.initialTab}`}
-          booking={selectedBooking}
+          key={`${selectedService.rawId}-${viewState.initialTab}-${refreshKey}`}
+          booking={selectedService}
           initialTab={viewState.initialTab}
-          onClose={() => setViewState({ bookingId: null, initialTab: 'details' })}
-          onEdit={(b) => setFormModalState({ isOpen: true, booking: b })}
-          onConfirmBooking={(b) =>
-            setConfirmState({
-              isOpen: true,
-              actionType: 'confirm',
-              booking: b
-            })
-          }
-          onCancelBooking={(b) =>
-            setConfirmState({
-              isOpen: true,
-              actionType: 'cancel',
-              booking: b
-            })
-          }
-        />
-      )}
-
-      {formModalState.isOpen && (
-        <AddBooking
-          key={formModalState.booking?.id || 'new-booking'}
-          isOpen={formModalState.isOpen}
-          booking={formModalState.booking}
-          onClose={() => setFormModalState({
-            isOpen: false,
-            booking: null
+          onClose={() => setViewState({
+            serviceId: null,
+            initialTab: 'details'
           })}
-          onSave={handleSaveBooking}
+          onAssign={(svc) =>
+            setAssignModalState({
+              isOpen: true,
+              service: svc,
+              bulkServices: [],
+            })
+          }
+          onComplete={(svc) =>
+            setCompleteModalState({
+              isOpen: true,
+              service: svc,
+            })
+          }
+          onDelete={(svc) =>
+            setDeleteState({
+              isOpen: true,
+              service: svc,
+            })
+          }
         />
       )}
 
-      {confirmState.isOpen && (
+      {assignModalState.isOpen && (
+        <AssignServiceModal
+          key={
+            assignModalState.service?.rawId ||
+            `bulk-${assignModalState.bulkServices.map((s) => s.rawId).join('-')}`
+          }
+          isOpen={assignModalState.isOpen}
+          service={assignModalState.service}
+          selectedServices={assignModalState.bulkServices}
+          submitting={submitting}
+          onClose={() =>
+            setAssignModalState({
+              isOpen: false,
+              service: null,
+              bulkServices: [],
+            })
+          }
+          onSubmit={handleAssignSubmit}
+        />
+      )}
+
+      {completeModalState.isOpen && completeModalState.service && (
+        <CompleteServiceModal
+          key={completeModalState.service.rawId}
+          isOpen={completeModalState.isOpen}
+          service={completeModalState.service}
+          submitting={submitting}
+          onClose={() =>
+            setCompleteModalState({
+              isOpen: false,
+              service: null,
+            })
+          }
+          onSubmit={handleCompleteSubmit}
+        />
+      )}
+
+      {deleteState.isOpen && (
         <ConfirmModel
-          isOpen={confirmState.isOpen}
-          onClose={() => setConfirmState({
+          isOpen={deleteState.isOpen}
+          onClose={() => setDeleteState({
             isOpen: false,
-            actionType: null,
-            booking: null
+            service: null
           })}
-          onConfirm={handleConfirmAction}
-          variant={confirmState.actionType === 'confirm' ? 'success' : 'danger'}
-          title={
-            confirmState.actionType === 'confirm' ? 'Confirm Booking' : 'Cancel Booking'
-          }
+          onConfirm={handleConfirmDelete}
+          variant="danger"
+          title="Delete Service Visit"
           description={
-            confirmState.booking
-              ? confirmState.actionType === 'confirm'
-                ? `Confirm ${confirmState.booking.id} for ${confirmState.booking.customerName} on ${confirmState.booking.bookingDate} (${confirmState.booking.slot})?`
-                : `Cancel service booking ${confirmState.booking.id} for ${confirmState.booking.customerName}?`
+            deleteTarget
+              ? `Are you sure you want to delete service visit ${deleteTarget.id} (${deleteTarget.customerName})?`
               : ''
           }
-          confirmLabel={
-            confirmState.actionType === 'confirm' ? 'Confirm Booking' : 'Cancel Booking'
-          }
-          showReasonInput={confirmState.actionType === 'cancel'}
-          reasonRequired={confirmState.actionType === 'cancel'}
-          reasonLabel="Cancellation Reason"
-          reasonPlaceholder="e.g. Customer requested cancellation or site inaccessible"
+          confirmLabel="Delete"
         />
       )}
     </div>

@@ -1,199 +1,62 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import {
-  Building2,
-  Download,
-  Edit3,
-  Eye,
-  Info,
-  Layers,
-  PauseCircle,
-  Plus,
-  Search,
-  ShieldCheck,
-  UserCheck,
+  Building2, Download,
+  Edit3, Eye, Layers,
+  PauseCircle, Plus,
+  Search, ShieldCheck,
+  Trash2, UserCheck,
   UserX,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
 import Card from '../../../UI/Card';
 import ConfirmModel from '../../../UI/ConfirmModel';
 import DataTable from '../../../UI/DataTable';
+import Loader from '../../../UI/Loader';
 import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
+import {
+  calculatePlanPrice,
+  createPlan,
+  deletePlan,
+  getPlans,
+  updatePlan,
+  updatePlanStatus,
+} from '../../../Redux/Services/planServices';
+import { mapApiPlan } from './planHelpers';
 import AddPlan from './AddPlan';
 import ViewPlan from './ViewPlan';
 
-const INITIAL_PLANS = [
-  {
-    id: 'PLAN-1',
-    code: 'PLAN-RES-01',
-    name: 'Annual Residential Care',
-    description:
-      'Complete monthly solar panel cleaning, visual inspection, and inverter indicator check for residential homes and societies.',
-    category: 'Residential',
-    ratePerPanel: 50,
-    billingFrequency: 'Annual',
-    billingBasis: 'Monthly',
-    serviceFrequency: 'Monthly (12 visits/yr)',
-    visitsPerYear: 12,
-    taxPercent: 18,
-    discountPercent: 0,
-    minCharge: 500,
-    effectiveFrom: '2026-01-01',
-    eligibleZones: ['Adajan', 'Vesu', 'Piplod', 'Katargam', 'Varachha'],
-    reschedulingPolicy: 'Reschedule up to 24h before visit (max 2 times/month).',
-    inclusions: [
-      'Monthly solar panel cleaning with approved tools',
-      'Visual check for cracks, mounting & debris',
-      'Before & after service photos',
-      'Inverter display status reading',
-      'Minor included labour (up to 30 mins)',
-    ],
-    exclusions: [
-      'Spare parts & hardware replacements',
-      'Major electrical or inverter repairs (separate quotation)',
-      'Unauthorized live electrical work',
-    ],
-    cancellationPolicy:
-      'Prorated refund for unused months minus 10% admin fee with 15-day notice.',
-    renewalSettings: {
-      autoRenewalOptional: true,
-      reminderDaysBeforeExpiry: 15,
-      gracePeriodDays: 7,
-    },
-    status: 'Active',
-    auditLog: [
-      {
-        at: '01 Jan 2026',
-        actor: 'Owner',
-        note: 'Published launch Residential rate ₹50/panel/month (15 panels × ₹50 × 12 = ₹9,000/yr).',
-      },
-    ],
-  },
-  {
-    id: 'PLAN-2',
-    code: 'PLAN-IND-01',
-    name: 'Annual Industrial Care',
-    description:
-      'Scheduled high-capacity array cleaning, safety-compliant roof checks, and monthly supervisor reporting for factories and warehouses.',
-    category: 'Industrial',
-    ratePerPanel: 30,
-    billingFrequency: 'Annual',
-    billingBasis: 'Monthly',
-    serviceFrequency: 'Monthly (12 visits/yr)',
-    visitsPerYear: 12,
-    taxPercent: 18,
-    discountPercent: 5,
-    minCharge: 2500,
-    effectiveFrom: '2026-01-01',
-    eligibleZones: ['GIDC Sachin', 'Katargam', 'Makarpura', 'Shapar'],
-    reschedulingPolicy: 'Reschedule up to 48h before visit (max 1 time/month).',
-    inclusions: [
-      'Monthly industrial array cleaning & safety check',
-      'Safety harness & PPE compliance',
-      'Before & after array photos + supervisor report',
-      'Accessible cable & conduit visual inspection',
-    ],
-    exclusions: [
-      'Water supply arrangement at height unless contracted',
-      'Major inverter/electrical fault diagnosis & parts',
-    ],
-    cancellationPolicy:
-      '30-day written notice; unused full months refunded minus 15% contract fee.',
-    renewalSettings: {
-      autoRenewalOptional: false,
-      reminderDaysBeforeExpiry: 30,
-      gracePeriodDays: 10,
-    },
-    status: 'Active',
-    auditLog: [
-      {
-        at: '01 Jan 2026',
-        actor: 'Owner',
-        note: 'Published launch Industrial rate ₹30/panel/month with 5% annual bulk discount.',
-      },
-    ],
-  },
-  {
-    id: 'PLAN-3',
-    code: 'PLAN-RES-VISIT',
-    name: 'Residential On-Demand Wash',
-    description: 'Single-visit post-monsoon or dust-storm cleaning for non-subscribed homes.',
-    category: 'Residential',
-    ratePerPanel: 50,
-    billingFrequency: 'Per Visit',
-    billingBasis: 'Per Visit',
-    serviceFrequency: 'Other (One-Time)',
-    visitsPerYear: 1,
-    taxPercent: 18,
-    discountPercent: 0,
-    minCharge: 600,
-    effectiveFrom: '2026-06-01',
-    eligibleZones: ['Adajan', 'Vesu', 'Piplod'],
-    reschedulingPolicy: 'Free reschedule up to 12 hours before slot.',
-    inclusions: ['Full array soft-brush wash', 'Before & after photos'],
-    exclusions: ['Recurring monthly visits', 'Spare parts'],
-    cancellationPolicy: 'Full refund if cancelled 12h prior to visit.',
-    renewalSettings: {
-      autoRenewalOptional: false,
-      reminderDaysBeforeExpiry: 15,
-      gracePeriodDays: 0,
-    },
-    status: 'Inactive',
-    auditLog: [
-      { at: '12 Dec 2026', actor: 'Admin', note: 'Kept inactive pending monthly vs per-visit owner sign-off.' },
-    ],
-  },
-  {
-    id: 'PLAN-4',
-    code: 'PLAN-IND-LEGACY',
-    name: 'Industrial Pilot (2025)',
-    description: '2025 pilot rate for early industrial plants prior to 2026 rate revision.',
-    category: 'Industrial',
-    ratePerPanel: 35,
-    billingFrequency: 'Annual',
-    billingBasis: 'Annual',
-    serviceFrequency: 'Monthly (12 visits/yr)',
-    visitsPerYear: 12,
-    taxPercent: 18,
-    discountPercent: 0,
-    minCharge: 2000,
-    effectiveFrom: '2025-04-01',
-    eligibleZones: ['GIDC Sachin'],
-    reschedulingPolicy: 'Reschedule with 48h prior notice.',
-    inclusions: ['Monthly cleaning', 'Before/after photos'],
-    exclusions: ['Parts & major repairs'],
-    cancellationPolicy: 'Legacy pilot terms apply until existing contract expiry.',
-    renewalSettings: {
-      autoRenewalOptional: false,
-      reminderDaysBeforeExpiry: 30,
-      gracePeriodDays: 0,
-    },
-    status: 'Inactive',
-    auditLog: [
-      {
-        at: '01 Jan 2026',
-        actor: 'Owner',
-        note: 'Deactivated for new signups; superseded by Annual Industrial Care (₹30/panel).',
-      },
-    ],
-  },
-];
-
 const Plans = () => {
-  const [plans, setPlans] = useState(INITIAL_PLANS);
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const [calcPlanId, setCalcPlanId] = useState('PLAN-1');
-  const [calcPanels, setCalcPanels] = useState(15);
-  const [selectedPlanId, setSelectedPlanId] = useState(null);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 10,
+    total_pages: 1,
+  });
 
+  const [calcPlanId, setCalcPlanId] = useState('');
+  const [calcPanels, setCalcPanels] = useState(15);
+  const [debouncedCalcPanels, setDebouncedCalcPanels] = useState(15);
+  const [calcBreakdown, setCalcBreakdown] = useState(null);
+  const [calcLoading, setCalcLoading] = useState(false);
+  const [calcError, setCalcError] = useState('');
+
+  const [selectedPlanId, setSelectedPlanId] = useState(null);
   const [formModalState, setFormModalState] = useState({
     isOpen: false,
-    plan: null
+    plan: null,
   });
   const [confirmState, setConfirmState] = useState({
     isOpen: false,
@@ -201,33 +64,120 @@ const Plans = () => {
     plan: null,
     pendingPayload: null,
   });
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refreshPlans = useCallback(() => {
+    setRefreshKey((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedCalcPanels(Math.max(1, Number(calcPanels) || 1));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [calcPanels]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchPlansList = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const res = await getPlans(
+          {
+            page: currentPage,
+            limit: pageSize,
+            search: debouncedSearch,
+            status: statusFilter,
+          },
+          controller.signal
+        );
+
+        const rows = Array.isArray(res?.data) ? res.data.map(mapApiPlan) : [];
+        setPlans(rows);
+        if (res?.pagination) {
+          setPagination({
+            total: Number(res.pagination.total ?? rows.length),
+            page: Number(res.pagination.page ?? currentPage),
+            limit: Number(res.pagination.limit ?? pageSize),
+            total_pages: Number(res.pagination.total_pages ?? 1),
+          });
+        } else {
+          setPagination({
+            total: rows.length,
+            page: currentPage,
+            limit: pageSize,
+            total_pages: 1,
+          });
+        }
+
+        if (rows.length > 0) {
+          setCalcPlanId((prev) => {
+            if (prev && rows.some((r) => String(r.rawId) === String(prev))) return prev;
+            return String(rows[0].rawId);
+          });
+        } else {
+          setCalcPlanId('');
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        const msg = err.response?.data?.message || err.message || 'Failed to load plans.';
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchPlansList();
+    return () => controller.abort();
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+
+  useEffect(() => {
+    if (!calcPlanId) {
+      return;
+    }
+    const controller = new AbortController();
+
+    const runCalculation = async () => {
+      setCalcLoading(true);
+      setCalcError('');
+      try {
+        const res = await calculatePlanPrice(calcPlanId, debouncedCalcPanels, controller.signal);
+        setCalcBreakdown(res?.data?.breakdown || null);
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        setCalcBreakdown(null);
+        setCalcError(err.response?.data?.message || 'Unable to calculate price breakdown.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setCalcLoading(false);
+        }
+      }
+    };
+
+    runCalculation();
+    return () => controller.abort();
+  }, [calcPlanId, debouncedCalcPanels, refreshKey]);
 
   const selectedPlan = useMemo(
-    () => plans.find((p) => p.id === selectedPlanId) || null,
+    () => plans.find((p) => p.rawId === selectedPlanId) || null,
     [plans, selectedPlanId]
   );
-
-  const filteredPlans = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return plans.filter((p) => {
-      if (q) {
-        const matches =
-          p.id.toLowerCase().includes(q) ||
-          p.name.toLowerCase().includes(q) ||
-          p.code.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      if (categoryFilter !== 'All' && p.category !== categoryFilter) return false;
-      if (statusFilter !== 'All' && p.status !== statusFilter) return false;
-      return true;
-    });
-  }, [plans, searchQuery, categoryFilter, statusFilter]);
-
-  const paginatedPlans = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredPlans.slice(start, start + pageSize);
-  }, [filteredPlans, currentPage, pageSize]);
 
   const stats = useMemo(() => {
     const activePlans = plans.filter((p) => p.status === 'Active').length;
@@ -235,79 +185,48 @@ const Plans = () => {
     const resPlan = plans.find((p) => p.category === 'Residential' && p.status === 'Active');
     const indPlan = plans.find((p) => p.category === 'Industrial' && p.status === 'Active');
     return {
-      resRate: resPlan?.ratePerPanel ?? 50,
-      indRate: indPlan?.ratePerPanel ?? 30,
+      resRate: resPlan ? `₹${resPlan.ratePerPanel}` : '—',
+      indRate: indPlan ? `₹${indPlan.ratePerPanel}` : '—',
       activePlans,
       inactivePlans,
     };
   }, [plans]);
 
-  const calcResult = useMemo(() => {
-    const plan = plans.find((p) => p.id === calcPlanId) || plans[0];
-    const panels = Math.max(1, Number(calcPanels) || 1);
-    const isMonthly = plan.billingBasis === 'Monthly';
-    const base = isMonthly ? panels * plan.ratePerPanel * 12 : panels * plan.ratePerPanel;
-    const discount = Math.round((base * (plan.discountPercent || 0)) / 100);
-    const afterMin = Math.max(plan.minCharge || 0, base - discount);
-    const tax = Math.round((afterMin * (plan.taxPercent || 0)) / 100);
-    return {
-      plan,
-      base,
-      discount,
-      tax,
-      total: afterMin + tax,
-    };
-  }, [plans, calcPlanId, calcPanels]);
-
-  const applyPlanUpdate = (payload, editingId) => {
-    const today = '17 Dec 2026';
-
-    if (editingId) {
-      setPlans((prev) =>
-        prev.map((p) => {
-          if (p.id !== editingId) return p;
-          const note =
-            payload.auditNote ||
-            `Updated pricing/policy: ₹${payload.ratePerPanel}/panel, effective ${payload.effectiveFrom}.`;
-          return {
-            ...p,
-            ...payload,
-            auditLog: [{ at: today, actor: 'Admin', note }, ...(p.auditLog || [])],
-          };
-        })
-      );
-    } else {
-      const nextId = `PLAN-${plans.length + 1}`;
-      const newPlan = {
-        id: nextId,
-        code:
-          payload.code || `PLAN-${payload.category.slice(0, 3).toUpperCase()}-0${plans.length + 1}`,
-        ...payload,
-        auditLog: [
-          {
-            at: today,
-            actor: 'Admin',
-            note: payload.auditNote || `Created plan at ₹${payload.ratePerPanel}/panel.`,
-          },
-        ],
-      };
-      setPlans((prev) => [newPlan, ...prev]);
-      setCurrentPage(1);
+  const executeSavePlan = async (apiPayload, editingRawId) => {
+    setSubmitting(true);
+    try {
+      if (editingRawId) {
+        const res = await updatePlan(editingRawId, apiPayload);
+        toast.success(res?.message || 'Plan updated successfully.');
+      } else {
+        const res = await createPlan(apiPayload);
+        toast.success(res?.message || 'Plan created successfully.');
+        setCurrentPage(1);
+      }
+      setFormModalState({ isOpen: false, plan: null });
+      refreshPlans();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to save plan.';
+      toast.error(msg);
+      throw err;
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  const handleSavePlan = (payload, editingId) => {
-    if (editingId) {
-      const existing = plans.find((p) => p.id === editingId);
+  const handleSavePlan = async (apiPayload, editingRawId) => {
+    if (editingRawId) {
+      const existing = plans.find((p) => p.rawId === editingRawId);
       const activePricingChanged =
         existing &&
         existing.status === 'Active' &&
-        (existing.ratePerPanel !== payload.ratePerPanel ||
-          existing.billingBasis !== payload.billingBasis ||
-          existing.billingFrequency !== payload.billingFrequency ||
-          existing.taxPercent !== payload.taxPercent ||
-          existing.discountPercent !== payload.discountPercent ||
-          existing.minCharge !== payload.minCharge);
+        (existing.ratePerPanel !== apiPayload.rate_per_panel ||
+          existing.billingBasisRaw !== apiPayload.billing_basis ||
+          existing.billingFrequencyRaw !== apiPayload.billing_frequency ||
+          existing.taxPercent !== apiPayload.tax_percent ||
+          existing.discountType !== apiPayload.discount_type ||
+          existing.discountValue !== apiPayload.discount_value ||
+          existing.minCharge !== apiPayload.min_charge);
 
       if (activePricingChanged) {
         setFormModalState({ isOpen: false, plan: null });
@@ -315,65 +234,77 @@ const Plans = () => {
           isOpen: true,
           actionType: 'pricingChange',
           plan: existing,
-          pendingPayload: payload,
+          pendingPayload: apiPayload,
         });
         return;
       }
     }
-
-    applyPlanUpdate(payload, editingId);
-    setFormModalState({ isOpen: false, plan: null });
+    await executeSavePlan(apiPayload, editingRawId);
   };
 
-  const handleConfirmAction = (reason) => {
+  const handleConfirmAction = async () => {
     const { actionType, plan, pendingPayload } = confirmState;
     if (!plan) return;
 
-    if (actionType === 'pricingChange' && pendingPayload) {
-      applyPlanUpdate(
-        { ...pendingPayload, auditNote: reason || pendingPayload.auditNote },
-        plan.id
-      );
-    } else if (actionType === 'status') {
-      const nextStatus = plan.status === 'Inactive' ? 'Active' : 'Inactive';
-      const note =
-        reason ||
-        (nextStatus === 'Inactive'
-          ? 'Deactivated plan for new customer signups.'
-          : 'Activated plan for customer signups.');
-      setPlans((prev) =>
-        prev.map((p) =>
-          p.id === plan.id
-            ? {
-              ...p,
-              status: nextStatus,
-              auditLog: [{ at: '17 Dec 2026', actor: 'Admin', note }, ...(p.auditLog || [])],
-            }
-            : p
-        )
-      );
+    setSubmitting(true);
+    try {
+      if (actionType === 'pricingChange' && pendingPayload) {
+        const res = await updatePlan(plan.rawId, pendingPayload);
+        toast.success(res?.message || 'Plan pricing updated successfully.');
+      } else if (actionType === 'status') {
+        const nextStatus = plan.status === 'Inactive' ? 'active' : 'inactive';
+        const res = await updatePlanStatus(plan.rawId, nextStatus);
+        toast.success(
+          res?.message ||
+          `Plan ${nextStatus === 'active' ? 'activated' : 'deactivated'} successfully.`
+        );
+      } else if (actionType === 'delete') {
+        const res = await deletePlan(plan.rawId);
+        toast.success(res?.message || 'Plan deleted successfully.');
+        if (selectedPlanId === plan.rawId) {
+          setSelectedPlanId(null);
+        }
+      }
+      refreshPlans();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Action failed. Please try again.';
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+      setConfirmState({
+        isOpen: false,
+        actionType: null,
+        plan: null,
+        pendingPayload: null
+      });
     }
-
-    setConfirmState({ isOpen: false, actionType: null, plan: null, pendingPayload: null });
   };
 
   const handleExportCsv = () => {
     const headers = [
       'Plan ID',
       'Plan Name',
+      'Code',
       'Category',
       'Rate Per Panel',
       'Billing Basis',
+      'Billing Frequency',
       'Service Frequency',
+      'Tax (%)',
+      'Discount',
       'Status',
     ];
-    const rows = filteredPlans.map((p) => [
+    const rows = plans.map((p) => [
       p.id,
       `"${p.name}"`,
+      p.code,
       p.category,
       p.ratePerPanel,
       `"${p.billingBasis}"`,
+      `"${p.billingFrequency}"`,
       `"${p.serviceFrequency}"`,
+      p.taxPercent,
+      `"${p.discountLabel}"`,
       p.status,
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -397,8 +328,10 @@ const Plans = () => {
       header: 'Plan Name',
       render: (row) => (
         <div className="min-w-[190px] max-w-[260px]">
-          <div className="font-semibold text-slate-800">{row.name}</div>
-          <div className="text-[11px] text-slate-400 truncate">{row.code}</div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="font-semibold text-slate-800">{row.name}</span>
+          </div>
+          <div className="text-[11px] text-slate-400 truncate">{row.code || '—'}</div>
         </div>
       ),
     },
@@ -420,13 +353,25 @@ const Plans = () => {
       key: 'ratePerPanel',
       header: 'Rate Per Panel',
       render: (row) => (
-        <span className="font-bold text-slate-900 whitespace-nowrap">₹{row.ratePerPanel}</span>
+        <div className="whitespace-nowrap">
+          <span className="font-bold text-slate-900">₹{row.ratePerPanel}</span>
+          {row.discountValue > 0 && row.discountType !== 'none' && (
+            <span className="block text-[10.5px] text-emerald-700 font-medium">
+              {row.discountLabel}
+            </span>
+          )}
+        </div>
       ),
     },
     {
       key: 'billingBasis',
       header: 'Billing Basis',
-      className: 'text-xs font-medium text-slate-700 whitespace-nowrap',
+      render: (row) => (
+        <div className="text-xs whitespace-nowrap">
+          <span className="font-medium text-slate-700">{row.billingBasis}</span>
+          <span className="block text-[11px] text-slate-400">{row.billingFrequency}</span>
+        </div>
+      ),
     },
     {
       key: 'serviceFrequency',
@@ -450,7 +395,7 @@ const Plans = () => {
               label: 'View Plan',
               icon: Eye,
               tone: 'success',
-              onClick: () => setSelectedPlanId(row.id),
+              onClick: () => setSelectedPlanId(row.rawId),
             },
             {
               label: 'Edit Plan',
@@ -461,12 +406,24 @@ const Plans = () => {
             {
               label: row.status === 'Inactive' ? 'Activate Plan' : 'Deactivate Plan',
               icon: row.status === 'Inactive' ? UserCheck : UserX,
-              tone: row.status === 'Inactive' ? 'success' : 'danger',
+              tone: row.status === 'Inactive' ? 'success' : 'warning',
               divider: true,
               onClick: () =>
                 setConfirmState({
                   isOpen: true,
                   actionType: 'status',
+                  plan: row,
+                  pendingPayload: null,
+                }),
+            },
+            {
+              label: 'Delete Plan',
+              icon: Trash2,
+              tone: 'danger',
+              onClick: () =>
+                setConfirmState({
+                  isOpen: true,
+                  actionType: 'delete',
                   plan: row,
                   pendingPayload: null,
                 }),
@@ -479,6 +436,7 @@ const Plans = () => {
 
   const confirmTarget = confirmState.plan;
   const isPricingConfirm = confirmState.actionType === 'pricingChange';
+  const isDeleteConfirm = confirmState.actionType === 'delete';
   const isReactivate = confirmTarget?.status === 'Inactive';
 
   return (
@@ -489,10 +447,12 @@ const Plans = () => {
         actions={
           <button
             type="button"
-            onClick={() => setFormModalState({
-              isOpen: true,
-              plan: null
-            })}
+            onClick={() =>
+              setFormModalState({
+                isOpen: true,
+                plan: null,
+              })
+            }
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -501,15 +461,24 @@ const Plans = () => {
         }
       />
 
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs sm:text-sm text-rose-700"
+        >
+          {errorMsg}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           title="Residential Rate"
-          value={`₹${stats.resRate}`}
+          value={stats.resRate}
           icon={Building2}
         />
         <StatCard
           title="Industrial Rate"
-          value={`₹${stats.indRate}`}
+          value={stats.indRate}
           icon={Layers}
         />
         <StatCard
@@ -524,37 +493,32 @@ const Plans = () => {
         />
       </div>
 
-      <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 flex items-start gap-2.5 text-xs text-amber-950">
-        <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-        <div className="leading-relaxed">
-          <strong>Pricing Basis Note:</strong> Initial PRD launch rates are{' '}
-          <strong>₹50/panel</strong> (Residential) and <strong>₹30/panel</strong> (Industrial),
-          pending final owner confirmation on Monthly vs Annual vs Per-Visit billing basis. When
-          billed monthly over a year:{' '}
-          <span className="font-semibold text-amber-900">
-            15 Residential Panels × ₹50 × 12 = ₹9,000/year
-          </span>
-          .
-        </div>
-      </div>
-
       <Card
         title="Plan Pricing Preview"
-        subtitle="Verify customer calculation (15 Residential Panels × ₹50 × 12 = ₹9,000/year base)"
+        subtitle={
+          calcBreakdown?.formula
+            ? `Formula: ${calcBreakdown.formula}`
+            : 'Live server-side price breakdown calculator'
+        }
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <div className="md:col-span-5">
+          <div className="md:col-span-4">
             <label className="block text-xs font-medium text-slate-600 mb-1">Select Plan</label>
             <select
               value={calcPlanId}
+              disabled={plans.length === 0}
               onChange={(e) => setCalcPlanId(e.target.value)}
-              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 disabled:bg-slate-50 focus:border-[#00397F] focus:outline-none"
             >
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} (₹{p.ratePerPanel}/panel · {p.billingBasis})
-                </option>
-              ))}
+              {plans.length === 0 ? (
+                <option value="">No plans available</option>
+              ) : (
+                plans.map((p) => (
+                  <option key={p.rawId} value={p.rawId}>
+                    {p.name} (₹{p.ratePerPanel}/panel · {p.billingBasis})
+                  </option>
+                ))
+              )}
             </select>
           </div>
           <div className="md:col-span-2">
@@ -567,35 +531,55 @@ const Plans = () => {
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-[#00397F] focus:outline-none"
             />
           </div>
-          <div className="md:col-span-5 grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-200/70 p-2.5 text-xs">
-            <div>
-              <span className="text-slate-400 block">Base</span>
-              <span className="font-bold text-slate-800">
-                ₹{calcResult.base.toLocaleString('en-IN')}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block">Tax ({calcResult.plan.taxPercent}%)</span>
-              <span className="font-bold text-slate-800">
-                +₹{calcResult.tax.toLocaleString('en-IN')}
-              </span>
-            </div>
-            <div>
-              <span className="text-slate-400 block">Total</span>
-              <span className="font-bold text-[#00397F]">
-                ₹{calcResult.total.toLocaleString('en-IN')}
-              </span>
-            </div>
+          <div className="md:col-span-6 rounded-xl bg-slate-50 border border-slate-200/70 p-2.5 text-xs min-h-[54px] flex items-center">
+            {calcLoading ? (
+              <Loader variant="inline" size="sm" text="Calculating breakdown..." />
+            ) : calcError ? (
+              <span className="text-red-600">{calcError}</span>
+            ) : calcPlanId && calcBreakdown ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+                <div>
+                  <span className="text-slate-400 block">Base</span>
+                  <span className="font-bold text-slate-800">
+                    ₹{Number(calcBreakdown.base_amount || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Discount</span>
+                  <span className="font-bold text-emerald-700">
+                    -₹{Number(calcBreakdown.discount_amount || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">
+                    Tax ({calcBreakdown.tax_percent ?? 0}%)
+                  </span>
+                  <span className="font-bold text-slate-800">
+                    +₹{Number(calcBreakdown.tax_amount || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block">Total Payable</span>
+                  <span className="font-bold text-[#00397F]">
+                    ₹{Number(calcBreakdown.total_payable || 0).toLocaleString('en-IN')}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <span className="text-slate-400">Select a plan to preview pricing.</span>
+            )}
           </div>
         </div>
       </Card>
 
       <DataTable
         columns={columns}
-        data={paginatedPlans}
+        data={plans}
+        loading={loading}
+        loadingText="Loading plans..."
         minTableWidth="min-w-[960px]"
         emptyMessage="No plans match the current search or filters."
-        onRowClick={(row) => setSelectedPlanId(row.id)}
+        onRowClick={(row) => setSelectedPlanId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div className="relative flex items-center flex-1 min-w-0">
@@ -607,26 +591,12 @@ const Plans = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by plan ID, plan name, code, or description..."
+                placeholder="Search by plan name, code, or description..."
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2">
-              <select
-                aria-label="Filter by category"
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Categories</option>
-                <option value="Residential">Residential</option>
-                <option value="Industrial">Industrial</option>
-              </select>
-
               <select
                 aria-label="Filter by status"
                 value={statusFilter}
@@ -655,7 +625,7 @@ const Plans = () => {
         pagination={{
           currentPage,
           pageSize,
-          totalItems: filteredPlans.length,
+          totalItems: pagination.total,
           itemLabel: 'plans',
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
@@ -667,25 +637,30 @@ const Plans = () => {
 
       {selectedPlan && (
         <ViewPlan
-          key={selectedPlan.id}
+          key={`${selectedPlan.rawId}-${refreshKey}`}
           plan={selectedPlan}
           onClose={() => setSelectedPlanId(null)}
-          onEdit={(p) => setFormModalState({
-            isOpen: true,
-            plan: p
-          })}
+          onEdit={(p) =>
+            setFormModalState({
+              isOpen: true,
+              plan: p,
+            })
+          }
         />
       )}
 
       {formModalState.isOpen && (
         <AddPlan
-          key={formModalState.plan?.id || 'new-plan'}
+          key={formModalState.plan?.rawId || 'new-plan'}
           isOpen={formModalState.isOpen}
           plan={formModalState.plan}
-          onClose={() => setFormModalState({
-            isOpen: false,
-            plan: null
-          })}
+          submitting={submitting}
+          onClose={() =>
+            setFormModalState({
+              isOpen: false,
+              plan: null,
+            })
+          }
           onSave={handleSavePlan}
         />
       )}
@@ -702,30 +677,44 @@ const Plans = () => {
             })
           }
           onConfirm={handleConfirmAction}
-          variant={isPricingConfirm ? 'warning' : isReactivate ? 'success' : 'warning'}
+          variant={
+            isDeleteConfirm
+              ? 'danger'
+              : isPricingConfirm
+                ? 'warning'
+                : isReactivate
+                  ? 'success'
+                  : 'warning'
+          }
           title={
-            isPricingConfirm
-              ? 'Confirm Active Pricing Change'
-              : isReactivate
-                ? 'Activate Plan'
-                : 'Deactivate Plan'
+            isDeleteConfirm
+              ? 'Delete Plan'
+              : isPricingConfirm
+                ? 'Confirm Active Pricing Change'
+                : isReactivate
+                  ? 'Activate Plan'
+                  : 'Deactivate Plan'
           }
           description={
             confirmTarget
-              ? isPricingConfirm
-                ? `You are changing active pricing for "${confirmTarget.name}" (₹${confirmTarget.ratePerPanel} → ₹${confirmState.pendingPayload?.ratePerPanel}/panel). Existing paid contracts keep their original rate; new pricing applies from ${confirmState.pendingPayload?.effectiveFrom}.`
-                : isReactivate
-                  ? `Activate "${confirmTarget.name}" (${confirmTarget.id}) for new customer purchases.`
-                  : `Deactivate "${confirmTarget.name}" (${confirmTarget.id}). Existing customer contracts will remain unaffected.`
+              ? isDeleteConfirm
+                ? `Are you sure you want to permanently delete "${confirmTarget.name}" (${confirmTarget.id})?`
+                : isPricingConfirm
+                  ? `You are changing active pricing for "${confirmTarget.name}" (₹${confirmTarget.ratePerPanel} → ₹${confirmState.pendingPayload?.rate_per_panel}/panel). Existing paid contracts keep their original rate.`
+                  : isReactivate
+                    ? `Activate "${confirmTarget.name}" (${confirmTarget.id}) for new customer purchases.`
+                    : `Deactivate "${confirmTarget.name}" (${confirmTarget.id}). Existing customer contracts will remain unaffected.`
               : ''
           }
           confirmLabel={
-            isPricingConfirm ? 'Confirm Pricing Update' : isReactivate ? 'Activate' : 'Deactivate'
+            isDeleteConfirm
+              ? 'Delete'
+              : isPricingConfirm
+                ? 'Confirm Pricing Update'
+                : isReactivate
+                  ? 'Activate'
+                  : 'Deactivate'
           }
-          showReasonInput
-          reasonRequired={isPricingConfirm}
-          reasonLabel={isPricingConfirm ? 'Pricing Change Audit Reason' : 'Audit Reason'}
-          reasonPlaceholder={isPricingConfirm ? 'e.g. Approved FY26 tariff revision' : 'e.g. Seasonal rate update'}
         />
       )}
     </div>

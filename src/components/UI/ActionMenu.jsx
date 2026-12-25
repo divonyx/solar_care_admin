@@ -18,10 +18,7 @@ const ICON_TONE_CLASSES = {
   danger: 'text-rose-600',
 };
 
-/**
- * Reusable three-dot (...) row action dropdown menu.
- * Renders via a body portal so menus inside overflow-x-auto tables are never clipped.
- */
+
 const ActionMenu = ({
   items = [],
   label = 'Row actions',
@@ -29,7 +26,11 @@ const ActionMenu = ({
   menuWidthClass = 'min-w-[185px]',
 }) => {
   const [open, setOpen] = useState(false);
-  const [coords, setCoords] = useState({ top: 0, right: 0, bottom: undefined });
+  const [coords, setCoords] = useState({
+    top: 0,
+    right: 0,
+    bottom: undefined
+  });
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
 
@@ -102,11 +103,10 @@ const ActionMenu = ({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={handleToggle}
-        className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer ${
-          open
-            ? 'border-blue-200 bg-blue-50 text-[#00397F]'
-            : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100 hover:border-slate-200/80'
-        } ${buttonClassName}`}
+        className={`inline-flex items-center justify-center w-8 h-8 rounded-lg border transition-colors cursor-pointer ${open
+          ? 'border-blue-200 bg-blue-50 text-[#00397F]'
+          : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-100 hover:border-slate-200/80'
+          } ${buttonClassName}`}
       >
         <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
       </button>
@@ -143,19 +143,15 @@ const ActionMenu = ({
                       setOpen(false);
                       item.onClick?.();
                     }}
-                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors ${
-                      item.disabled
-                        ? 'opacity-45 cursor-not-allowed text-slate-400'
-                        : `cursor-pointer ${TONE_CLASSES[tone] || TONE_CLASSES.default}`
-                    }`}
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-left text-xs sm:text-[13px] font-medium transition-colors ${item.disabled
+                      ? 'opacity-45 cursor-not-allowed text-slate-400'
+                      : `cursor-pointer ${TONE_CLASSES[tone] || TONE_CLASSES.default}`}`}
                   >
                     {Icon && (
                       <Icon
-                        className={`w-4 h-4 shrink-0 ${
-                          item.disabled
-                            ? 'text-slate-400'
-                            : ICON_TONE_CLASSES[tone] || ICON_TONE_CLASSES.default
-                        }`}
+                        className={`w-4 h-4 shrink-0 ${item.disabled
+                          ? 'text-slate-400'
+                          : ICON_TONE_CLASSES[tone] || ICON_TONE_CLASSES.default}`}
                         aria-hidden="true"
                       />
                     )}

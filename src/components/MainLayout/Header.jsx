@@ -1,16 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, Menu, X } from 'lucide-react';
+import { Bell, ChevronDown, Menu } from 'lucide-react';
+import { LANGUAGE_LABELS } from '../../utils/auth';
 
 const LANGUAGES = ['English', 'Hindi', 'Gujarati'];
 
 function AdminAvatar({ name = 'Admin', avatarUrl }) {
-    if (avatarUrl) {
+    const [imgFailed, setImgFailed] = useState(false);
+
+    const initials =
+        String(name || 'A')
+            .split(' ')
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((part) => part[0].toUpperCase())
+            .join('') || 'A';
+
+    if (avatarUrl && !imgFailed) {
         return (
             <img
                 src={avatarUrl}
                 alt={name}
+                onError={() => setImgFailed(true)}
                 className="w-8 h-8 rounded-full object-cover ring-1 ring-slate-200 shrink-0"
             />
+        );
+    }
+
+    if (avatarUrl) {
+        return (
+            <span className="w-8 h-8 rounded-full bg-blue-50 text-[#00397F] text-xs font-bold ring-1 ring-blue-200 inline-flex items-center justify-center shrink-0">
+                {initials}
+            </span>
         );
     }
 
@@ -42,10 +62,17 @@ const Header = ({
     onNotificationClick,
     user = { name: 'Admin', role: 'Super Admin' },
     onProfileAction,
+    onLanguageChange,
 }) => {
-    const [language, setLanguage] = useState('English');
+    const [language, setLanguage] = useState(() => LANGUAGE_LABELS[user?.preferredLanguage] || 'English');
     const [openMenu, setOpenMenu] = useState(null);
     const rightControlsRef = useRef(null);
+
+    useEffect(() => {
+        if (user?.preferredLanguage && LANGUAGE_LABELS[user.preferredLanguage]) {
+            setLanguage(LANGUAGE_LABELS[user.preferredLanguage]);
+        }
+    }, [user?.preferredLanguage]);
 
     useEffect(() => {
         const handleOutsideClick = (event) => {
@@ -144,6 +171,7 @@ const Header = ({
                                         onClick={() => {
                                             setLanguage(lang);
                                             setOpenMenu(null);
+                                            onLanguageChange?.(lang);
                                         }}
                                         className={`w-full text-left px-3.5 py-1.5 text-[13px] hover:bg-slate-50 cursor-pointer ${language === lang ? 'text-[#00397F] font-semibold' : 'text-slate-700'}`}
                                     >
@@ -160,7 +188,11 @@ const Header = ({
                             onClick={() => toggleMenu('profile')}
                             className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full py-1 pl-0.5 pr-1 sm:pl-1 sm:pr-2 hover:bg-slate-100/80 transition-colors cursor-pointer"
                         >
-                            <AdminAvatar name={user?.name} avatarUrl={user?.avatarUrl} />
+                            <AdminAvatar
+                                key={user?.avatarUrl || 'default'}
+                                name={user?.name}
+                                avatarUrl={user?.avatarUrl}
+                            />
                             <span className="hidden sm:inline text-[13.5px] font-medium text-slate-700">
                                 {user?.name || 'Admin'}
                             </span>

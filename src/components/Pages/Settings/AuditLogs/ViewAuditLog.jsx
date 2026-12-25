@@ -1,12 +1,59 @@
-import { Clock, Globe, History, Layers, ShieldCheck, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
+import { History } from 'lucide-react';
+import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
+import { getAuditLogById } from '../../../Redux/Services/auditlogServices';
+import { mapApiAuditLog } from './auditLogHelpers';
 
-/**
- * Audit Log Event Details Drawer (SideModel) showing actor metadata and Before/After changes.
- */
+const formatPayload = (val) => {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'string') return val;
+  try {
+    return JSON.stringify(val, null, 2);
+  } catch {
+    return String(val);
+  }
+};
+
 const ViewAuditLog = ({ log, onClose }) => {
+  const [freshLog, setFreshLog] = useState(log);
+  const [loading, setLoading] = useState(false);
+
+  const rawId = log?.rawId;
+
+  useEffect(() => {
+    if (!rawId) return;
+    const controller = new AbortController();
+
+    const loadDetail = async () => {
+      setLoading(true);
+      try {
+        const res = await getAuditLogById(rawId, controller.signal);
+        if (res?.data) {
+          setFreshLog(mapApiAuditLog(res.data));
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDetail();
+    return () => controller.abort();
+  }, [rawId]);
+
   if (!log) return null;
+
+  const active = freshLog || log;
+  const oldText = formatPayload(active.oldValue);
+  const newText = formatPayload(active.newValue);
 
   return (
     <SideModel
@@ -22,53 +69,66 @@ const ViewAuditLog = ({ log, onClose }) => {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                {log.id} · {log.action}
+                {active.id} · {active.action}
               </h2>
-              <StatusBadge status={log.severity} label={log.category} />
+              <StatusBadge status={active.severity} label={active.actionRaw || active.action} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {log.module} · {log.timestamp}
+              {active.targetId} · {active.timestamp}
             </p>
           </div>
         </div>
       }
     >
       <div className="p-5 space-y-4 bg-[#F8FAFC] min-h-full text-xs">
+        {loading && (
+          <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
+            <Loader variant="inline" size="sm" text="Loading full audit event..." />
+          </div>
+        )}
+
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
             Event Metadata
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex items-start gap-2">
-              <User className="w-4 h-4 text-[#00397F] shrink-0 mt-0.5" />
-              <div>
+              <div className="min-w-0">
                 <span className="text-slate-400 block">Actor &amp; Role</span>
-                <span className="font-semibold text-slate-800">
-                  {log.actor} ({log.actorRole})
+                <span className="font-semibold text-slate-800 block">
+                  {active.actorName} ({active.actorRole})
                 </span>
+                {(active.actorEmail || active.actorPhone) && (
+                  <span className="text-[11px] text-slate-500 truncate block">
+                    {[active.actorEmail, active.actorPhone].filter(Boolean).join(' · ')}
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <Layers className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
               <div>
-                <span className="text-slate-400 block">Module &amp; Target Record</span>
-                <span className="font-semibold text-slate-800">
-                  {log.module} · {log.targetId}
-                </span>
+                <span className="text-slate-400 block">Entity &amp; Record ID</span>
+                <span className="font-semibold text-slate-800">{active.targetId}</span>
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
                 <span className="text-slate-400 block">Timestamp</span>
-                <span className="font-semibold text-slate-800">{log.timestamp}</span>
+                <span className="font-semibold text-slate-800">{active.timestamp}</span>
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <Globe className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
               <div>
-                <span className="text-slate-400 block">Source IP / Origin</span>
-                <span className="font-mono font-semibold text-slate-700">{log.ipAddress}</span>
+                <span className="text-slate-400 block">Source IP</span>
+                <span className="font-mono font-semibold text-slate-700">{active.ipAddress}</span>
+              </div>
+            </div>
+            <div className="sm:col-span-2 flex items-start gap-2 pt-2 border-t border-slate-100">
+              <div className="min-w-0">
+                <span className="text-slate-400 block">User Agent</span>
+                <span className="font-mono text-[11px] text-slate-600 break-all">
+                  {active.userAgent}
+                </span>
               </div>
             </div>
           </div>
@@ -76,36 +136,37 @@ const ViewAuditLog = ({ log, onClose }) => {
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Activity Summary
+            Activity Description
           </h3>
-          <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">{log.summary}</p>
+          <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
+            {active.description}
+          </p>
         </div>
 
-        {(log.beforeValue || log.afterValue) && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
-                Previous Value (Preserved)
-              </span>
-              <p className="rounded-lg bg-slate-50 border border-slate-200/70 p-2.5 text-slate-600 font-mono text-[11px]">
-                {log.beforeValue || '—'}
-              </p>
-            </div>
-            <div className="bg-white rounded-xl border border-blue-200/80 p-4 space-y-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#00397F] block">
-                New Value
-              </span>
-              <p className="rounded-lg bg-blue-50/60 border border-blue-200/70 p-2.5 text-[#00224D] font-mono text-[11px]">
-                {log.afterValue || '—'}
-              </p>
-            </div>
+        {(oldText || newText) && (
+          <div className="grid grid-cols-1 gap-3">
+            {oldText && (
+              <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                  Previous Value (old_value)
+                </span>
+                <pre className="rounded-lg bg-slate-50 border border-slate-200/70 p-3 text-slate-700 font-mono text-[11px] overflow-x-auto max-h-64 overflow-y-auto whitespace-pre-wrap break-words">
+                  {oldText}
+                </pre>
+              </div>
+            )}
+            {newText && (
+              <div className="bg-white rounded-xl border border-blue-200/80 p-4 space-y-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#00397F] block">
+                  New Value (new_value)
+                </span>
+                <pre className="rounded-lg bg-blue-50/60 border border-blue-200/70 p-3 text-[#00224D] font-mono text-[11px] overflow-x-auto max-h-80 overflow-y-auto whitespace-pre-wrap break-words">
+                  {newText}
+                </pre>
+              </div>
+            )}
           </div>
         )}
-
-        <div className="rounded-xl bg-slate-100 border border-slate-200 p-3.5 flex items-start gap-2 text-slate-600">
-          <ShieldCheck className="w-4 h-4 text-[#00397F] shrink-0 mt-0.5" />
-          <span>Audit records are append-only and retained for compliance verification.</span>
-        </div>
       </div>
     </SideModel>
   );

@@ -1,28 +1,19 @@
 import { useState } from 'react';
 import {
-  AlertCircle,
-  Building2,
-  CalendarDays,
-  CheckCircle2,
-  Edit3,
-  FileText,
-  History,
-  Image,
-  KeyRound,
-  Layers,
-  ShieldCheck,
-  Sun,
-  User,
-  XCircle,
+  AlertCircle, Building2,
+  CalendarDays, CheckCircle2,
+  ExternalLink, FileText,
+  History, Image,
+  IndianRupee, KeyRound,
+  Layers, ShieldCheck,
+  Sun, User, XCircle,
 } from 'lucide-react';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 
-
 const ViewSite = ({
   installation,
   onClose,
-  onEdit,
   onPanelChangeDecision,
 }) => {
   const [drawerTab, setDrawerTab] = useState(() =>
@@ -33,7 +24,9 @@ const ViewSite = ({
 
   if (!installation) return null;
 
-  const ratePerPanel = installation.installationType === 'Industrial' ? 30 : 50;
+  const ratePerPanel =
+    installation.estimatedPricing?.monthly_rate_per_panel ??
+    (installation.installationType === 'Industrial' ? 30 : 50);
   const req = installation.pendingPanelRequest;
   const reqDelta = req ? req.newPanels - req.existingPanels : 0;
   const reqMonthlyDiff = reqDelta * ratePerPanel;
@@ -57,29 +50,13 @@ const ViewSite = ({
                 {installation.id} · {installation.propertyName}
               </h2>
               <StatusBadge status={installation.status} />
-              {req && (
-                <span className="text-[10.5px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">
-                  Panel Change Pending
-                </span>
-              )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {installation.customerName} ({installation.customerId}) ·{' '}
-              {installation.installationType} · {installation.panelCount} Panels ·{' '}
-              {installation.capacityKw}
+              {installation.customerName} ·{' '}
+              {installation.installationType} · {installation.panelCount} Panels
             </p>
           </div>
         </div>
-      }
-      headerActions={
-        <button
-          type="button"
-          onClick={() => onEdit?.(installation)}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
-        >
-          <Edit3 className="w-3.5 h-3.5" />
-          <span>Edit Installation</span>
-        </button>
       }
     >
       <div className="flex flex-col h-full">
@@ -226,6 +203,38 @@ const ViewSite = ({
                   {installation.accessNotes || 'No special array access notes recorded.'}
                 </p>
               </div>
+
+              {installation.estimatedPricing && (
+                <div className="bg-blue-50/60 rounded-xl border border-blue-200/80 p-4 space-y-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#00397F] flex items-center gap-1.5">
+                    <IndianRupee className="w-3.5 h-3.5" />
+                    Estimated Pricing
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div>
+                      <span className="text-slate-500 block">Rate / Panel</span>
+                      <span className="font-bold text-slate-900">
+                        ₹{installation.estimatedPricing.monthly_rate_per_panel}/mo
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Estimated Monthly</span>
+                      <span className="font-bold text-[#00397F]">
+                        ₹{Number(installation.estimatedPricing.estimated_monthly_amount || 0).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Estimated Annual</span>
+                      <span className="font-bold text-[#00397F]">
+                        ₹{Number(installation.estimatedPricing.estimated_annual_amount || 0).toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                  </div>
+                  {installation.estimatedPricing.note && (
+                    <p className="text-[11px] text-slate-500">{installation.estimatedPricing.note}</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 
@@ -422,18 +431,36 @@ const ViewSite = ({
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {installation.photos.map((photo, idx) => (
-                      <div
+                      <a
                         key={`${photo.name}-${idx}`}
-                        className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 flex items-center gap-2.5 text-xs"
+                        href={photo.url || '#'}
+                        target={photo.url ? '_blank' : undefined}
+                        rel={photo.url ? 'noreferrer' : undefined}
+                        className="rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-blue-50/40 overflow-hidden flex flex-col text-xs transition-colors"
                       >
-                        <span className="w-9 h-9 rounded-lg bg-blue-50 text-[#00397F] flex items-center justify-center shrink-0">
-                          <Image className="w-4 h-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-slate-800 truncate">{photo.name}</p>
-                          <p className="text-[11px] text-slate-400">{photo.caption || 'Array photo'}</p>
+                        {photo.url ? (
+                          <img
+                            src={photo.url}
+                            alt={photo.caption || photo.name}
+                            className="w-full h-36 object-cover bg-slate-100"
+                          />
+                        ) : (
+                          <div className="w-full h-24 bg-blue-50 text-[#00397F] flex items-center justify-center">
+                            <Image className="w-6 h-6" />
+                          </div>
+                        )}
+                        <div className="p-2.5 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-slate-800 truncate">{photo.name}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {photo.caption || 'Array photo'}
+                            </p>
+                          </div>
+                          {photo.url && (
+                            <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          )}
                         </div>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 )}
@@ -449,9 +476,12 @@ const ViewSite = ({
                 ) : (
                   <div className="space-y-2">
                     {installation.documents.map((doc, idx) => (
-                      <div
+                      <a
                         key={`${doc.name}-${idx}`}
-                        className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 flex items-center justify-between gap-2 text-xs"
+                        href={doc.url || '#'}
+                        target={doc.url ? '_blank' : undefined}
+                        rel={doc.url ? 'noreferrer' : undefined}
+                        className="rounded-xl border border-slate-200/80 bg-slate-50/70 hover:bg-blue-50/40 p-3 flex items-center justify-between gap-2 text-xs transition-colors"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="w-8 h-8 rounded-lg bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
@@ -459,13 +489,16 @@ const ViewSite = ({
                           </span>
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-800 truncate">{doc.name}</p>
-                            <p className="text-[11px] text-slate-400">{doc.type || 'PDF Document'}</p>
+                            <p className="text-[11px] text-slate-400">
+                              {doc.type || 'Uploaded Document'}
+                            </p>
                           </div>
                         </div>
-                        <span className="text-[11px] font-semibold text-[#00397F] bg-blue-50 px-2 py-0.5 rounded">
-                          Verified
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00397F] bg-blue-50 px-2 py-0.5 rounded shrink-0">
+                          {doc.url ? 'Open' : 'Verified'}
+                          {doc.url && <ExternalLink className="w-3 h-3" />}
                         </span>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 )}
