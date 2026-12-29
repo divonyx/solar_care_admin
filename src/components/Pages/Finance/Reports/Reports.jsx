@@ -17,6 +17,7 @@ import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getReportsOverview } from '../../../Redux/Services/reportServices';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const formatCurrency = (amount) => {
   const num = Number(amount ?? 0);
@@ -94,6 +95,7 @@ const AGEING_BUCKET_META = [
 ];
 
 const Reports = () => {
+  const { t } = useTranslation();
   const [defaultRange] = useState(getDefaultYearRange);
   const [activeTab, setActiveTab] = useState('revenue');
   const [dateFrom, setDateFrom] = useState(defaultRange.from_date);
@@ -149,7 +151,7 @@ const Reports = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load reports overview.';
+        const msg = err.response?.data?.message || err.message || t('reports.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -161,7 +163,7 @@ const Reports = () => {
 
     loadOverview();
     return () => controller.abort();
-  }, [dateFrom, dateTo, refreshKey]);
+  }, [dateFrom, dateTo, refreshKey, t]);
 
   const monthlyRevenueRows = useMemo(
     () =>
@@ -232,8 +234,8 @@ const Reports = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Reports & Analytics"
-        subtitle="Business performance insights across revenue, subscriptions, jobs, technicians & complaints"
+        title={t('reports.title')}
+        subtitle={t('reports.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -242,7 +244,7 @@ const Reports = () => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#00397F]" />
-              <span>Export CSV</span>
+              <span>{t('reports.exportCsv')}</span>
             </button>
           </div>
         }
@@ -250,7 +252,9 @@ const Reports = () => {
 
       <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-[11px] font-semibold text-slate-500 mb-1">From Date</label>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+            {t('reports.fromDate')}
+          </label>
           <input
             type="date"
             value={dateFrom}
@@ -259,7 +263,9 @@ const Reports = () => {
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold text-slate-500 mb-1">To Date</label>
+          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+            {t('reports.toDate')}
+          </label>
           <input
             type="date"
             value={dateTo}
@@ -268,8 +274,8 @@ const Reports = () => {
           />
         </div>
         <div className="sm:ml-auto text-xs text-slate-500">
-          Period: <strong className="text-slate-800">{dateFrom}</strong> to{' '}
-          <strong className="text-slate-800">{dateTo}</strong>
+          {t('reports.period')} <strong className="text-slate-800">{dateFrom}</strong>{' '}
+          {t('reports.to')} <strong className="text-slate-800">{dateTo}</strong>
         </div>
       </div>
 
@@ -286,23 +292,23 @@ const Reports = () => {
         {[
           {
             key: 'revenue',
-            label: 'Revenue Reports'
+            label: t('reports.tabs.revenue'),
           },
           {
             key: 'subscriptions',
-            label: 'Customers & Subscriptions'
+            label: t('reports.tabs.subscriptions'),
           },
           {
             key: 'services',
-            label: 'Service Jobs'
+            label: t('reports.tabs.services'),
           },
           {
             key: 'technicians',
-            label: `Technician Productivity (${techs.length})`
+            label: `${t('reports.tabs.technicians')} (${techs.length})`,
           },
           {
             key: 'complaints',
-            label: 'Complaint Ageing'
+            label: t('reports.tabs.complaints'),
           },
         ].map((tab) => (
           <button
@@ -319,28 +325,28 @@ const Reports = () => {
       </div>
 
       <div className="relative space-y-4">
-        {loading && <Loader variant="overlay" size="md" text="Loading reports overview..." />}
+        {loading && <Loader variant="overlay" size="md" text={t('reports.loading')} />}
 
         {activeTab === 'revenue' && (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <StatCard
-                title="Gross Revenue"
+                title={t('reports.revenue.grossRevenue')}
                 value={formatCurrency(revenue.gross_revenue)}
                 icon={IndianRupee}
               />
               <StatCard
-                title="Refunds"
+                title={t('reports.revenue.refunds')}
                 value={formatCurrency(revenue.refunds)}
                 icon={AlertTriangle}
               />
               <StatCard
-                title="Net Revenue"
+                title={t('reports.revenue.netRevenue')}
                 value={formatCurrency(revenue.net_revenue)}
                 icon={TrendingUp}
               />
               <StatCard
-                title="Active Customers"
+                title={t('reports.revenue.activeCustomers')}
                 value={kpis.active_customers}
                 icon={Users}
               />
@@ -349,13 +355,13 @@ const Reports = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-7">
                 <Card
-                  title="Monthly Revenue Trend"
-                  subtitle={`Collections by month (${revenue.currency})`}
+                  title={t('reports.revenue.monthlyTrendTitle')}
+                  subtitle={t('reports.revenue.monthlyTrendSubtitle').replace('{currency}', revenue.currency)}
                   icon={BarChart3}
                 >
                   {monthlyRevenueRows.length === 0 ? (
                     <div className="h-44 flex items-center justify-center text-xs text-slate-400">
-                      No revenue data for the selected date range.
+                      {t('reports.revenue.noRevenueData')}
                     </div>
                   ) : (
                     <div className="flex items-end justify-center gap-5 sm:gap-7 h-48 pt-4 overflow-x-auto">
@@ -387,11 +393,11 @@ const Reports = () => {
               </div>
 
               <div className="lg:col-span-5">
-                <Card title="Revenue by Customer Type" icon={IndianRupee}>
+                <Card title={t('reports.revenue.byCustomerTypeTitle')} icon={IndianRupee}>
                   <div className="space-y-4 text-xs pt-2">
                     <div>
                       <div className="flex justify-between font-semibold text-slate-800 mb-1.5">
-                        <span>Residential</span>
+                        <span>{t('reports.revenue.residential')}</span>
                         <span>
                           {formatCurrency(revenue.by_customer_type.residential)} ({resRevPct}%)
                         </span>
@@ -405,7 +411,7 @@ const Reports = () => {
                     </div>
                     <div>
                       <div className="flex justify-between font-semibold text-slate-800 mb-1.5">
-                        <span>Industrial</span>
+                        <span>{t('reports.revenue.industrial')}</span>
                         <span>
                           {formatCurrency(revenue.by_customer_type.industrial)} ({indRevPct}%)
                         </span>
@@ -418,7 +424,9 @@ const Reports = () => {
                       </div>
                     </div>
                     <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 flex justify-between items-center mt-2">
-                      <span className="font-semibold text-slate-600">Net Total</span>
+                      <span className="font-semibold text-slate-600">
+                        {t('reports.revenue.netTotal')}
+                      </span>
                       <span className="text-sm font-bold text-[#00397F]">
                         {formatCurrency(revenue.net_revenue)}
                       </span>
@@ -434,48 +442,50 @@ const Reports = () => {
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <StatCard
-                title="Active Customers"
+                title={t('reports.subscriptions.activeCustomers')}
                 value={kpis.active_customers}
                 icon={Users}
               />
               <StatCard
-                title="Active Sites"
+                title={t('reports.subscriptions.activeSites')}
                 value={kpis.active_sites}
                 icon={Building2}
               />
               <StatCard
-                title="Active Subscriptions"
+                title={t('reports.subscriptions.activeSubscriptions')}
                 value={kpis.active_subscriptions}
                 icon={CreditCard}
               />
               <StatCard
-                title="Panels Under Contract"
+                title={t('reports.subscriptions.panelsUnderContract')}
                 value={kpis.panels_under_contract}
-                subtitle={`${kpis.residential_panels} Res · ${kpis.industrial_panels} Ind`}
+                subtitle={t('reports.subscriptions.panelsSubtitle')
+                  .replace('{res}', kpis.residential_panels)
+                  .replace('{ind}', kpis.industrial_panels)}
                 icon={Layers}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <StatCard
-                title="Expired Subscriptions"
+                title={t('reports.subscriptions.expiredSubscriptions')}
                 value={kpis.expired_subscriptions}
                 icon={CreditCard}
               />
               <StatCard
-                title="Renewals Due (30 Days)"
+                title={t('reports.subscriptions.renewalsDue')}
                 value={kpis.renewals_due_30_days}
                 icon={CalendarCheck}
               />
             </div>
 
-            <Card title="Residential vs Industrial Panels Distribution" icon={Layers}>
+            <Card title={t('reports.subscriptions.distributionTitle')} icon={Layers}>
               <div className="space-y-4 text-xs">
                 <div>
                   <div className="flex justify-between font-semibold text-slate-800 mb-1.5">
-                    <span>Residential Panels</span>
+                    <span>{t('reports.subscriptions.residentialPanels')}</span>
                     <span>
-                      {kpis.residential_panels} panels ({resPanelsPct}%)
+                      {t('reports.subscriptions.panelsCount').replace('{count}', kpis.residential_panels)} ({resPanelsPct}%)
                     </span>
                   </div>
                   <div className="h-3 rounded-full bg-slate-100 overflow-hidden">
@@ -487,9 +497,9 @@ const Reports = () => {
                 </div>
                 <div>
                   <div className="flex justify-between font-semibold text-slate-800 mb-1.5">
-                    <span>Industrial Panels</span>
+                    <span>{t('reports.subscriptions.industrialPanels')}</span>
                     <span>
-                      {kpis.industrial_panels} panels ({indPanelsPct}%)
+                      {t('reports.subscriptions.panelsCount').replace('{count}', kpis.industrial_panels)} ({indPanelsPct}%)
                     </span>
                   </div>
                   <div className="h-3 rounded-full bg-slate-100 overflow-hidden">
@@ -508,22 +518,22 @@ const Reports = () => {
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <StatCard
-                title="Total Jobs"
+                title={t('reports.services.totalJobs')}
                 value={jobs.total}
                 icon={Wrench}
               />
               <StatCard
-                title="Completed Jobs"
+                title={t('reports.services.completedJobs')}
                 value={jobs.completed}
                 icon={CheckCircle2}
               />
               <StatCard
-                title="Overdue Jobs"
+                title={t('reports.services.overdueJobs')}
                 value={jobs.overdue}
                 icon={AlertTriangle}
               />
               <StatCard
-                title="Completion Rate"
+                title={t('reports.services.completionRate')}
                 value={`${Number(jobs.completion_rate ?? 0)}%`}
                 icon={BarChart3}
               />
@@ -531,32 +541,34 @@ const Reports = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               <StatCard
-                title="Today's Jobs"
+                title={t('reports.services.todaysJobs')}
                 value={kpis.today_jobs}
                 icon={CalendarCheck}
               />
               <StatCard
-                title="Missed Jobs"
+                title={t('reports.services.missedJobs')}
                 value={jobs.missed}
                 icon={Wrench}
               />
               <StatCard
-                title="Cancelled Jobs"
+                title={t('reports.services.cancelledJobs')}
                 value={jobs.cancelled}
                 icon={Wrench}
               />
               <StatCard
-                title="Safety Flagged Reports"
+                title={t('reports.services.safetyFlagged')}
                 value={kpis.safety_flagged_reports}
                 icon={ShieldAlert}
               />
             </div>
 
-            <Card title="Job Completion Progress" icon={BarChart3}>
+            <Card title={t('reports.services.progressTitle')} icon={BarChart3}>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between font-semibold text-slate-800">
                   <span>
-                    {jobs.completed} completed out of {jobs.total} total visits
+                    {t('reports.services.progressLabel')
+                      .replace('{completed}', jobs.completed)
+                      .replace('{total}', jobs.total)}
                   </span>
                   <span className="text-[#00397F]">{Number(jobs.completion_rate ?? 0)}%</span>
                 </div>
@@ -573,59 +585,57 @@ const Reports = () => {
 
         {activeTab === 'technicians' && (
           <Card
-            title="Technician Productivity"
-            subtitle="Live job completion metrics across active field technicians"
+            title={t('reports.technicians.title')}
+            subtitle={t('reports.technicians.subtitle')}
             icon={UserCog}
           >
             {techs.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-400">
-                No technician productivity data available for the selected range.
+                {t('reports.technicians.empty')}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                     <tr>
-                      <th className="py-2.5 px-3">Technician</th>
-                      <th className="py-2.5 px-3">Code</th>
-                      <th className="py-2.5 px-3">Status</th>
-                      <th className="py-2.5 px-3 text-center">Active Jobs</th>
-                      <th className="py-2.5 px-3 text-center">Completed Jobs</th>
-                      <th className="py-2.5 px-3 text-center">Completion Rate</th>
-                      <th className="py-2.5 px-3 text-center">Avg Rating</th>
+                      <th className="py-2.5 px-3">{t('reports.technicians.colTechnician')}</th>
+                      <th className="py-2.5 px-3">{t('reports.technicians.colCode')}</th>
+                      <th className="py-2.5 px-3">{t('reports.technicians.colStatus')}</th>
+                      <th className="py-2.5 px-3 text-center">{t('reports.technicians.colActiveJobs')}</th>
+                      <th className="py-2.5 px-3 text-center">{t('reports.technicians.colCompletedJobs')}</th>
+                      <th className="py-2.5 px-3 text-center">{t('reports.technicians.colCompletionRate')}</th>
+                      <th className="py-2.5 px-3 text-center">{t('reports.technicians.colAvgRating')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {techs.map((t) => (
-                      <tr key={t.technician_id || t.technician_code} className="hover:bg-slate-50/70">
+                    {techs.map((tech) => (
+                      <tr key={tech.technician_id || tech.technician_code} className="hover:bg-slate-50/70">
                         <td className="py-3 px-3 font-bold text-slate-800 whitespace-nowrap">
-                          {t.name}
+                          {tech.name}
                         </td>
                         <td className="py-3 px-3 font-mono text-slate-600 whitespace-nowrap">
-                          {t.technician_code || `TECH-${t.technician_id}`}
+                          {tech.technician_code || `TECH-${tech.technician_id}`}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
                           <StatusBadge
                             status={
-                              t.status
-                                ? t.status.charAt(0).toUpperCase() + t.status.slice(1).toLowerCase()
+                              tech.status
+                                ? tech.status.charAt(0).toUpperCase() + tech.status.slice(1).toLowerCase()
                                 : 'Active'
                             }
                           />
                         </td>
                         <td className="py-3 px-3 text-center font-semibold text-slate-700">
-                          {Number(t.active_jobs ?? 0)}
+                          {Number(tech.active_jobs ?? 0)}
                         </td>
                         <td className="py-3 px-3 text-center font-semibold text-[#00397F]">
-                          {Number(t.completed_jobs ?? 0)}
+                          {Number(tech.completed_jobs ?? 0)}
                         </td>
                         <td className="py-3 px-3 text-center font-bold text-slate-900">
-                          {Number(t.completion_rate ?? 0)}%
+                          {Number(tech.completion_rate ?? 0)}%
                         </td>
                         <td className="py-3 px-3 text-center text-slate-600">
-                          {t.avg_rating !== null && t.avg_rating !== undefined
-                            ? `${Number(t.avg_rating).toFixed(1)} ★`
-                            : '—'}
+                          {tech.avg_rating !== null && tech.avg_rating !== undefined ? `${Number(tech.avg_rating).toFixed(1)} ★` : '—'}
                         </td>
                       </tr>
                     ))}
@@ -640,23 +650,23 @@ const Reports = () => {
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <StatCard
-                title="Total Complaints"
+                title={t('reports.complaints.total')}
                 value={ageing.total_all}
                 icon={MessageSquareWarning}
               />
               <StatCard
-                title="Open Complaints"
+                title={t('reports.complaints.open')}
                 value={ageing.open_total}
                 icon={AlertTriangle}
               />
               <StatCard
-                title="Resolved / Closed"
+                title={t('reports.complaints.resolvedClosed')}
                 value={resolvedComplaints}
                 icon={CheckCircle2}
               />
             </div>
 
-            <Card title="Open Complaint Ageing Buckets" icon={BarChart3}>
+            <Card title={t('reports.complaints.ageingTitle')} icon={BarChart3}>
               <div className="space-y-2.5 text-xs">
                 {AGEING_BUCKET_META.map((bucket) => {
                   const count = Number(ageing.buckets?.[bucket.key] ?? 0);
@@ -666,11 +676,18 @@ const Reports = () => {
                       className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 flex items-center justify-between"
                     >
                       <div>
-                        <p className="font-bold text-slate-800">{bucket.label}</p>
-                        <p className="text-[11px] text-slate-500">{bucket.note}</p>
+                        <p className="font-bold text-slate-800">
+                          {t(`reports.complaints.buckets.${bucket.key}.label`, bucket.label)}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {t(`reports.complaints.buckets.${bucket.key}.note`, bucket.note)}
+                        </p>
                       </div>
                       <span className="rounded-full bg-white border border-slate-200 px-3 py-1 font-bold text-slate-800">
-                        {count} {count === 1 ? 'ticket' : 'tickets'}
+                        {count}{' '}
+                        {count === 1
+                          ? t('reports.complaints.ticketSingular')
+                          : t('reports.complaints.ticketPlural')}
                       </span>
                     </div>
                   );

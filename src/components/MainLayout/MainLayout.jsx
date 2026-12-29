@@ -8,6 +8,7 @@ import { fetchProfile, logout, updateProfile } from '../Redux/Slice/authSlice';
 import { getNotifications } from '../Redux/Services/notificationServices';
 import { mapApiNotification } from '../Pages/Support/Notifications/notificationHelpers';
 import { LANGUAGE_CODES, normalizeRoleName, resolveProfileImageUrl } from '../../utils/auth';
+import { useTranslation } from '../../i18n/languageContextValue';
 
 function MainLayoutShell({
     children,
@@ -85,6 +86,7 @@ function RouterSyncedMainLayout({ children, onNavigate, onProfileAction, ...prop
     const dispatch = useDispatch();
     const location = useLocation();
     const navigate = useNavigate();
+    const { setLanguage } = useTranslation();
     const { admin, token } = useSelector((state) => state.auth);
     const [liveNotificationCount, setLiveNotificationCount] = useState(0);
     const [latestNotifications, setLatestNotifications] = useState([]);
@@ -155,7 +157,9 @@ function RouterSyncedMainLayout({ children, onNavigate, onProfileAction, ...prop
 
     const handleLanguageChange = async (langLabel) => {
         const code = LANGUAGE_CODES[langLabel];
-        if (!code || !admin) return;
+        if (!code) return;
+        setLanguage(code);
+        if (!admin) return;
         try {
             const formData = new FormData();
             formData.append('name', admin.name || '');

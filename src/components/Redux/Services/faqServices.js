@@ -13,7 +13,8 @@ export const getFaqs = async (params = {}, signal) => {
     queryParams.is_active = Boolean(params.is_active);
   }
 
-  const response = await apiClient.get('/support/faqs', {
+  const response = await apiClient.get(
+    '/support/faqs', {
     params: queryParams,
     signal,
   });
@@ -21,12 +22,16 @@ export const getFaqs = async (params = {}, signal) => {
 };
 
 export const getFaqById = async (id, signal) => {
-  const response = await apiClient.get(`/support/faqs/${id}`, { signal });
+  const response = await apiClient.get(
+    `/support/faqs/${id}`, {
+    signal
+  });
   return response.data;
 };
 
 export const createFaq = async (payload) => {
-  const response = await apiClient.post('/support/faqs', {
+  const response = await apiClient.post(
+    '/support/faqs', {
     question: payload.question,
     answer: payload.answer,
     is_active: Boolean(payload.is_active),
@@ -35,7 +40,8 @@ export const createFaq = async (payload) => {
 };
 
 export const updateFaq = async (id, payload) => {
-  const response = await apiClient.put(`/support/faqs/${id}`, {
+  const response = await apiClient.put(
+    `/support/faqs/${id}`, {
     question: payload.question,
     answer: payload.answer,
     is_active: Boolean(payload.is_active),
@@ -44,13 +50,16 @@ export const updateFaq = async (id, payload) => {
 };
 
 export const updateFaqStatus = async (id, is_active) => {
-  const response = await apiClient.patch(`/support/faqs/${id}/status`, {
+  const response = await apiClient.patch(
+    `/support/faqs/${id}/status`, {
     is_active: Boolean(is_active),
   });
   return response.data;
 };
 
 export const deleteFaq = async (id) => {
-  const response = await apiClient.delete(`/support/faqs/${id}`);
+  const response = await apiClient.delete(
+    `/support/faqs/${id}`
+  );
   return response.data;
 };

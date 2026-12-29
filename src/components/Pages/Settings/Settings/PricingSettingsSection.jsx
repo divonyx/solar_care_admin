@@ -7,8 +7,10 @@ import ConfirmModel from '../../../UI/ConfirmModel';
 import Loader from '../../../UI/Loader';
 import { getSettingsGroup, updateSettingsGroup } from '../../../Redux/Services/settingsServices';
 import { fieldInputCls, formatEnumLabel } from './settingsUtils';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const PricingSettingsSection = () => {
+  const { t } = useTranslation();
   const [pricing, setPricing] = useState({
     residential_rate_per_panel: 50,
     industrial_rate_per_panel: 30,
@@ -52,7 +54,7 @@ const PricingSettingsSection = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load pricing settings.';
+        const msg = err.response?.data?.message || err.message || t('settings.pricing.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -62,24 +64,24 @@ const PricingSettingsSection = () => {
 
     loadSettings();
     return () => controller.abort();
-  }, [refreshKey]);
+  }, [refreshKey, t]);
 
   const validate = () => {
     const errors = {};
     if (Number(pricing.residential_rate_per_panel) <= 0 || Number.isNaN(Number(pricing.residential_rate_per_panel))) {
-      errors.residential_rate_per_panel = 'Enter a valid rate greater than 0.';
+      errors.residential_rate_per_panel = t('settings.pricing.errValidRate');
     }
     if (Number(pricing.industrial_rate_per_panel) <= 0 || Number.isNaN(Number(pricing.industrial_rate_per_panel))) {
-      errors.industrial_rate_per_panel = 'Enter a valid rate greater than 0.';
+      errors.industrial_rate_per_panel = t('settings.pricing.errValidRate');
     }
     if (Number(pricing.default_tax_percent) < 0 || Number.isNaN(Number(pricing.default_tax_percent))) {
-      errors.default_tax_percent = 'Tax percent cannot be negative.';
+      errors.default_tax_percent = t('settings.pricing.errTaxNegative');
     }
     if (Number(pricing.default_min_charge) < 0 || Number.isNaN(Number(pricing.default_min_charge))) {
-      errors.default_min_charge = 'Minimum charge cannot be negative.';
+      errors.default_min_charge = t('settings.pricing.errMinNegative');
     }
     if (Number(pricing.service_frequency_per_year) <= 0 || Number.isNaN(Number(pricing.service_frequency_per_year))) {
-      errors.service_frequency_per_year = 'Enter visits per year greater than 0.';
+      errors.service_frequency_per_year = t('settings.pricing.errVisitsPositive');
     }
     return errors;
   };
@@ -121,12 +123,12 @@ const PricingSettingsSection = () => {
         }));
       }
       if (res?.updated_at) setUpdatedAt(res.updated_at);
-      const msg = res?.message || 'Pricing settings updated successfully.';
+      const msg = res?.message || t('settings.pricing.msgUpdated');
       setSuccessMsg(msg);
       toast.success(msg);
       setConfirmOpen(false);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update pricing settings.';
+      const msg = err.response?.data?.message || err.message || t('settings.pricing.errUpdate');
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -143,8 +145,8 @@ const PricingSettingsSection = () => {
     <>
       <Card
         icon={IndianRupee}
-        title="Default Pricing Settings"
-        subtitle={`Global Residential & Industrial rates, tax, minimum charge & visits/year`}
+        title={t('settings.pricing.title')}
+        subtitle={t('settings.pricing.subtitle')}
         action={
           <div className="flex items-center gap-2">
             <button
@@ -154,7 +156,7 @@ const PricingSettingsSection = () => {
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+              <span>{saving ? t('settings.saving') : t('settings.saveBtn')}</span>
             </button>
           </div>
         }
@@ -165,13 +167,13 @@ const PricingSettingsSection = () => {
           className="space-y-4 text-xs"
         >
           {loading ? (
-            <Loader size="md" text="Loading pricing settings..." />
+            <Loader size="md" text={t('settings.pricing.loading')} />
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Residential Rate (₹ / panel) <span className="text-red-500">*</span>
+                    {t('settings.pricing.residentialRate')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -184,7 +186,7 @@ const PricingSettingsSection = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Industrial Rate (₹ / panel) <span className="text-red-500">*</span>
+                    {t('settings.pricing.industrialRate')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -197,7 +199,7 @@ const PricingSettingsSection = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Default Tax / GST (%) <span className="text-red-500">*</span>
+                    {t('settings.pricing.defaultTax')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -210,7 +212,7 @@ const PricingSettingsSection = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Default Minimum Charge (₹) <span className="text-red-500">*</span>
+                    {t('settings.pricing.defaultMinCharge')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -223,7 +225,7 @@ const PricingSettingsSection = () => {
                 </div>
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">
-                    Service Frequency / Year <span className="text-red-500">*</span>
+                    {t('settings.pricing.serviceFrequency')} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="number"
@@ -238,11 +240,11 @@ const PricingSettingsSection = () => {
 
               <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="rounded-lg bg-slate-50 border border-slate-200/70 px-3 py-2">
-                  <span className="text-[10.5px] text-slate-400 block">Billing Basis</span>
+                  <span className="text-[10.5px] text-slate-400 block">{t('settings.pricing.billingBasis')}</span>
                   <span className="font-semibold text-slate-800">{formatEnumLabel(pricing.billing_basis)}</span>
                 </div>
                 <div className="rounded-lg bg-slate-50 border border-slate-200/70 px-3 py-2">
-                  <span className="text-[10.5px] text-slate-400 block">Billing Frequency</span>
+                  <span className="text-[10.5px] text-slate-400 block">{t('settings.pricing.billingFrequency')}</span>
                   <span className="font-semibold text-slate-800">{formatEnumLabel(pricing.billing_frequency)}</span>
                 </div>
               </div>
@@ -258,9 +260,14 @@ const PricingSettingsSection = () => {
           onConfirm={handleConfirmSave}
           loading={saving}
           variant="warning"
-          title="Confirm Default Pricing Update"
-          description={`Update default system rates to ₹${pricing.residential_rate_per_panel}/panel (Residential), ₹${pricing.industrial_rate_per_panel}/panel (Industrial), GST ${pricing.default_tax_percent}%, min charge ₹${pricing.default_min_charge}, and ${pricing.service_frequency_per_year} visits/year. Already-paid contracts remain rate-locked.`}
-          confirmLabel="Confirm Pricing Update"
+          title={t('settings.pricing.confirmTitle')}
+          description={t('settings.pricing.confirmDesc')
+            .replace('{res}', pricing.residential_rate_per_panel)
+            .replace('{ind}', pricing.industrial_rate_per_panel)
+            .replace('{tax}', pricing.default_tax_percent)
+            .replace('{min}', pricing.default_min_charge)
+            .replace('{freq}', pricing.service_frequency_per_year)}
+          confirmLabel={t('settings.pricing.confirmBtn')}
         />
       )}
     </>

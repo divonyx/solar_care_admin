@@ -7,6 +7,7 @@ import {
   NOTIFICATION_CHANNEL_OPTIONS,
   NOTIFICATION_TYPE_OPTIONS,
 } from './notificationHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = () => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none border-slate-200 focus:border-[#00397F]`;
 
@@ -16,6 +17,7 @@ const SendNotificationModal = ({
   onClose,
   onSubmit
 }) => {
+  const { t } = useTranslation();
   const [customers, setCustomers] = useState([]);
   const [loadingCustomers, setLoadingCustomers] = useState(false);
 
@@ -65,18 +67,24 @@ const SendNotificationModal = ({
       const next = exists
         ? prev.channels.filter((c) => c !== value)
         : [...prev.channels, value];
-      return { ...prev, channels: next };
+      return {
+        ...prev,
+        channels: next
+      };
     });
-    if (errors.channels) setErrors((prev) => ({ ...prev, channels: '' }));
+    if (errors.channels) setErrors((prev) => ({
+      ...prev,
+      channels: ''
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const nextErrors = {};
-    if (!formState.user_id) nextErrors.user_id = 'Please select a customer.';
-    if (!formState.title.trim()) nextErrors.title = 'Notification title is required.';
-    if (!formState.message.trim()) nextErrors.message = 'Message content is required.';
-    if (formState.channels.length === 0) nextErrors.channels = 'Select at least one channel.';
+    if (!formState.user_id) nextErrors.user_id = t('notifications.sendModal.errCustomer');
+    if (!formState.title.trim()) nextErrors.title = t('notifications.sendModal.errTitle');
+    if (!formState.message.trim()) nextErrors.message = t('notifications.sendModal.errMessage');
+    if (formState.channels.length === 0) nextErrors.channels = t('notifications.sendModal.errChannels');
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -109,14 +117,14 @@ const SendNotificationModal = ({
       isOpen={isOpen}
       onClose={onClose}
       size="lg"
-      title="Send Notification"
-      subtitle="Dispatch a push, SMS, email or WhatsApp notification to a customer"
+      title={t('notifications.sendModal.title')}
+      subtitle={t('notifications.sendModal.subtitle')}
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4 text-xs">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="block font-medium text-slate-700 mb-1">
-              Customer <span className="text-red-500">*</span>
+              {t('notifications.sendModal.customerLabel')} <span className="text-red-500">*</span>
             </label>
             <select
               value={formState.user_id}
@@ -135,7 +143,9 @@ const SendNotificationModal = ({
               className={inputCls(errors.user_id)}
             >
               <option value="">
-                {loadingCustomers ? 'Loading customers...' : 'Select customer'}
+                {loadingCustomers
+                  ? t('notifications.sendModal.loadingCustomers')
+                  : t('notifications.sendModal.selectCustomer')}
               </option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -147,7 +157,9 @@ const SendNotificationModal = ({
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Notification Type</label>
+            <label className="block font-medium text-slate-700 mb-1">
+              {t('notifications.sendModal.typeLabel')}
+            </label>
             <select
               value={formState.type}
               onChange={(e) => setFormState((prev) => ({
@@ -158,7 +170,7 @@ const SendNotificationModal = ({
             >
               {NOTIFICATION_TYPE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`notifications.typeOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
@@ -167,7 +179,7 @@ const SendNotificationModal = ({
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Title <span className="text-red-500">*</span>
+            {t('notifications.sendModal.titleLabel')} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -183,7 +195,7 @@ const SendNotificationModal = ({
                   title: ''
                 }));
             }}
-            placeholder="e.g. Upcoming Service Visit Tomorrow"
+            placeholder={t('notifications.sendModal.titlePlaceholder')}
             className={inputCls(errors.title)}
           />
           {errors.title && <p className="text-xs text-red-600 mt-1">{errors.title}</p>}
@@ -191,7 +203,7 @@ const SendNotificationModal = ({
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Message <span className="text-red-500">*</span>
+            {t('notifications.sendModal.messageLabel')} <span className="text-red-500">*</span>
           </label>
           <textarea
             rows={3}
@@ -207,7 +219,7 @@ const SendNotificationModal = ({
                   message: ''
                 }));
             }}
-            placeholder="Enter notification message content..."
+            placeholder={t('notifications.sendModal.messagePlaceholder')}
             className={inputCls(errors.message)}
           />
           {errors.message && <p className="text-xs text-red-600 mt-1">{errors.message}</p>}
@@ -215,7 +227,9 @@ const SendNotificationModal = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Reference (Optional)</label>
+            <label className="block font-medium text-slate-700 mb-1">
+              {t('notifications.sendModal.referenceLabel')}
+            </label>
             <input
               type="text"
               value={formState.reference}
@@ -223,12 +237,14 @@ const SendNotificationModal = ({
                 ...prev,
                 reference: e.target.value
               }))}
-              placeholder="e.g. SRV-2026-01-48291"
+              placeholder={t('notifications.sendModal.referencePlaceholder')}
               className={inputCls(false)}
             />
           </div>
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Schedule At (Optional)</label>
+            <label className="block font-medium text-slate-700 mb-1">
+              {t('notifications.sendModal.scheduleAtLabel')}
+            </label>
             <input
               type="datetime-local"
               value={formState.scheduled_at}
@@ -243,7 +259,7 @@ const SendNotificationModal = ({
 
         <div className="space-y-1.5">
           <label className="block font-medium text-slate-700">
-            Channels <span className="text-red-500">*</span>
+            {t('notifications.sendModal.channelsLabel')} <span className="text-red-500">*</span>
           </label>
           <div className="flex flex-wrap gap-2">
             {NOTIFICATION_CHANNEL_OPTIONS.map((ch) => {
@@ -257,7 +273,7 @@ const SendNotificationModal = ({
                     ? 'bg-[#00397F] border-[#00397F] text-white'
                     : 'bg-white border-slate-200 text-slate-600 hover:border-blue-300'}`}
                 >
-                  {ch.label}
+                  {t(`notifications.channelOptions.${ch.value}`, ch.label)}
                 </button>
               );
             })}
@@ -275,7 +291,7 @@ const SendNotificationModal = ({
             }))}
             className="rounded border-slate-300 text-[#00397F] focus:ring-[#00397F]"
           />
-          <span>Force send even if channel is disabled in Notification Settings</span>
+          <span>{t('notifications.sendModal.forceLabel')}</span>
         </label>
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
@@ -285,7 +301,7 @@ const SendNotificationModal = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('notifications.sendModal.cancel')}
           </button>
           <button
             type="submit"
@@ -293,7 +309,11 @@ const SendNotificationModal = ({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            <span>{submitting ? 'Sending...' : 'Send Notification'}</span>
+            <span>
+              {submitting
+                ? t('notifications.sendModal.sending')
+                : t('notifications.sendModal.sendBtn')}
+            </span>
           </button>
         </div>
       </form>

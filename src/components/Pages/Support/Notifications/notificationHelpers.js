@@ -1,26 +1,74 @@
 export const NOTIFICATION_CHANNEL_OPTIONS = [
-  { value: 'push', label: 'Push' },
-  { value: 'sms', label: 'SMS' },
-  { value: 'email', label: 'Email' },
-  { value: 'whatsapp', label: 'WhatsApp' },
+  {
+    value: 'push',
+    label: 'Push'
+  },
+  {
+    value: 'sms',
+    label: 'SMS'
+  },
+  {
+    value: 'email',
+    label: 'Email'
+  },
+  {
+    value: 'whatsapp',
+    label: 'WhatsApp'
+  },
 ];
 
 export const NOTIFICATION_STATUS_OPTIONS = [
-  { value: 'sent', label: 'Sent' },
-  { value: 'failed', label: 'Failed' },
-  { value: 'scheduled', label: 'Scheduled' },
+  {
+    value: 'sent',
+    label: 'Sent'
+  },
+  {
+    value: 'failed',
+    label: 'Failed'
+  },
+  {
+    value: 'scheduled',
+    label: 'Scheduled'
+  },
 ];
 
 export const NOTIFICATION_TYPE_OPTIONS = [
-  { value: 'upcoming_service_reminder', label: 'Upcoming Service Reminder' },
-  { value: 'service_completed', label: 'Service Completed' },
-  { value: 'technician_en_route', label: 'Technician En-route' },
-  { value: 'invoice_notification', label: 'Invoice Notification' },
-  { value: 'payment_failure', label: 'Payment Failure' },
-  { value: 'subscription_renewal_reminder', label: 'Subscription Renewal Reminder' },
-  { value: 'complaint_status_update', label: 'Complaint Status Update' },
-  { value: 'complaint_chat_reply', label: 'Complaint Chat Reply' },
-  { value: 'general', label: 'General Alert' },
+  {
+    value: 'upcoming_service_reminder',
+    label: 'Upcoming Service Reminder'
+  },
+  {
+    value: 'service_completed',
+    label: 'Service Completed'
+  },
+  {
+    value: 'technician_en_route',
+    label: 'Technician En-route'
+  },
+  {
+    value: 'invoice_notification',
+    label: 'Invoice Notification'
+  },
+  {
+    value: 'payment_failure',
+    label: 'Payment Failure'
+  },
+  {
+    value: 'subscription_renewal_reminder',
+    label: 'Subscription Renewal Reminder'
+  },
+  {
+    value: 'complaint_status_update',
+    label: 'Complaint Status Update'
+  },
+  {
+    value: 'complaint_chat_reply',
+    label: 'Complaint Chat Reply'
+  },
+  {
+    value: 'general',
+    label: 'General Alert'
+  },
 ];
 
 const formatEnum = (val, options, fallback = '—') => {

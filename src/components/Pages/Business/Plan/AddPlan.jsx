@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import Model from '../../../UI/Model';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const EMPTY_FORM = {
   name: '',
@@ -32,8 +33,7 @@ const EMPTY_FORM = {
   status: 'active',
 };
 
-const inputCls = () =>
-  `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`;
+const inputCls = () => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`;
 
 const AddPlan = ({
   isOpen,
@@ -42,6 +42,7 @@ const AddPlan = ({
   submitting = false,
   onSave
 }) => {
+  const { t } = useTranslation();
   const isEdit = Boolean(plan);
 
   const [formState, setFormState] = useState(() =>
@@ -89,32 +90,32 @@ const AddPlan = ({
     const nextErrors = {};
 
     if (!formState.name.trim()) {
-      nextErrors.name = 'Plan name is required.';
+      nextErrors.name = t('plans.form.errNameRequired');
     }
     if (!formState.code.trim()) {
-      nextErrors.code = 'Plan code is required.';
+      nextErrors.code = t('plans.form.errCodeRequired');
     }
     const rate = Number(formState.rate_per_panel);
     if (!rate || rate <= 0) {
-      nextErrors.rate_per_panel = 'Rate per panel must be greater than 0.';
+      nextErrors.rate_per_panel = t('plans.form.errRatePositive');
     }
     const duration = Number(formState.duration_months);
     if (!duration || duration < 1) {
-      nextErrors.duration_months = 'Duration must be at least 1 month.';
+      nextErrors.duration_months = t('plans.form.errDurationMin');
     }
     const minPanels = Number(formState.min_panels);
     if (!minPanels || minPanels < 1) {
-      nextErrors.min_panels = 'Minimum panels must be at least 1.';
+      nextErrors.min_panels = t('plans.form.errMinPanels');
     }
     if (formState.discount_type === 'percentage' && Number(formState.discount_value) > 100) {
-      nextErrors.discount_value = 'Percentage discount cannot exceed 100%.';
+      nextErrors.discount_value = t('plans.form.errDiscountMax');
     }
     if (
       formState.effective_from &&
       formState.effective_to &&
       formState.effective_to < formState.effective_from
     ) {
-      nextErrors.effective_to = 'End date must be after start date.';
+      nextErrors.effective_to = t('plans.form.errEffectiveTo');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -181,8 +182,8 @@ const AddPlan = ({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={isEdit ? ShieldCheck : Sparkles}
-      title={isEdit ? `Edit Plan (${plan.id})` : 'Add New Service Plan'}
-      subtitle="Configure rates, tax, discounts, minimum charges, service areas & policy terms"
+      title={isEdit ? `${t('plans.form.editTitle')} (${plan.id})` : t('plans.form.addTitle')}
+      subtitle={t('plans.form.subtitle')}
       size="xl"
     >
       <form
@@ -192,7 +193,7 @@ const AddPlan = ({
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">Plan Name *</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.planName')}</label>
             <input
               type="text"
               value={formState.name}
@@ -203,13 +204,13 @@ const AddPlan = ({
                 }));
                 clearFieldError('name');
               }}
-              placeholder="e.g. Residential Annual Solar Care"
+              placeholder={t('plans.form.planNamePlaceholder')}
               className={inputCls(errors.name)}
             />
             {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Plan Code *</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.planCode')}</label>
             <input
               type="text"
               value={formState.code}
@@ -228,7 +229,7 @@ const AddPlan = ({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-slate-700 mb-1">Description</label>
+          <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.description')}</label>
           <input
             type="text"
             value={formState.description}
@@ -236,14 +237,14 @@ const AddPlan = ({
               ...s,
               description: e.target.value
             }))}
-            placeholder="Brief description of what this cleaning & maintenance plan covers"
+            placeholder={t('plans.form.descriptionPlaceholder')}
             className={inputCls(false)}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Category</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.category')}</label>
             <select
               value={formState.category}
               onChange={(e) =>
@@ -255,13 +256,13 @@ const AddPlan = ({
               }
               className={`${inputCls(false)} bg-white`}
             >
-              <option value="residential">Residential</option>
-              <option value="industrial">Industrial</option>
+              <option value="residential">{t('common.residential')}</option>
+              <option value="industrial">{t('common.industrial')}</option>
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Rate / Panel (₹) *
+              {t('plans.form.ratePerPanel')}
             </label>
             <input
               type="number"
@@ -281,7 +282,7 @@ const AddPlan = ({
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Billing Basis</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.billingBasis')}</label>
             <select
               value={formState.billing_basis}
               onChange={(e) => setFormState((s) => ({
@@ -290,15 +291,15 @@ const AddPlan = ({
               }))}
               className={`${inputCls(false)} bg-white`}
             >
-              <option value="per_panel_per_month">Per Panel / Month</option>
-              <option value="per_panel_per_year">Per Panel / Year</option>
-              <option value="per_visit">Per Visit</option>
-              <option value="flat">Flat</option>
+              <option value="per_panel_per_month">{t('plans.form.billingBasisMonthly')}</option>
+              <option value="per_panel_per_year">{t('plans.form.billingBasisYearly')}</option>
+              <option value="per_visit">{t('plans.form.billingBasisVisit')}</option>
+              <option value="flat">{t('plans.form.billingBasisFlat')}</option>
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Billing Frequency
+              {t('plans.form.billingFrequency')}
             </label>
             <select
               value={formState.billing_frequency}
@@ -308,17 +309,17 @@ const AddPlan = ({
               }))}
               className={`${inputCls(false)} bg-white`}
             >
-              <option value="annual">Annual</option>
-              <option value="monthly">Monthly</option>
-              <option value="quarterly">Quarterly</option>
-              <option value="one_time">One-Time</option>
+              <option value="annual">{t('plans.form.freqAnnual')}</option>
+              <option value="monthly">{t('plans.form.freqMonthly')}</option>
+              <option value="quarterly">{t('plans.form.freqQuarterly')}</option>
+              <option value="one_time">{t('plans.form.freqOneTime')}</option>
             </select>
           </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Visits / Year</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.visitsPerYear')}</label>
             <input
               type="number"
               min={1}
@@ -334,7 +335,7 @@ const AddPlan = ({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Duration (Months) *
+              {t('plans.form.durationMonths')}
             </label>
             <input
               type="number"
@@ -354,7 +355,7 @@ const AddPlan = ({
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Min Panels *</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.minPanels')}</label>
             <input
               type="number"
               min={1}
@@ -373,7 +374,7 @@ const AddPlan = ({
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Min Charge (₹)</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.minCharge')}</label>
             <input
               type="number"
               min={0}
@@ -389,7 +390,7 @@ const AddPlan = ({
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Tax (%)</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.taxPercent')}</label>
             <input
               type="number"
               min={0}
@@ -402,7 +403,7 @@ const AddPlan = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Discount Type</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.discountType')}</label>
             <select
               value={formState.discount_type}
               onChange={(e) => {
@@ -415,14 +416,14 @@ const AddPlan = ({
               }}
               className={`${inputCls(false)} bg-white`}
             >
-              <option value="none">None</option>
-              <option value="percentage">Percentage (%)</option>
-              <option value="fixed">Fixed (₹)</option>
+              <option value="none">{t('plans.form.discountNone')}</option>
+              <option value="percentage">{t('plans.form.discountPercentage')}</option>
+              <option value="fixed">{t('plans.form.discountFixed')}</option>
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Discount Value
+              {t('plans.form.discountValue')}
             </label>
             <input
               type="number"
@@ -443,7 +444,7 @@ const AddPlan = ({
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.status')}</label>
             <select
               value={formState.status}
               onChange={(e) => setFormState((s) => ({
@@ -452,8 +453,8 @@ const AddPlan = ({
               }))}
               className={`${inputCls(false)} bg-white`}
             >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
+              <option value="active">{t('common.active')}</option>
+              <option value="inactive">{t('common.inactive')}</option>
             </select>
           </div>
         </div>
@@ -461,7 +462,7 @@ const AddPlan = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Inclusions (comma-separated)
+              {t('plans.form.inclusions')}
             </label>
             <textarea
               rows={2}
@@ -475,7 +476,7 @@ const AddPlan = ({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Exclusions (comma-separated)
+              {t('plans.form.exclusions')}
             </label>
             <textarea
               rows={2}
@@ -492,7 +493,7 @@ const AddPlan = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Eligible Areas (comma-separated)
+              {t('plans.form.eligibleAreas')}
             </label>
             <input
               type="text"
@@ -501,12 +502,12 @@ const AddPlan = ({
                 ...s,
                 eligible_areas: e.target.value
               }))}
-              placeholder="Surat, Vadodara"
+              placeholder={t('plans.form.eligibleAreasPlaceholder')}
               className={inputCls(false)}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Effective From</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.effectiveFrom')}</label>
             <input
               type="date"
               value={formState.effective_from}
@@ -518,7 +519,7 @@ const AddPlan = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Effective To</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.effectiveTo')}</label>
             <input
               type="date"
               value={formState.effective_to}
@@ -539,12 +540,12 @@ const AddPlan = ({
 
         <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Reschedule Policy
+            {t('plans.form.reschedulePolicy')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div>
               <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                Cutoff Hours
+                {t('plans.form.cutoffHours')}
               </label>
               <input
                 type="number"
@@ -561,7 +562,7 @@ const AddPlan = ({
             </div>
             <div>
               <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                Max / Month
+                {t('plans.form.maxPerMonth')}
               </label>
               <input
                 type="number"
@@ -577,7 +578,7 @@ const AddPlan = ({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-medium text-slate-600 mb-1">Notes</label>
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">{t('plans.form.notes')}</label>
               <input
                 type="text"
                 value={formState.reschedule_notes}
@@ -585,7 +586,7 @@ const AddPlan = ({
                   ...s,
                   reschedule_notes: e.target.value
                 }))}
-                placeholder="Rescheduling policy notes"
+                placeholder={t('plans.form.rescheduleNotesPlaceholder')}
                 className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs focus:border-[#00397F] focus:outline-none"
               />
             </div>
@@ -595,7 +596,7 @@ const AddPlan = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Cancellation Policy
+              {t('plans.form.cancellationPolicy')}
             </label>
             <input
               type="text"
@@ -608,7 +609,7 @@ const AddPlan = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Renewal Terms</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('plans.form.renewalTerms')}</label>
             <input
               type="text"
               value={formState.renewal_terms}
@@ -631,17 +632,17 @@ const AddPlan = ({
             }))}
             className="w-4 h-4 rounded border-slate-300 text-[#00397F] focus:ring-[#00397F]"
           />
-          Set as default plan for {formState.category === 'industrial' ? 'Industrial' : 'Residential'} category
+          {t('plans.form.setDefaultPrefix')} {formState.category === 'industrial' ? t('common.industrial') : t('common.residential')} {t('plans.form.setDefaultSuffix')}
         </label>
 
         <div className="rounded-xl bg-blue-50/70 border border-blue-200/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-[#00224D]">
-            Preview ({samplePanels} {formState.category} panels × ₹{formState.rate_per_panel || 0}
-            {isMonthlyBasis ? ` × ${formState.duration_months || 12} mo` : ''})
+            {t('plans.form.preview')} ({samplePanels} {formState.category === 'industrial' ? t('common.industrial') : t('common.residential')} {t('plans.panelsLabel')} × ₹{formState.rate_per_panel || 0}
+            {isMonthlyBasis ? ` × ${formState.duration_months || 12} ${t('plans.form.moShort')}` : ''})
           </span>
           <span className="font-bold text-[#00397F] text-sm">
-            ₹{sampleTaxable.toLocaleString('en-IN')} taxable → ₹
-            {sampleTotal.toLocaleString('en-IN')} incl. GST
+            ₹{sampleTaxable.toLocaleString('en-IN')} {t('plans.form.taxableLabel')} → ₹
+            {sampleTotal.toLocaleString('en-IN')} {t('plans.form.inclGst')}
           </span>
         </div>
 
@@ -652,7 +653,7 @@ const AddPlan = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -660,7 +661,7 @@ const AddPlan = ({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? 'Saving...' : isEdit ? 'Save Plan Changes' : 'Create Plan'}</span>
+            <span>{submitting ? t('plans.form.saving') : isEdit ? t('plans.form.saveChanges') : t('plans.form.createPlan')}</span>
           </button>
         </div>
       </form>

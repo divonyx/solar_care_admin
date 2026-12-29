@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { FileEdit } from 'lucide-react';
 import Model from '../../../UI/Model';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
+  const { t } = useTranslation();
   const [formState, setFormState] = useState(() => ({
     mode: 'request_tech',
     panelObservations: report?.panelObservations || '',
@@ -22,7 +24,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
     setFormError('');
 
     if (!formState.auditReason.trim()) {
-      setFormError('Audit reason is required to request or apply a service report correction.');
+      setFormError(t('serviceReports.correctionModal.errAuditReason'));
       return;
     }
 
@@ -44,8 +46,8 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={FileEdit}
-      title={`Report Correction (${report.id})`}
-      subtitle="Original technician values are preserved in the audit log"
+      title={`${t('serviceReports.correctionModal.title')} (${report.id})`}
+      subtitle={t('serviceReports.correctionModal.subtitle')}
       size="lg"
     >
       <form
@@ -69,9 +71,9 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
               ? 'bg-amber-50 border-amber-300 text-amber-900'
               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
           >
-            <p className="text-xs font-bold">Request Technician Re-submission</p>
+            <p className="text-xs font-bold">{t('serviceReports.correctionModal.requestTechTitle')}</p>
             <p className="text-[11px] opacity-80 mt-0.5">
-              Notify {report.technicianName} to re-upload photos or checklist
+              {t('serviceReports.correctionModal.requestTechDescPrefix')} {report.technicianName} {t('serviceReports.correctionModal.requestTechDescSuffix')}
             </p>
           </button>
 
@@ -85,9 +87,9 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
               ? 'bg-blue-50 border-blue-300 text-[#00224D]'
               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
           >
-            <p className="text-xs font-bold">Admin Audited Correction</p>
+            <p className="text-xs font-bold">{t('serviceReports.correctionModal.adminOverrideTitle')}</p>
             <p className="text-[11px] opacity-80 mt-0.5">
-              Correct report fields while preserving original technician values
+              {t('serviceReports.correctionModal.adminOverrideDesc')}
             </p>
           </button>
         </div>
@@ -95,7 +97,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Panel Condition Observations
+              {t('serviceReports.view.panelObservations')}
             </label>
             <textarea
               rows={2}
@@ -111,7 +113,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Inverter Status Observations
+              {t('serviceReports.view.inverterObservations')}
             </label>
             <textarea
               rows={2}
@@ -130,7 +132,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Technician Notes
+              {t('serviceReports.view.technicianNotes')}
             </label>
             <textarea
               rows={2}
@@ -146,7 +148,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Recommendations
+              {t('bookings.completeModal.recommendations')}
             </label>
             <textarea
               rows={2}
@@ -173,7 +175,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
               }))}
               className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
             />
-            Flag safety issue / suspected fault
+            {t('serviceReports.correctionModal.safetyCheckbox')}
           </label>
           <label className="inline-flex items-center gap-2 font-medium text-slate-700 cursor-pointer">
             <input
@@ -187,13 +189,13 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
               }
               className="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500"
             />
-            Requires chargeable repair quotation
+            {t('serviceReports.correctionModal.quoteCheckbox')}
           </label>
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Audit Reason <span className="text-rose-500">*</span>
+            {t('serviceReports.correctionModal.auditReasonLabel')} <span className="text-rose-500">*</span>
           </label>
           <input
             type="text"
@@ -202,7 +204,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
               ...s,
               auditReason: e.target.value
             }))}
-            placeholder="e.g. Blurry after-wash photo or missing inverter LED note"
+            placeholder={t('serviceReports.correctionModal.auditReasonPlaceholder')}
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#00397F] focus:outline-none"
           />
         </div>
@@ -213,13 +215,13 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
             className="rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
           >
-            {formState.mode === 'request_tech' ? 'Send Correction Request' : 'Save Audited Edit'}
+            {formState.mode === 'request_tech' ? t('serviceReports.correctionModal.sendRequestBtn') : t('serviceReports.correctionModal.saveEditBtn')}
           </button>
         </div>
       </form>

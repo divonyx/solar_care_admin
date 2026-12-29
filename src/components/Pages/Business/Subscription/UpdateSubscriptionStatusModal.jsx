@@ -6,6 +6,7 @@ import {
   PAYMENT_STATUS_OPTIONS,
   SUBSCRIPTION_STATUS_OPTIONS,
 } from './subscriptionHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = () =>
   `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`;
@@ -18,6 +19,7 @@ const UpdateSubscriptionStatusModal = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
   const [formState, setFormState] = useState(() => ({
     status: initialStatus || subscription?.statusRaw || 'active',
     payment_status: initialStatus === 'active' ? 'paid' : subscription?.paymentStatusRaw || 'pending',
@@ -34,13 +36,13 @@ const UpdateSubscriptionStatusModal = ({
     const nextErrors = {};
 
     if (!formState.status) {
-      nextErrors.status = 'Please select a subscription status.';
+      nextErrors.status = t('subscriptions.statusModal.errStatusRequired');
     }
     if (formState.payment_status === 'paid' && !formState.payment_reference.trim()) {
-      nextErrors.payment_reference = 'Payment reference / receipt number is required when marking paid.';
+      nextErrors.payment_reference = t('subscriptions.statusModal.errRefRequired');
     }
     if (formState.status === 'cancelled' && !formState.notes.trim()) {
-      nextErrors.notes = 'Please provide a reason / note for cancellation.';
+      nextErrors.notes = t('subscriptions.statusModal.errCancelReasonRequired');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -73,7 +75,7 @@ const UpdateSubscriptionStatusModal = ({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={CreditCard}
-      title={`Update Status (${subscription.id})`}
+      title={`${t('subscriptions.statusModal.title')} (${subscription.id})`}
       subtitle={`${subscription.customerName} · ${subscription.planName} · ₹${Number(
         subscription.pricing?.totalAmount || 0
       ).toLocaleString('en-IN')}`}
@@ -83,7 +85,7 @@ const UpdateSubscriptionStatusModal = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Subscription Status *
+              {t('subscriptions.statusModal.subscriptionStatus')}
             </label>
             <select
               value={formState.status}
@@ -104,7 +106,7 @@ const UpdateSubscriptionStatusModal = ({
             >
               {SUBSCRIPTION_STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`subscriptions.statusOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
@@ -113,7 +115,7 @@ const UpdateSubscriptionStatusModal = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Payment Status
+              {t('subscriptions.statusModal.paymentStatus')}
             </label>
             <select
               value={formState.payment_status}
@@ -133,7 +135,7 @@ const UpdateSubscriptionStatusModal = ({
             >
               {PAYMENT_STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`subscriptions.paymentStatusOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
@@ -141,7 +143,7 @@ const UpdateSubscriptionStatusModal = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Payment Method
+              {t('subscriptions.statusModal.paymentMethod')}
             </label>
             <select
               value={formState.payment_method}
@@ -153,7 +155,7 @@ const UpdateSubscriptionStatusModal = ({
             >
               {PAYMENT_METHOD_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`subscriptions.paymentMethodOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
@@ -161,7 +163,7 @@ const UpdateSubscriptionStatusModal = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Payment Reference {formState.payment_status === 'paid' && <span className="text-red-500">*</span>}
+              {t('subscriptions.statusModal.paymentReference')} {formState.payment_status === 'paid' && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
@@ -178,7 +180,7 @@ const UpdateSubscriptionStatusModal = ({
                   }));
                 }
               }}
-              placeholder="e.g. REC-001 / UTR / TXN ID"
+              placeholder={t('subscriptions.statusModal.paymentRefPlaceholder')}
               className={inputCls(errors.payment_reference)}
             />
             {errors.payment_reference && (
@@ -189,7 +191,7 @@ const UpdateSubscriptionStatusModal = ({
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Notes {formState.status === 'cancelled' && <span className="text-red-500">*</span>}
+            {t('subscriptions.statusModal.notes')} {formState.status === 'cancelled' && <span className="text-red-500">*</span>}
           </label>
           <textarea
             rows={2}
@@ -207,8 +209,8 @@ const UpdateSubscriptionStatusModal = ({
             }}
             placeholder={
               formState.status === 'cancelled'
-                ? 'Reason for cancellation'
-                : 'e.g. Offline payment verified'
+                ? t('subscriptions.statusModal.notesCancelPlaceholder')
+                : t('subscriptions.statusModal.notesDefaultPlaceholder')
             }
             className={inputCls(errors.notes)}
           />
@@ -222,7 +224,7 @@ const UpdateSubscriptionStatusModal = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -230,7 +232,7 @@ const UpdateSubscriptionStatusModal = ({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? 'Updating...' : 'Update Status'}</span>
+            <span>{submitting ? t('subscriptions.statusModal.updating') : t('subscriptions.statusModal.updateStatus')}</span>
           </button>
         </div>
       </form>

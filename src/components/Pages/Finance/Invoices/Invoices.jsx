@@ -22,6 +22,7 @@ import {
 } from './invoiceHelpers';
 import { downloadInvoicePdf } from './invoicePdf';
 import ViewInvoice from './ViewInvoice';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const DEFAULT_COMPANY = {
   company_name: 'Solar Care',
@@ -30,6 +31,7 @@ const DEFAULT_COMPANY = {
 };
 
 const Invoices = () => {
+  const { t } = useTranslation();
   const [invoices, setInvoices] = useState([]);
   const [companyInfo, setCompanyInfo] = useState(DEFAULT_COMPANY);
   const [summary, setSummary] = useState({
@@ -134,7 +136,7 @@ const Invoices = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load invoices.';
+        const msg = err.response?.data?.message || err.message || t('invoices.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -146,7 +148,7 @@ const Invoices = () => {
 
     loadInvoices();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, statusFilter]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, t]);
 
   const selectedInvoice = useMemo(
     () => invoices.find((inv) => inv.rawId === viewState.rawId) || null,
@@ -156,9 +158,9 @@ const Invoices = () => {
   const handleDownloadPdf = (inv, docMode = 'invoice') => {
     try {
       downloadInvoicePdf(inv, companyInfo, docMode);
-      toast.success(`Downloaded ${inv.invoiceNumber}${docMode === 'receipt' ? '-receipt' : ''}.pdf`);
+      toast.success(`${t('invoices.downloadedPrefix')} ${inv.invoiceNumber}${docMode === 'receipt' ? '-receipt' : ''}.pdf`);
     } catch (err) {
-      toast.error(err?.message || 'Failed to generate PDF.');
+      toast.error(err?.message || t('invoices.pdfFailed'));
     }
   };
 
@@ -202,7 +204,7 @@ const Invoices = () => {
   const columns = [
     {
       key: 'invoiceNumber',
-      header: 'Invoice Number',
+      header: t('invoices.colInvoiceNumber'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-bold text-slate-800">{row.invoiceNumber}</div>
@@ -212,7 +214,7 @@ const Invoices = () => {
     },
     {
       key: 'customerName',
-      header: 'Customer Name',
+      header: t('invoices.colCustomerName'),
       render: (row) => (
         <div className="min-w-[140px]">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -222,7 +224,7 @@ const Invoices = () => {
     },
     {
       key: 'subscriptionId',
-      header: 'Subscription',
+      header: t('invoices.colSubscription'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="text-xs font-semibold text-slate-700">{row.subscriptionId}</div>
@@ -232,12 +234,12 @@ const Invoices = () => {
     },
     {
       key: 'invoiceDate',
-      header: 'Invoice Date',
+      header: t('invoices.colInvoiceDate'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'subtotal',
-      header: 'Subtotal',
+      header: t('invoices.colSubtotal'),
       render: (row) => (
         <span className="text-xs font-medium text-slate-700 whitespace-nowrap">
           {formatCurrency(row.subtotal)}
@@ -246,7 +248,7 @@ const Invoices = () => {
     },
     {
       key: 'tax',
-      header: 'Tax (GST)',
+      header: t('invoices.colTax'),
       render: (row) => (
         <span className="text-xs text-slate-600 whitespace-nowrap">
           {formatCurrency(row.tax)}
@@ -255,7 +257,7 @@ const Invoices = () => {
     },
     {
       key: 'totalAmount',
-      header: 'Total Amount',
+      header: t('invoices.colTotalAmount'),
       render: (row) => (
         <span className="font-bold text-slate-900 whitespace-nowrap">
           {formatCurrency(row.totalAmount)}
@@ -264,20 +266,20 @@ const Invoices = () => {
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('invoices.colStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.invoiceNumber}`}
+          label={`${t('common.actions')} - ${row.invoiceNumber}`}
           menuWidthClass="min-w-[205px]"
           items={[
             {
-              label: 'View Invoice',
+              label: t('invoices.viewInvoice'),
               icon: Eye,
               tone: 'success',
               onClick: () =>
@@ -287,7 +289,7 @@ const Invoices = () => {
                 }),
             },
             {
-              label: 'Download PDF',
+              label: t('invoices.downloadPdf'),
               icon: Download,
               tone: 'info',
               divider: true,
@@ -302,13 +304,13 @@ const Invoices = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Invoice Management"
-        subtitle="Subscription GST invoices, official customer receipts & PDF downloads"
+        title={t('invoices.title')}
+        subtitle={t('invoices.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="tablist"
-              aria-label="Switch between Payments and Invoices"
+              aria-label={t('payments.switchAria')}
               className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1 gap-1"
             >
               <Link
@@ -317,7 +319,7 @@ const Invoices = () => {
                 aria-selected="false"
                 className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors text-slate-600 hover:text-slate-900 hover:bg-white/80"
               >
-                Payments
+                {t('payments.tabPayments')}
               </Link>
               <Link
                 to="/invoices"
@@ -325,7 +327,7 @@ const Invoices = () => {
                 aria-selected="true"
                 className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors bg-[#00397F] text-white shadow-xs"
               >
-                Invoices
+                {t('payments.tabInvoices')}
               </Link>
             </div>
             <button
@@ -334,7 +336,7 @@ const Invoices = () => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#00397F]" />
-              <span>Export CSV</span>
+              <span>{t('invoices.exportCsv')}</span>
             </button>
           </div>
         }
@@ -351,24 +353,24 @@ const Invoices = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Invoices"
+          title={t('invoices.totalInvoices')}
           value={summary.total_records}
-          subtitle={`${summary.reconciled_count} reconciled`}
+          subtitle={`${summary.reconciled_count} ${t('invoices.reconciledSuffix')}`}
           icon={ReceiptIndianRupee}
         />
         <StatCard
-          title="Total Collected"
+          title={t('invoices.totalCollected')}
           value={formatCurrency(summary.total_collected)}
           icon={IndianRupee}
         />
         <StatCard
-          title="Net Revenue"
+          title={t('invoices.netRevenue')}
           value={formatCurrency(summary.net_revenue)}
-          subtitle={`Refunded ${formatCurrency(summary.total_refunded)}`}
+          subtitle={`${t('invoices.refundedLabel')} ${formatCurrency(summary.total_refunded)}`}
           icon={TrendingUp}
         />
         <StatCard
-          title="Pending Reconciliation"
+          title={t('invoices.pendingReconciliation')}
           value={summary.pending_reconciliation}
           icon={Clock}
         />
@@ -378,9 +380,9 @@ const Invoices = () => {
         columns={columns}
         data={invoices}
         loading={loading}
-        loadingText="Loading invoices..."
+        loadingText={t('invoices.loadingList')}
         minTableWidth="min-w-[1060px]"
-        emptyMessage="No invoices match your search or filter."
+        emptyMessage={t('invoices.emptyMessage')}
         onRowClick={(row) =>
           setViewState({
             rawId: row.rawId,
@@ -398,13 +400,13 @@ const Invoices = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by invoice number, transaction ID, customer or subscription..."
+                placeholder={t('invoices.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <select
-              aria-label="Filter by invoice status"
+              aria-label={t('invoices.filterByStatus')}
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -412,10 +414,10 @@ const Invoices = () => {
               }}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
             >
-              <option value="all">All Statuses</option>
+              <option value="all">{t('invoices.allStatuses')}</option>
               {PAYMENT_STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`subscriptions.paymentStatusOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>

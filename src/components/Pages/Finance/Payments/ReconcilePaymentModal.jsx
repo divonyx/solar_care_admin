@@ -5,6 +5,7 @@ import {
   formatCurrency,
   RECONCILIATION_STATUS_OPTIONS,
 } from './paymentHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = (hasError) => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none border-slate-200 focus:border-[#00397F]`;
 
@@ -15,6 +16,7 @@ const ReconcilePaymentModal = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
   const [formState, setFormState] = useState(() => ({
     reconciliation_status: 'reconciled',
     transaction_id:
@@ -31,10 +33,10 @@ const ReconcilePaymentModal = ({
     e.preventDefault();
     const nextErrors = {};
     if (!formState.reconciliation_status) {
-      nextErrors.reconciliation_status = 'Please select reconciliation status.';
+      nextErrors.reconciliation_status = t('payments.reconcileModal.errStatusRequired');
     }
     if (!formState.transaction_id.trim()) {
-      nextErrors.transaction_id = 'Transaction ID / Bank UTR is required.';
+      nextErrors.transaction_id = t('payments.reconcileModal.errTxnRequired');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -59,7 +61,7 @@ const ReconcilePaymentModal = ({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={ShieldCheck}
-      title={`Reconcile Payment (${payment.invoiceNumber})`}
+      title={`${t('payments.reconcileModal.title')} (${payment.invoiceNumber})`}
       subtitle={`${payment.customerName} · ${payment.subscriptionId} · ${formatCurrency(payment.amount)}`}
       size="md"
     >
@@ -70,7 +72,7 @@ const ReconcilePaymentModal = ({
       >
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Reconciliation Status <span className="text-red-500">*</span>
+            {t('payments.reconcileModal.statusLabel')} <span className="text-red-500">*</span>
           </label>
           <select
             value={formState.reconciliation_status}
@@ -90,7 +92,7 @@ const ReconcilePaymentModal = ({
           >
             {RECONCILIATION_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(`payments.reconciliationOptions.${opt.value}`, opt.label)}
               </option>
             ))}
           </select>
@@ -101,7 +103,7 @@ const ReconcilePaymentModal = ({
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Transaction ID / UTR Reference <span className="text-red-500">*</span>
+            {t('payments.reconcileModal.txnLabel')} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -118,7 +120,7 @@ const ReconcilePaymentModal = ({
                 }));
               }
             }}
-            placeholder="e.g. UPI123456789"
+            placeholder={t('payments.reconcileModal.txnPlaceholder')}
             className={inputCls(errors.transaction_id)}
           />
           {errors.transaction_id && (
@@ -128,7 +130,7 @@ const ReconcilePaymentModal = ({
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Verification Notes
+            {t('payments.reconcileModal.notesLabel')}
           </label>
           <textarea
             rows={3}
@@ -137,7 +139,7 @@ const ReconcilePaymentModal = ({
               ...prev,
               notes: e.target.value
             }))}
-            placeholder="e.g. Verified with bank statement"
+            placeholder={t('payments.reconcileModal.notesPlaceholder')}
             className={inputCls(false)}
           />
         </div>
@@ -149,7 +151,7 @@ const ReconcilePaymentModal = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -161,7 +163,7 @@ const ReconcilePaymentModal = ({
             ) : (
               <ShieldCheck className="w-4 h-4" />
             )}
-            <span>{submitting ? 'Saving...' : 'Save Reconciliation'}</span>
+            <span>{submitting ? t('payments.reconcileModal.saving') : t('payments.reconcileModal.saveReconciliation')}</span>
           </button>
         </div>
       </form>

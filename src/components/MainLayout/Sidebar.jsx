@@ -1,4 +1,5 @@
 import SidebarMenu from './SidebarMenu';
+import { useTranslation } from '../../i18n/languageContextValue';
 
 function SolarCareLogo() {
     return (
@@ -89,6 +90,7 @@ const Sidebar = ({
     onSelectMenu,
     onPromoLearnMore,
 }) => {
+    const { t } = useTranslation();
     return (
         <>
             {isOpen && (
@@ -111,10 +113,10 @@ const Sidebar = ({
                         {!collapsed && (
                             <div className="min-w-0">
                                 <div className="text-[19px] font-bold tracking-tight text-white leading-none">
-                                    Solar Care
+                                    {t('sidebar.brandName')}
                                 </div>
                                 <p className="mt-1 text-[9.5px] text-blue-100/75 tracking-wide truncate">
-                                    Clean Energy, Bright Future
+                                    {t('sidebar.tagline')}
                                 </p>
                             </div>
                         )}
@@ -150,9 +152,9 @@ const Sidebar = ({
                             <PromoCardArtwork />
                             <div className="relative z-10">
                                 <p className="text-[14px] font-bold leading-snug text-white drop-shadow-sm">
-                                    Go Green
+                                    {t('sidebar.promoTitleLine1')}
                                     <br />
-                                    With Solar Care
+                                    {t('sidebar.promoTitleLine2')}
                                 </p>
                             </div>
                             <div className="relative z-10 mt-3">
@@ -161,7 +163,7 @@ const Sidebar = ({
                                     onClick={onPromoLearnMore}
                                     className="inline-flex items-center gap-1 rounded-full bg-[#FACC15] hover:bg-[#EAB308] text-[#00397F] text-[11.5px] font-bold px-3 py-1.5 shadow-sm transition-colors cursor-pointer"
                                 >
-                                    <span>Learn More</span>
+                                    <span>{t('sidebar.learnMore')}</span>
                                     <span aria-hidden="true">→</span>
                                 </button>
                             </div>

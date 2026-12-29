@@ -10,12 +10,14 @@ import {
 } from 'lucide-react';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const ViewSite = ({
   installation,
   onClose,
   onPanelChangeDecision,
 }) => {
+  const { t } = useTranslation();
   const [drawerTab, setDrawerTab] = useState(() =>
     installation?.pendingPanelRequest ? 'changes' : 'specs'
   );
@@ -53,7 +55,7 @@ const ViewSite = ({
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
               {installation.customerName} ·{' '}
-              {installation.installationType} · {installation.panelCount} Panels
+              {installation.installationType === 'Industrial' ? t('common.industrial') : t('common.residential')} · {installation.panelCount} {t('installations.view.panels')}
             </p>
           </div>
         </div>
@@ -64,15 +66,15 @@ const ViewSite = ({
           {[
             {
               key: 'specs',
-              label: 'Installation Details'
+              label: t('installations.view.tabDetails')
             },
             {
               key: 'changes',
-              label: `Panel Change Requests${req ? ' (1)' : ''}`,
+              label: `${t('installations.view.tabChanges')}${req ? ' (1)' : ''}`,
             },
             {
               key: 'media',
-              label: `Photos & Documents (${installation.photos.length + installation.documents.length})`,
+              label: `${t('installations.view.tabMedia')} (${installation.photos.length + installation.documents.length})`,
             },
           ].map((tab) => (
             <button
@@ -93,27 +95,27 @@ const ViewSite = ({
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">Panel Count</span>
+                  <span className="text-[11px] text-slate-400 block">{t('installations.view.panelCount')}</span>
                   <span className="text-base font-bold text-slate-900">
                     {installation.panelCount}
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">System Capacity</span>
+                  <span className="text-[11px] text-slate-400 block">{t('installations.view.systemCapacity')}</span>
                   <span className="text-base font-bold text-sky-700">
                     {installation.capacityKw}
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">Category</span>
+                  <span className="text-[11px] text-slate-400 block">{t('installations.view.category')}</span>
                   <span className="text-xs font-bold text-[#00397F] block mt-0.5">
-                    {installation.installationType} (₹{ratePerPanel}/panel)
+                    {installation.installationType === 'Industrial' ? t('common.industrial') : t('common.residential')} (₹{ratePerPanel}/{t('installations.view.panelUnit')})
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">Subscription</span>
+                  <span className="text-[11px] text-slate-400 block">{t('installations.view.subscription')}</span>
                   <span className="text-xs font-bold text-slate-800 block mt-0.5">
-                    {installation.subscriptionId || 'Not Linked'}
+                    {installation.subscriptionId || t('installations.view.notLinked')}
                   </span>
                 </div>
               </div>
@@ -121,21 +123,21 @@ const ViewSite = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#00397F]" />
-                  Linked Customer & Property
+                  {t('installations.view.linkedCustomerProperty')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Installation ID</span>
+                    <span className="text-slate-400 block">{t('installations.view.installationId')}</span>
                     <span className="font-semibold text-slate-800">{installation.id}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Linked Customer</span>
+                    <span className="text-slate-400 block">{t('installations.view.linkedCustomer')}</span>
                     <span className="font-semibold text-slate-800">
                       {installation.customerName} ({installation.customerId})
                     </span>
                   </div>
                   <div className="sm:col-span-2">
-                    <span className="text-slate-400 block">Linked Property</span>
+                    <span className="text-slate-400 block">{t('installations.view.linkedProperty')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5 mt-0.5">
                       <Building2 className="w-3.5 h-3.5 text-[#00397F]" />
                       {installation.propertyName} ({installation.propertyId})
@@ -148,47 +150,47 @@ const ViewSite = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5 text-[#00397F]" />
-                  System Specifications
+                  {t('installations.view.systemSpecs')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Installation Category</span>
+                    <span className="text-slate-400 block">{t('installations.view.installationCategory')}</span>
                     <span className="font-semibold text-slate-800">
-                      {installation.installationType}
+                      {installation.installationType === 'Industrial' ? t('common.industrial') : t('common.residential')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Total Panel Count</span>
+                    <span className="text-slate-400 block">{t('installations.view.totalPanelCount')}</span>
                     <span className="font-semibold text-slate-800">
-                      {installation.panelCount} Panels
+                      {installation.panelCount} {t('installations.view.panels')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">System Capacity (kW)</span>
+                    <span className="text-slate-400 block">{t('installations.view.systemCapacityKw')}</span>
                     <span className="font-semibold text-slate-800">{installation.capacityKw}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Installation Date</span>
+                    <span className="text-slate-400 block">{t('installations.view.installationDate')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
                       <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
                       {installation.installationDate}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Panel Make / Model</span>
+                    <span className="text-slate-400 block">{t('installations.view.panelMakeModel')}</span>
                     <span className="font-semibold text-slate-800">
                       {installation.panelBrand}
                       {installation.panelModel ? ` · ${installation.panelModel}` : ''}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Inverter Make / Model</span>
+                    <span className="text-slate-400 block">{t('installations.view.inverterMakeModel')}</span>
                     <span className="font-semibold text-slate-800">
                       {installation.inverterMake}
                     </span>
                   </div>
                   <div className="sm:col-span-2">
-                    <span className="text-slate-400 block">Roof / Site Type</span>
+                    <span className="text-slate-400 block">{t('installations.view.roofSiteType')}</span>
                     <span className="font-semibold text-slate-800">{installation.roofType}</span>
                   </div>
                 </div>
@@ -197,10 +199,10 @@ const ViewSite = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-amber-600" />
-                  Access Notes
+                  {t('installations.view.accessNotes')}
                 </h3>
                 <p className="text-xs text-slate-700 leading-relaxed">
-                  {installation.accessNotes || 'No special array access notes recorded.'}
+                  {installation.accessNotes || t('installations.view.noAccessNotes')}
                 </p>
               </div>
 
@@ -208,23 +210,23 @@ const ViewSite = ({
                 <div className="bg-blue-50/60 rounded-xl border border-blue-200/80 p-4 space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#00397F] flex items-center gap-1.5">
                     <IndianRupee className="w-3.5 h-3.5" />
-                    Estimated Pricing
+                    {t('installations.view.estimatedPricing')}
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                     <div>
-                      <span className="text-slate-500 block">Rate / Panel</span>
+                      <span className="text-slate-500 block">{t('installations.view.ratePerPanel')}</span>
                       <span className="font-bold text-slate-900">
                         ₹{installation.estimatedPricing.monthly_rate_per_panel}/mo
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Estimated Monthly</span>
+                      <span className="text-slate-500 block">{t('installations.view.estimatedMonthly')}</span>
                       <span className="font-bold text-[#00397F]">
                         ₹{Number(installation.estimatedPricing.estimated_monthly_amount || 0).toLocaleString('en-IN')}
                       </span>
                     </div>
                     <div>
-                      <span className="text-slate-500 block">Estimated Annual</span>
+                      <span className="text-slate-500 block">{t('installations.view.estimatedAnnual')}</span>
                       <span className="font-bold text-[#00397F]">
                         ₹{Number(installation.estimatedPricing.estimated_annual_amount || 0).toLocaleString('en-IN')}
                       </span>
@@ -247,13 +249,13 @@ const ViewSite = ({
                       <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
                       <div>
                         <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                          Customer App Change Request · {req.id}
+                          {t('installations.view.changeRequestLabel')} · {req.id}
                         </span>
                         <h4 className="text-sm font-bold text-slate-900 mt-0.5">
-                          {installation.customerName} requested a panel count update
+                          {installation.customerName} {t('installations.view.requestedPanelUpdate')}
                         </h4>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          Submitted on {req.requestedAt} · Subscription{' '}
+                          {t('installations.view.submittedOn')} {req.requestedAt} · {t('installations.view.subscription')}{' '}
                           <strong className="text-slate-800">
                             {installation.subscriptionId || 'N/A'}
                           </strong>
@@ -265,22 +267,22 @@ const ViewSite = ({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div className="rounded-lg bg-white border border-amber-200/80 p-3">
                       <span className="text-[11px] text-slate-400 block">
-                        Existing Panel Count
+                        {t('installations.view.existingPanelCount')}
                       </span>
                       <span className="text-base font-bold text-slate-900">
-                        {req.existingPanels} Panels
+                        {req.existingPanels} {t('installations.view.panels')}
                       </span>
                     </div>
                     <div className="rounded-lg bg-white border border-amber-200/80 p-3">
-                      <span className="text-[11px] text-slate-400 block">New Panel Count</span>
+                      <span className="text-[11px] text-slate-400 block">{t('installations.view.newPanelCount')}</span>
                       <span className="text-base font-bold text-[#00397F]">
-                        {req.newPanels} Panels ({reqDelta >= 0 ? '+' : ''}
+                        {req.newPanels} {t('installations.view.panels')} ({reqDelta >= 0 ? '+' : ''}
                         {reqDelta})
                       </span>
                     </div>
                     <div className="rounded-lg bg-white border border-amber-200/80 p-3">
                       <span className="text-[11px] text-slate-400 block">
-                        Price Adjustment (₹{ratePerPanel}/panel)
+                        {t('installations.view.priceAdjustment')} (₹{ratePerPanel}/{t('installations.view.panelUnit')})
                       </span>
                       <span className="text-sm font-bold text-amber-900">
                         {reqMonthlyDiff >= 0 ? '+' : ''}₹{reqMonthlyDiff.toLocaleString('en-IN')}/mo
@@ -292,13 +294,13 @@ const ViewSite = ({
                   </div>
 
                   <div className="rounded-lg bg-white/80 border border-amber-200/60 px-3 py-2 text-xs text-slate-700">
-                    <strong className="text-slate-900">Customer Note:</strong> {req.reason}
+                    <strong className="text-slate-900">{t('installations.view.customerNote')}:</strong> {req.reason}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Remaining Contract Months (Proration)
+                        {t('installations.view.remainingMonths')}
                       </label>
                       <input
                         type="number"
@@ -311,7 +313,7 @@ const ViewSite = ({
                     </div>
                     <div className="rounded-lg bg-white border border-amber-200/80 px-3 py-2 flex flex-col justify-center">
                       <span className="text-[11px] text-slate-400">
-                        Prorated Adjustment ({remainingMonths} mo remaining)
+                        {t('installations.view.proratedAdjustment')} ({remainingMonths} {t('installations.view.monthsRemaining')})
                       </span>
                       <span className="text-sm font-bold text-[#00397F]">
                         {reqProratedDiff >= 0 ? '+' : ''}₹{reqProratedDiff.toLocaleString('en-IN')} + GST
@@ -321,13 +323,13 @@ const ViewSite = ({
 
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Admin Review / Contract Adjustment Note
+                      {t('installations.view.adminReviewNote')}
                     </label>
                     <input
                       type="text"
                       value={decisionNote}
                       onChange={(e) => setDecisionNote(e.target.value)}
-                      placeholder="Optional note recorded in subscription adjustment log"
+                      placeholder={t('installations.view.adminReviewPlaceholder')}
                       className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs focus:border-[#00397F] focus:outline-none"
                     />
                   </div>
@@ -342,7 +344,7 @@ const ViewSite = ({
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Approve & Record Contract Adjustment</span>
+                      <span>{t('installations.view.approveAdjustment')}</span>
                     </button>
                     <button
                       type="button"
@@ -353,25 +355,25 @@ const ViewSite = ({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 cursor-pointer"
                     >
                       <XCircle className="w-4 h-4" />
-                      <span>Reject Request</span>
+                      <span>{t('installations.view.rejectRequest')}</span>
                     </button>
                   </div>
                 </div>
               ) : (
                 <div className="bg-white rounded-xl border border-slate-200/80 p-5 text-center text-xs text-slate-500">
-                  No pending panel-count change requests for {installation.id}.
+                  {t('installations.view.noPendingRequests')} {installation.id}.
                 </div>
               )}
 
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00397F]" />
-                  Contract & Subscription Adjustment Records (
+                  {t('installations.view.adjustmentRecords')} (
                   {(installation.contractAdjustments || []).length})
                 </h3>
                 {(installation.contractAdjustments || []).length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No contract or panel-count adjustments recorded yet.
+                    {t('installations.view.noAdjustments')}
                   </p>
                 ) : (
                   installation.contractAdjustments.map((adj, idx) => (
@@ -386,8 +388,8 @@ const ViewSite = ({
                         <StatusBadge status={adj.decision} />
                       </div>
                       <p className="text-slate-700">
-                        Panels: <strong>{adj.existingPanels}</strong> →{' '}
-                        <strong>{adj.newPanels}</strong> · Price impact:{' '}
+                        {t('installations.view.panels')}: <strong>{adj.existingPanels}</strong> →{' '}
+                        <strong>{adj.newPanels}</strong> · {t('installations.view.priceImpact')}:{' '}
                         <strong className="text-[#00397F]">{adj.priceImpact}</strong>
                       </p>
                       <p className="text-[11px] text-slate-500">
@@ -401,7 +403,7 @@ const ViewSite = ({
               <div className="space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5" />
-                  Audit Trail
+                  {t('installations.view.auditTrail')}
                 </h3>
                 {(installation.auditLog || []).map((log, idx) => (
                   <div
@@ -424,10 +426,10 @@ const ViewSite = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Image className="w-3.5 h-3.5 text-[#00397F]" />
-                  Installation Photos ({installation.photos.length})
+                  {t('installations.view.installationPhotos')} ({installation.photos.length})
                 </h3>
                 {installation.photos.length === 0 ? (
-                  <p className="text-xs text-slate-500">No installation photos uploaded.</p>
+                  <p className="text-xs text-slate-500">{t('installations.view.noPhotos')}</p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {installation.photos.map((photo, idx) => (
@@ -453,7 +455,7 @@ const ViewSite = ({
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-800 truncate">{photo.name}</p>
                             <p className="text-[11px] text-slate-400">
-                              {photo.caption || 'Array photo'}
+                              {photo.caption || t('installations.view.arrayPhoto')}
                             </p>
                           </div>
                           {photo.url && (
@@ -469,10 +471,10 @@ const ViewSite = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-sky-600" />
-                  Supporting Documents ({installation.documents.length})
+                  {t('installations.view.supportingDocuments')} ({installation.documents.length})
                 </h3>
                 {installation.documents.length === 0 ? (
-                  <p className="text-xs text-slate-500">No supporting documents uploaded.</p>
+                  <p className="text-xs text-slate-500">{t('installations.view.noDocuments')}</p>
                 ) : (
                   <div className="space-y-2">
                     {installation.documents.map((doc, idx) => (
@@ -490,12 +492,12 @@ const ViewSite = ({
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-800 truncate">{doc.name}</p>
                             <p className="text-[11px] text-slate-400">
-                              {doc.type || 'Uploaded Document'}
+                              {doc.type || t('installations.view.uploadedDocument')}
                             </p>
                           </div>
                         </div>
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#00397F] bg-blue-50 px-2 py-0.5 rounded shrink-0">
-                          {doc.url ? 'Open' : 'Verified'}
+                          {doc.url ? t('installations.view.open') : t('installations.view.verified')}
                           {doc.url && <ExternalLink className="w-3 h-3" />}
                         </span>
                       </a>

@@ -6,8 +6,10 @@ import Card from '../../../UI/Card';
 import Loader from '../../../UI/Loader';
 import { getSettingsGroup, updateSettingsGroup } from '../../../Redux/Services/settingsServices';
 import { fieldInputCls } from './settingsUtils';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const BookingSettingsSection = () => {
+  const { t } = useTranslation();
   const [scheduling, setScheduling] = useState({
     working_days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     working_hours_start: '09:00',
@@ -52,7 +54,7 @@ const BookingSettingsSection = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load scheduling settings.';
+        const msg = err.response?.data?.message || err.message || t('settings.booking.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -62,27 +64,27 @@ const BookingSettingsSection = () => {
 
     loadSettings();
     return () => controller.abort();
-  }, [refreshKey]);
+  }, [refreshKey, t]);
 
   const validate = () => {
     const errors = {};
     if (!Array.isArray(scheduling.working_days) || scheduling.working_days.length === 0) {
-      errors.working_days = 'Select at least one working day.';
+      errors.working_days = t('settings.booking.errWorkingDays');
     }
-    if (!scheduling.working_hours_start) errors.working_hours_start = 'Start time is required.';
+    if (!scheduling.working_hours_start) errors.working_hours_start = t('settings.booking.errStartTime');
     if (!scheduling.working_hours_end) {
-      errors.working_hours_end = 'End time is required.';
+      errors.working_hours_end = t('settings.booking.errEndTime');
     } else if (scheduling.working_hours_start && scheduling.working_hours_end <= scheduling.working_hours_start) {
-      errors.working_hours_end = 'End time must be after start time.';
+      errors.working_hours_end = t('settings.booking.errEndAfterStart');
     }
     if (Number(scheduling.daily_slot_capacity) <= 0 || Number.isNaN(Number(scheduling.daily_slot_capacity))) {
-      errors.daily_slot_capacity = 'Enter a capacity greater than 0.';
+      errors.daily_slot_capacity = t('settings.booking.errCapacity');
     }
     if (Number(scheduling.reschedule_cutoff_hours) < 0 || Number.isNaN(Number(scheduling.reschedule_cutoff_hours))) {
-      errors.reschedule_cutoff_hours = 'Cutoff hours cannot be negative.';
+      errors.reschedule_cutoff_hours = t('settings.booking.errCutoff');
     }
     if (Number(scheduling.max_reschedules_per_month) < 0 || Number.isNaN(Number(scheduling.max_reschedules_per_month))) {
-      errors.max_reschedules_per_month = 'Max reschedules cannot be negative.';
+      errors.max_reschedules_per_month = t('settings.booking.errMaxReschedules');
     }
     return errors;
   };
@@ -123,11 +125,11 @@ const BookingSettingsSection = () => {
         }));
       }
       if (res?.updated_at) setUpdatedAt(res.updated_at);
-      const msg = res?.message || 'Scheduling settings updated successfully.';
+      const msg = res?.message || t('settings.booking.msgUpdated');
       setSuccessMsg(msg);
       toast.success(msg);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update scheduling settings.';
+      const msg = err.response?.data?.message || err.message || t('settings.booking.errUpdate');
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -143,8 +145,8 @@ const BookingSettingsSection = () => {
   return (
     <Card
       icon={CalendarClock}
-      title="Booking & Scheduling Settings"
-      subtitle={`Working days, hours, capacity & reschedule rules`}
+      title={t('settings.booking.title')}
+      subtitle={t('settings.booking.subtitle')}
       action={
         <div className="flex items-center gap-2">
           <button
@@ -154,7 +156,7 @@ const BookingSettingsSection = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+            <span>{saving ? t('settings.saving') : t('settings.saveBtn')}</span>
           </button>
         </div>
       }
@@ -165,12 +167,12 @@ const BookingSettingsSection = () => {
         className="space-y-4 text-xs"
       >
         {loading ? (
-          <Loader size="md" text="Loading scheduling settings..." />
+          <Loader size="md" text={t('settings.booking.loading')} />
         ) : (
           <>
             <div>
               <label className="block font-medium text-slate-700 mb-1.5">
-                Working Days <span className="text-red-500">*</span>
+                {t('settings.booking.workingDaysLabel')} <span className="text-red-500">*</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => {
@@ -189,7 +191,7 @@ const BookingSettingsSection = () => {
                       }
                       className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer ${active ? 'bg-[#00397F] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                     >
-                      {day}
+                      {t(`settings.booking.days.${day}`, day)}
                     </button>
                   );
                 })}
@@ -200,7 +202,7 @@ const BookingSettingsSection = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Working Hours Start <span className="text-red-500">*</span>
+                  {t('settings.booking.workingHoursStart')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="time"
@@ -212,7 +214,7 @@ const BookingSettingsSection = () => {
               </div>
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Working Hours End <span className="text-red-500">*</span>
+                  {t('settings.booking.workingHoursEnd')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="time"
@@ -224,7 +226,7 @@ const BookingSettingsSection = () => {
               </div>
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Daily Slot Capacity <span className="text-red-500">*</span>
+                  {t('settings.booking.dailySlotCapacity')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -240,7 +242,7 @@ const BookingSettingsSection = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Reschedule Cut-off (Hours Prior) <span className="text-red-500">*</span>
+                  {t('settings.booking.rescheduleCutoff')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -253,7 +255,7 @@ const BookingSettingsSection = () => {
               </div>
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Max Reschedules / Month <span className="text-red-500">*</span>
+                  {t('settings.booking.maxReschedules')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -269,7 +271,7 @@ const BookingSettingsSection = () => {
             <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-3 space-y-1.5">
                 <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 block">
-                  Configured Time Slots
+                  {t('settings.booking.timeSlotsTitle')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {scheduling.time_slots.length === 0 ? (
@@ -285,7 +287,7 @@ const BookingSettingsSection = () => {
               </div>
               <div className="rounded-lg bg-slate-50 border border-slate-200/70 p-3 space-y-1.5">
                 <span className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-400 block">
-                  Configured Service Zones
+                  {t('settings.booking.serviceZonesTitle')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {scheduling.service_zones.length === 0 ? (

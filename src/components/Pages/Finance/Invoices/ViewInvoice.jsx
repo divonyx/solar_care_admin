@@ -9,6 +9,7 @@ import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getInvoiceById } from '../../../Redux/Services/invoiceServices';
 import { formatCurrency, mapApiInvoice } from './invoiceHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const ViewInvoice = ({
   invoice,
@@ -21,6 +22,7 @@ const ViewInvoice = ({
   onClose,
   onDownloadPdf,
 }) => {
+  const { t } = useTranslation();
   const [docMode, setDocMode] = useState(initialMode);
   const [freshInvoice, setFreshInvoice] = useState(invoice);
   const [loading, setLoading] = useState(false);
@@ -90,7 +92,7 @@ const ViewInvoice = ({
           className="inline-flex items-center gap-1 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
         >
           <Download className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Download PDF</span>
+          <span className="hidden sm:inline">{t('invoices.view.downloadPdf')}</span>
         </button>
       }
     >
@@ -98,7 +100,7 @@ const ViewInvoice = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-[#F8FAFC]">
           {loading && (
             <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-              <Loader variant="inline" size="sm" text="Refreshing invoice details..." />
+              <Loader variant="inline" size="sm" text={t('invoices.view.refreshingDetails')} />
             </div>
           )}
 
@@ -142,17 +144,17 @@ const ViewInvoice = ({
 
               <div className="sm:text-right space-y-1">
                 <span className="inline-block rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-[#00397F]">
-                  {docMode === 'receipt' ? 'Payment Receipt' : 'Tax Invoice'}
+                  {docMode === 'receipt' ? t('invoices.view.paymentReceipt') : t('invoices.view.taxInvoice')}
                 </span>
                 <p className="text-sm font-bold text-slate-900">{active.invoiceNumber}</p>
-                <p className="text-slate-500">Date: {active.invoiceDate}</p>
+                <p className="text-slate-500">{t('invoices.view.dateLabel')}: {active.invoiceDate}</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="rounded-xl bg-slate-50/70 border border-slate-200/70 p-3.5 space-y-1">
                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Billed To (Customer Details)
+                  {t('invoices.view.billedTo')}
                 </span>
                 <p className="text-sm font-bold text-slate-900">{active.customerName}</p>
                 <p className="text-slate-600">{active.customerMobile}</p>
@@ -163,12 +165,12 @@ const ViewInvoice = ({
 
               <div className="rounded-xl bg-slate-50/70 border border-slate-200/70 p-3.5 space-y-1">
                 <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400 block">
-                  Subscription Details
+                  {t('invoices.view.subscriptionDetails')}
                 </span>
                 <p className="font-bold text-slate-900">{active.subscriptionId}</p>
                 <p className="text-slate-600 font-medium">{active.planName}</p>
                 <p className="text-slate-500">
-                  Category: {active.category} · Period: {active.contractPeriod}
+                  {t('invoices.view.categoryLabel')}: {active.category} · {t('invoices.view.periodLabel')}: {active.contractPeriod}
                 </p>
               </div>
             </div>
@@ -177,10 +179,10 @@ const ViewInvoice = ({
               <table className="w-full text-left border-collapse">
                 <thead className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                   <tr>
-                    <th className="py-2.5 px-3.5">Service Plan &amp; Period</th>
-                    <th className="py-2.5 px-3 text-center">Panel Count</th>
-                    <th className="py-2.5 px-3 text-right">Price / Panel</th>
-                    <th className="py-2.5 px-3.5 text-right">Amount</th>
+                    <th className="py-2.5 px-3.5">{t('invoices.view.colServicePlan')}</th>
+                    <th className="py-2.5 px-3 text-center">{t('invoices.view.colPanelCount')}</th>
+                    <th className="py-2.5 px-3 text-right">{t('invoices.view.colPricePerPanel')}</th>
+                    <th className="py-2.5 px-3.5 text-right">{t('invoices.view.colAmount')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -188,14 +190,14 @@ const ViewInvoice = ({
                     <td className="py-3 px-3.5">
                       <p className="font-bold text-slate-800">{active.planName}</p>
                       <p className="text-[11px] text-slate-500">
-                        Subscription Period ({active.contractPeriod})
+                        {t('invoices.view.subscriptionPeriod')} ({active.contractPeriod})
                       </p>
                     </td>
                     <td className="py-3 px-3 text-center font-semibold text-slate-800">
                       {active.panelCount}
                     </td>
                     <td className="py-3 px-3 text-right text-slate-700">
-                      {active.ratePerPanel > 0 ? `${formatCurrency(active.ratePerPanel)} / mo` : '—'}
+                      {active.ratePerPanel > 0 ? `${formatCurrency(active.ratePerPanel)} / ${t('invoices.view.moShort')}` : '—'}
                     </td>
                     <td className="py-3 px-3.5 text-right font-bold text-slate-900">
                       {formatCurrency(active.subtotal)}
@@ -208,26 +210,26 @@ const ViewInvoice = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start pt-1">
               <div className="rounded-xl border border-slate-200/80 p-3.5 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500 font-medium">Payment Status</span>
+                  <span className="text-slate-500 font-medium">{t('invoices.view.paymentStatus')}</span>
                   <StatusBadge status={active.status} />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Reconciliation</span>
+                  <span className="text-slate-500">{t('invoices.view.reconciliation')}</span>
                   <StatusBadge status={active.reconciliationStatus} />
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Payment Reference</span>
+                  <span className="text-slate-500">{t('invoices.view.paymentReference')}</span>
                   <span className="font-mono font-semibold text-slate-800">
-                    {active.paymentRef || 'Pending'}
+                    {active.paymentRef || t('invoices.view.pending')}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500">Payment Method</span>
+                  <span className="text-slate-500">{t('invoices.view.paymentMethod')}</span>
                   <span className="font-medium text-slate-700">{active.paymentMethod}</span>
                 </div>
                 {active.paidAt && (
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500">Paid At</span>
+                    <span className="text-slate-500">{t('invoices.view.paidAt')}</span>
                     <span className="text-slate-700">{active.paidAt}</span>
                   </div>
                 )}
@@ -235,13 +237,13 @@ const ViewInvoice = ({
 
               <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1.5">
                 <div className="flex justify-between text-slate-600">
-                  <span>Subtotal</span>
+                  <span>{t('invoices.view.subtotal')}</span>
                   <span className="font-medium text-slate-800">
                     {formatCurrency(active.subtotal)}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Discount</span>
+                  <span>{t('invoices.view.discount')}</span>
                   <span className="text-[#00397F]">-{formatCurrency(active.discount)}</span>
                 </div>
                 <div className="flex justify-between text-slate-600">
@@ -253,7 +255,7 @@ const ViewInvoice = ({
                   <span>+{formatCurrency(sgst)}</span>
                 </div>
                 <div className="pt-2 border-t border-slate-200 flex justify-between text-sm font-bold text-slate-900">
-                  <span>Grand Total</span>
+                  <span>{t('invoices.view.grandTotal')}</span>
                   <span className="text-[#00397F]">{formatCurrency(active.totalAmount)}</span>
                 </div>
               </div>
@@ -261,7 +263,7 @@ const ViewInvoice = ({
 
             {active.notes && (
               <p className="text-[11.5px] text-slate-600 border-t border-slate-100 pt-3">
-                <strong className="text-slate-700">Notes:</strong> {active.notes}
+                <strong className="text-slate-700">{t('invoices.view.notes')}:</strong> {active.notes}
               </p>
             )}
             {companyInfo.terms_note && (

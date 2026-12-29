@@ -12,8 +12,10 @@ import {
   updateSupportInfo,
 } from '../../../Redux/Services/supportServices';
 import { fieldInputCls } from './settingsUtils';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const SupportInfoSection = () => {
+  const { t } = useTranslation();
   const [supportInfo, setSupportInfo] = useState({
     support_hours: '',
     helpline: '',
@@ -45,7 +47,7 @@ const SupportInfoSection = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load support info.';
+        const msg = err.response?.data?.message || err.message || t('settings.support.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -57,20 +59,20 @@ const SupportInfoSection = () => {
 
     loadSupportInfo();
     return () => controller.abort();
-  }, [refreshKey]);
+  }, [refreshKey, t]);
 
   const validate = () => {
     const errors = {};
     if (!supportInfo.support_hours.trim()) {
-      errors.support_hours = 'Support hours are required.';
+      errors.support_hours = t('settings.support.errSupportHours');
     }
     if (!supportInfo.helpline.trim()) {
-      errors.helpline = 'Helpline number is required.';
+      errors.helpline = t('settings.support.errHelpline');
     }
     if (!supportInfo.support_email.trim()) {
-      errors.support_email = 'Support email is required.';
+      errors.support_email = t('settings.support.errSupportEmail');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportInfo.support_email.trim())) {
-      errors.support_email = 'Please enter a valid email address.';
+      errors.support_email = t('settings.support.errValidEmail');
     }
     return errors;
   };
@@ -101,11 +103,11 @@ const SupportInfoSection = () => {
           support_email: res.data.support_email ?? payload.support_email,
         });
       }
-      const msg = res?.message || 'Support info updated successfully.';
+      const msg = res?.message || t('settings.support.msgUpdated');
       setSuccessMsg(msg);
       toast.success(msg);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update support info.';
+      const msg = err.response?.data?.message || err.message || t('settings.support.errUpdate');
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -123,8 +125,8 @@ const SupportInfoSection = () => {
   return (
     <Card
       icon={Headphones}
-      title="Help & Support"
-      subtitle="Customer helpline, support email & business hours displayed in the app"
+      title={t('settings.support.title')}
+      subtitle={t('settings.support.subtitle')}
       action={
         <div className="flex items-center gap-2">
           <button
@@ -134,7 +136,7 @@ const SupportInfoSection = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+            <span>{saving ? t('settings.saving') : t('settings.saveBtn')}</span>
           </button>
         </div>
       }
@@ -145,18 +147,18 @@ const SupportInfoSection = () => {
         className="space-y-4 text-xs"
       >
         {loading ? (
-          <Loader size="md" text="Loading support info..." />
+          <Loader size="md" text={t('settings.support.loading')} />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div className="sm:col-span-2">
               <label className="block font-medium text-slate-700 mb-1">
-                Support Hours <span className="text-red-500">*</span>
+                {t('settings.support.supportHoursLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 value={supportInfo.support_hours}
                 onChange={(e) => handleChange('support_hours', e.target.value)}
-                placeholder="e.g. Mon - Sat, 9:00 AM - 7:00 PM"
+                placeholder={t('settings.support.supportHoursPlaceholder')}
                 className={fieldInputCls(fieldErrors.support_hours)}
               />
               {fieldErrors.support_hours && (
@@ -166,13 +168,13 @@ const SupportInfoSection = () => {
 
             <div>
               <label className="block font-medium text-slate-700 mb-1">
-                Helpline Number <span className="text-red-500">*</span>
+                {t('settings.support.helplineLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 type="tel"
                 value={supportInfo.helpline}
                 onChange={(e) => handleChange('helpline', e.target.value)}
-                placeholder="e.g. +91 1800 202 4560"
+                placeholder={t('settings.support.helplinePlaceholder')}
                 className={fieldInputCls(fieldErrors.helpline)}
               />
               {fieldErrors.helpline && (
@@ -182,13 +184,13 @@ const SupportInfoSection = () => {
 
             <div>
               <label className="block font-medium text-slate-700 mb-1">
-                Support Email <span className="text-red-500">*</span>
+                {t('settings.support.supportEmailLabel')} <span className="text-red-500">*</span>
               </label>
               <input
                 type="email"
                 value={supportInfo.support_email}
                 onChange={(e) => handleChange('support_email', e.target.value)}
-                placeholder="e.g. support@solarsathi.in"
+                placeholder={t('settings.support.supportEmailPlaceholder')}
                 className={fieldInputCls(fieldErrors.support_email)}
               />
               {fieldErrors.support_email && (

@@ -28,8 +28,10 @@ import { mapApiService, SERVICE_STATUS_OPTIONS } from './serviceHelpers';
 import AssignServiceModal from './AssignServiceModal';
 import CompleteServiceModal from './CompleteServiceModal';
 import ViewBooking from './ViewBooking';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const Bookings = () => {
+  const { t } = useTranslation();
   const [services, setServices] = useState([]);
   const [summary, setSummary] = useState({
     total: 0,
@@ -152,7 +154,7 @@ const Bookings = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load service visits.';
+        const msg = err.response?.data?.message || err.message || t('bookings.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -164,7 +166,7 @@ const Bookings = () => {
 
     fetchServicesList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey, t]);
 
   const selectedService = useMemo(
     () => services.find((s) => s.rawId === viewState.serviceId) || null,
@@ -205,20 +207,24 @@ const Bookings = () => {
           scheduled_slot: payload.scheduled_slot,
           travel_attendance_notes: payload.travel_attendance_notes,
         });
-        toast.success(res?.message || `${serviceIds.length} service job(s) assigned successfully.`);
+        toast.success(res?.message || `${serviceIds.length} ${t('bookings.assignBulkSuffix')}`);
       } else {
         const res = await assignOrScheduleService(serviceId, {
           technician_id: payload.technician_id,
           scheduled_date: payload.scheduled_date,
           scheduled_slot: payload.scheduled_slot,
         });
-        toast.success(res?.message || 'Service visit scheduled & assigned successfully.');
+        toast.success(res?.message || t('bookings.assignSingleSuccess'));
       }
-      setAssignModalState({ isOpen: false, service: null, bulkServices: [] });
+      setAssignModalState({
+        isOpen: false,
+        service: null,
+        bulkServices: []
+      });
       setSelectedRowIds([]);
       refreshServices();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to assign service visit.';
+      const msg = err.response?.data?.message || err.message || t('bookings.assignFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -230,11 +236,11 @@ const Bookings = () => {
     setSubmitting(true);
     try {
       const res = await completeService(serviceId, formData);
-      toast.success(res?.message || 'Service visit marked as completed.');
+      toast.success(res?.message || t('bookings.completeSuccess'));
       setCompleteModalState({ isOpen: false, service: null });
       refreshServices();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to complete service visit.';
+      const msg = err.response?.data?.message || err.message || t('bookings.completeFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -249,17 +255,23 @@ const Bookings = () => {
     setSubmitting(true);
     try {
       const res = await deleteService(target.rawId);
-      toast.success(res?.message || 'Service visit deleted successfully.');
+      toast.success(res?.message || t('bookings.deletedSuccess'));
       if (viewState.serviceId === target.rawId) {
-        setViewState({ serviceId: null, initialTab: 'details' });
+        setViewState({
+          serviceId: null,
+          initialTab: 'details'
+        });
       }
       refreshServices();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete service visit.';
+      const msg = err.response?.data?.message || err.message || t('bookings.deleteFailed');
       toast.error(msg);
     } finally {
       setSubmitting(false);
-      setDeleteState({ isOpen: false, service: null });
+      setDeleteState({
+        isOpen: false,
+        service: null
+      });
     }
   };
 
@@ -269,7 +281,7 @@ const Bookings = () => {
       header: (
         <input
           type="checkbox"
-          aria-label="Select all assignable services"
+          aria-label={t('bookings.selectAllAria')}
           checked={allAssignableSelected}
           onChange={toggleSelectAll}
           onClick={(e) => e.stopPropagation()}
@@ -293,19 +305,19 @@ const Bookings = () => {
     },
     {
       key: 'id',
-      header: 'Service ID',
+      header: t('bookings.colServiceId'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-bold text-slate-800">{row.id}</div>
           <div className="text-[11px] text-slate-400">
-            Month {row.monthIndex}/12 · {row.subscriptionId}
+            {t('bookings.monthLabel')} {row.monthIndex}/12 · {row.subscriptionId}
           </div>
         </div>
       ),
     },
     {
       key: 'customerName',
-      header: 'Customer',
+      header: t('bookings.colCustomer'),
       render: (row) => (
         <div className="min-w-[140px]">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -315,46 +327,46 @@ const Bookings = () => {
     },
     {
       key: 'siteName',
-      header: 'Property / Solar',
+      header: t('bookings.colPropertySolar'),
       render: (row) => (
         <div className="min-w-[170px] max-w-[230px]">
           <div className="text-xs font-medium text-slate-800 truncate">{row.siteName}</div>
           <div className="text-[11px] text-slate-400 truncate">
-            {row.zone} · {row.panels} panels ({row.capacityKw})
+            {row.zone} · {row.panels} {t('bookings.panelsShort')} ({row.capacityKw})
           </div>
         </div>
       ),
     },
     {
       key: 'dueWindow',
-      header: 'Due Window',
+      header: t('bookings.colDueWindow'),
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
           <div className="text-slate-700">{row.dueWindowStart || '—'}</div>
-          <div className="text-[11px] text-slate-400">to {row.dueWindowEnd || '—'}</div>
+          <div className="text-[11px] text-slate-400">{t('bookings.toLabel')} {row.dueWindowEnd || '—'}</div>
         </div>
       ),
     },
     {
       key: 'schedule',
-      header: 'Scheduled / Slot',
+      header: t('bookings.colScheduledSlot'),
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
-          <div className="font-medium text-slate-800">{row.scheduledDate || 'Not scheduled'}</div>
+          <div className="font-medium text-slate-800">{row.scheduledDate || t('bookings.notScheduledText')}</div>
           <div className="text-[11px] text-slate-400">{row.scheduledSlot || '—'}</div>
         </div>
       ),
     },
     {
       key: 'technicianName',
-      header: 'Technician',
+      header: t('bookings.colTechnician'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <span
             className={`text-xs font-medium ${row.technicianRawId ? 'text-slate-800' : 'text-amber-700'
               }`}
           >
-            {row.technicianName}
+            {row.technicianRawId ? row.technicianName : t('bookings.unassigned')}
           </span>
           {row.technicianCode && (
             <div className="text-[10.5px] text-slate-400">{row.technicianCode}</div>
@@ -364,27 +376,27 @@ const Bookings = () => {
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('bookings.colStatus'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <StatusBadge status={row.status} />
           {row.isOverdue && (
-            <span className="block mt-0.5 text-[10px] font-semibold text-rose-600">Overdue</span>
+            <span className="block mt-0.5 text-[10px] font-semibold text-rose-600">{t('bookings.overdue')}</span>
           )}
         </div>
       ),
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
+          label={`${t('common.actions')} - ${row.id}`}
           menuWidthClass="min-w-[205px]"
           items={[
             {
-              label: 'View Visit',
+              label: t('bookings.viewVisit'),
               icon: Eye,
               tone: 'success',
               onClick: () =>
@@ -396,7 +408,7 @@ const Bookings = () => {
             ...(row.statusRaw !== 'completed' && row.statusRaw !== 'cancelled'
               ? [
                 {
-                  label: row.technicianRawId ? 'Reschedule / Reassign' : 'Assign / Schedule',
+                  label: row.technicianRawId ? t('bookings.rescheduleReassign') : t('bookings.assignSchedule'),
                   icon: UserCog,
                   tone: 'info',
                   onClick: () =>
@@ -407,7 +419,7 @@ const Bookings = () => {
                     }),
                 },
                 {
-                  label: 'Complete Visit',
+                  label: t('bookings.completeVisit'),
                   icon: CheckCircle2,
                   tone: 'success',
                   onClick: () =>
@@ -419,7 +431,7 @@ const Bookings = () => {
               ]
               : []),
             {
-              label: 'Delete Visit',
+              label: t('bookings.deleteVisit'),
               icon: Trash2,
               tone: 'danger',
               divider: true,
@@ -441,8 +453,8 @@ const Bookings = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Service & Bookings"
-        subtitle="Manage subscription visit schedules, technician assignments, completions & reports"
+        title={t('bookings.title')}
+        subtitle={t('bookings.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {selectedRowIds.length > 0 && (
@@ -458,7 +470,7 @@ const Bookings = () => {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer"
               >
                 <UserCog className="w-4 h-4" />
-                <span>Bulk Assign ({selectedRowIds.length})</span>
+                <span>{t('bookings.bulkAssign')} ({selectedRowIds.length})</span>
               </button>
             )}
           </div>
@@ -476,22 +488,22 @@ const Bookings = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Visits"
+          title={t('bookings.totalVisits')}
           value={summary.total}
           icon={CalendarCheck}
         />
         <StatCard
-          title="Not Scheduled"
+          title={t('bookings.notScheduledStat')}
           value={summary.not_scheduled}
           icon={Clock}
         />
         <StatCard
-          title="Scheduled / Assigned"
+          title={t('bookings.scheduledOrAssigned')}
           value={summary.scheduled_or_assigned}
           icon={UserCog}
         />
         <StatCard
-          title="Completed Visits"
+          title={t('bookings.completedVisits')}
           value={summary.completed}
           icon={CheckCircle2}
         />
@@ -501,9 +513,9 @@ const Bookings = () => {
         columns={columns}
         data={services}
         loading={loading}
-        loadingText="Loading service visits..."
+        loadingText={t('bookings.loadingList')}
         minTableWidth="min-w-[1160px]"
-        emptyMessage="No service visits match your search or filters."
+        emptyMessage={t('bookings.emptyMessage')}
         onRowClick={(row) =>
           setViewState({
             serviceId: row.rawId,
@@ -521,14 +533,14 @@ const Bookings = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by service ID, customer, property, subscription or technician..."
+                placeholder={t('bookings.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 lg:flex items-center gap-2">
               <select
-                aria-label="Filter by service status"
+                aria-label={t('bookings.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -536,10 +548,10 @@ const Bookings = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Statuses</option>
+                <option value="All">{t('bookings.allStatuses')}</option>
                 {SERVICE_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`bookings.statusOptions.${opt.value}`, opt.label)}
                   </option>
                 ))}
               </select>
@@ -636,13 +648,13 @@ const Bookings = () => {
           })}
           onConfirm={handleConfirmDelete}
           variant="danger"
-          title="Delete Service Visit"
+          title={t('bookings.confirmDeleteTitle')}
           description={
             deleteTarget
-              ? `Are you sure you want to delete service visit ${deleteTarget.id} (${deleteTarget.customerName})?`
+              ? `${t('bookings.deleteDescPrefix')} ${deleteTarget.id} (${deleteTarget.customerName})?`
               : ''
           }
-          confirmLabel="Delete"
+          confirmLabel={t('bookings.delete')}
         />
       )}
     </div>

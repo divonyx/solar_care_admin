@@ -25,8 +25,10 @@ import {
 } from './complaintHelpers';
 import ManageComplaint from './ManageComplaint';
 import ViewComplaint from './ViewComplaint';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const Complaints = () => {
+  const { t } = useTranslation();
   const [complaints, setComplaints] = useState([]);
   const [summary, setSummary] = useState({
     total: 0,
@@ -129,7 +131,7 @@ const Complaints = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load complaints.';
+        const msg = err.response?.data?.message || err.message || t('complaints.toasts.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -141,7 +143,7 @@ const Complaints = () => {
 
     fetchComplaintsList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey, t]);
 
   const selectedComplaint = useMemo(
     () => complaints.find((c) => c.rawId === selectedComplaintId) || null,
@@ -152,11 +154,11 @@ const Complaints = () => {
     setSubmitting(true);
     try {
       const res = await updateComplaint(rawId, payload);
-      toast.success(res?.message || 'Complaint updated successfully.');
+      toast.success(res?.message || t('complaints.toasts.msgUpdated'));
       setManageTarget(null);
       refreshComplaints();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update complaint.';
+      const msg = err.response?.data?.message || err.message || t('complaints.toasts.errUpdate');
       toast.error(msg);
       throw err;
     } finally {
@@ -172,10 +174,10 @@ const Complaints = () => {
           ? { internal_notes: msg.text }
           : { support_response: msg.text };
       const res = await updateComplaint(rawId, payload);
-      toast.success(res?.message || 'Message saved successfully.');
+      toast.success(res?.message || t('complaints.toasts.msgSaved'));
       refreshComplaints();
     } catch (err) {
-      const errMsg = err.response?.data?.message || err.message || 'Failed to save message.';
+      const errMsg = err.response?.data?.message || err.message || t('complaints.toasts.errSaveMsg');
       toast.error(errMsg);
       throw err;
     } finally {
@@ -191,7 +193,7 @@ const Complaints = () => {
     try {
       if (actionType === 'delete') {
         const res = await deleteComplaint(complaint.rawId);
-        toast.success(res?.message || 'Complaint deleted successfully.');
+        toast.success(res?.message || t('complaints.toasts.msgDeleted'));
         if (selectedComplaintId === complaint.rawId) {
           setSelectedComplaintId(null);
         }
@@ -208,9 +210,9 @@ const Complaints = () => {
           },
           resolve: {
             status: 'resolved',
-            resolution_reason: 'Issue resolved',
-            resolution_notes: reason || 'Complaint resolved by admin.',
-            support_response: reason || 'Your complaint has been resolved.',
+            resolution_reason: t('complaints.toasts.defaultResolutionReason'),
+            resolution_notes: reason || t('complaints.toasts.defaultResolutionNotes'),
+            support_response: reason || t('complaints.toasts.defaultSupportResponse'),
           },
           reopen: {
             status: 'reopened',
@@ -218,11 +220,11 @@ const Complaints = () => {
           },
         };
         const res = await updateComplaint(complaint.rawId, payloadMap[actionType]);
-        toast.success(res?.message || 'Complaint updated successfully.');
+        toast.success(res?.message || t('complaints.toasts.msgUpdated'));
       }
       refreshComplaints();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Action failed. Please try again.';
+      const msg = err.response?.data?.message || err.message || t('complaints.toasts.errAction');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -234,20 +236,26 @@ const Complaints = () => {
     }
   };
 
+  const formatAgeLabel = (row) => {
+    if (row.ageDays > 0) return t('complaints.daysAgo').replace('{count}', row.ageDays);
+    if (row.ageHours > 0) return t('complaints.hoursAgo').replace('{count}', row.ageHours);
+    return t('complaints.justNow');
+  };
+
   const columns = [
     {
       key: 'id',
-      header: 'Ticket ID',
+      header: t('complaints.columns.ticketId'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-bold text-slate-800">{row.id}</div>
-          <div className="text-[11px] text-slate-400">{row.ageLabel}</div>
+          <div className="text-[11px] text-slate-400">{formatAgeLabel(row)}</div>
         </div>
       ),
     },
     {
       key: 'customerName',
-      header: 'Customer',
+      header: t('complaints.columns.customer'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -257,17 +265,19 @@ const Complaints = () => {
     },
     {
       key: 'subject',
-      header: 'Subject / Category',
+      header: t('complaints.columns.subjectCategory'),
       render: (row) => (
         <div className="min-w-[190px] max-w-[260px]">
           <div className="text-xs font-semibold text-slate-800 truncate">{row.subject}</div>
-          <div className="text-[11px] text-slate-400 truncate">{row.category}</div>
+          <div className="text-[11px] text-slate-400 truncate">
+            {t(`complaints.categoryOptions.${row.categoryRaw}`, row.category)}
+          </div>
         </div>
       ),
     },
     {
       key: 'propertyName',
-      header: 'Property',
+      header: t('complaints.columns.property'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="text-xs font-medium text-slate-700">{row.propertyName}</div>
@@ -277,48 +287,51 @@ const Complaints = () => {
     },
     {
       key: 'submittedAt',
-      header: 'Submitted Date',
+      header: t('complaints.columns.submittedDate'),
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
           <div className="text-slate-700">{row.submittedAt}</div>
           {row.isSlaBreached && (
-            <span className="text-[10px] font-semibold text-rose-600">SLA Breached</span>
+            <span className="text-[10px] font-semibold text-rose-600">
+              {t('complaints.slaBreached')}
+            </span>
           )}
         </div>
       ),
     },
     {
       key: 'priority',
-      header: 'Priority',
+      header: t('complaints.columns.priority'),
       render: (row) => <StatusBadge status={row.priority} />,
     },
     {
       key: 'assignedStaff',
-      header: 'Assigned To',
+      header: t('complaints.columns.assignedTo'),
       className: 'text-xs font-medium text-slate-700 whitespace-nowrap',
+      render: (row) => (row.assignedTo ? row.assignedStaff : t('complaints.unassigned')),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('complaints.columns.status'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('complaints.columns.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
+          label={`${t('complaints.actions.actionsFor')} ${row.id}`}
           menuWidthClass="min-w-[205px]"
           items={[
             {
-              label: 'View Complaint',
+              label: t('complaints.actions.view'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedComplaintId(row.rawId),
             },
             {
-              label: 'Resolve Complaint',
+              label: t('complaints.actions.resolve'),
               icon: CheckCircle2,
               tone: 'success',
               divider: true,
@@ -331,7 +344,7 @@ const Complaints = () => {
                 }),
             },
             {
-              label: 'Reopen Complaint',
+              label: t('complaints.actions.reopen'),
               icon: RotateCcw,
               tone: 'warning',
               divider: true,
@@ -344,7 +357,7 @@ const Complaints = () => {
                 }),
             },
             {
-              label: 'Delete Complaint',
+              label: t('complaints.actions.delete'),
               icon: Trash2,
               tone: 'danger',
               onClick: () =>
@@ -361,11 +374,11 @@ const Complaints = () => {
   ];
 
   const confirmTitleMap = {
-    acknowledge: 'Acknowledge Complaint',
-    resolve: 'Resolve Complaint',
-    reopen: 'Reopen Complaint',
-    escalate: 'Escalate Complaint',
-    delete: 'Delete Complaint',
+    acknowledge: t('complaints.confirm.acknowledge'),
+    resolve: t('complaints.confirm.resolve'),
+    reopen: t('complaints.confirm.reopen'),
+    escalate: t('complaints.confirm.escalate'),
+    delete: t('complaints.confirm.delete'),
   };
 
   const isDelete = confirmState.actionType === 'delete';
@@ -373,8 +386,8 @@ const Complaints = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Complaint Management"
-        subtitle="Review, assign, escalate & resolve customer complaints across bookings and services"
+        title={t('complaints.title')}
+        subtitle={t('complaints.subtitle')}
       />
 
       {errorMsg && (
@@ -388,37 +401,37 @@ const Complaints = () => {
 
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
         <StatCard
-          title="Total Complaints"
+          title={t('complaints.stats.total')}
           value={summary.total}
           icon={Inbox}
           color="emerald"
         />
         <StatCard
-          title="Submitted"
+          title={t('complaints.stats.submitted')}
           value={summary.submitted}
           icon={MessageSquareWarning}
           color="sky"
         />
         <StatCard
-          title="Under Review"
+          title={t('complaints.stats.underReview')}
           value={summary.under_review}
           icon={Clock}
           color="amber"
         />
         <StatCard
-          title="Visit Required"
+          title={t('complaints.stats.visitRequired')}
           value={summary.technician_visit_required}
           icon={Wrench}
           color="amber"
         />
         <StatCard
-          title="Resolved"
+          title={t('complaints.stats.resolved')}
           value={summary.resolved}
           icon={CheckCircle2}
           color="emerald"
         />
         <StatCard
-          title="Reopened"
+          title={t('complaints.stats.reopened')}
           value={summary.reopened}
           icon={RotateCcw}
           color="violet"
@@ -429,9 +442,9 @@ const Complaints = () => {
         columns={columns}
         data={complaints}
         loading={loading}
-        loadingText="Loading complaints..."
+        loadingText={t('complaints.loading')}
         minTableWidth="min-w-[1100px]"
-        emptyMessage="No complaints match your search or filters."
+        emptyMessage={t('complaints.empty')}
         onRowClick={(row) => setSelectedComplaintId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
@@ -444,13 +457,13 @@ const Complaints = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by ticket ID, customer name, subject or description..."
+                placeholder={t('complaints.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2"> <select
-              aria-label="Filter by status"
+              aria-label={t('complaints.filterStatusAria')}
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -458,10 +471,10 @@ const Complaints = () => {
               }}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
             >
-              <option value="All">All Status</option>
+              <option value="All">{t('complaints.allStatus')}</option>
               {COMPLAINT_STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`complaints.statusOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
@@ -472,7 +485,7 @@ const Complaints = () => {
           currentPage,
           pageSize,
           totalItems: pagination.total,
-          itemLabel: 'tickets',
+          itemLabel: t('complaints.itemLabel'),
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
             setPageSize(nextSize);
@@ -530,23 +543,27 @@ const Complaints = () => {
                   ? 'warning'
                   : 'primary'
           }
-          title={confirmTitleMap[confirmState.actionType] || 'Update Complaint'}
+          title={confirmTitleMap[confirmState.actionType] || t('complaints.confirm.updateFallback')}
           description={
             confirmState.complaint
               ? isDelete
-                ? `Are you sure you want to permanently delete complaint ${confirmState.complaint.id} (${confirmState.complaint.customerName})?`
+                ? t('complaints.confirm.deleteDesc')
+                  .replace('{id}', confirmState.complaint.id)
+                  .replace('{name}', confirmState.complaint.customerName)
                 : `${confirmTitleMap[confirmState.actionType]} ${confirmState.complaint.id} (${confirmState.complaint.customerName}).`
               : ''
           }
-          confirmLabel={confirmTitleMap[confirmState.actionType] || 'Confirm'}
+          confirmLabel={confirmTitleMap[confirmState.actionType] || t('complaints.confirm.confirmFallback')}
           showReasonInput={!isDelete}
           reasonRequired={
             confirmState.actionType === 'resolve' || confirmState.actionType === 'reopen'
           }
           reasonLabel={
-            confirmState.actionType === 'resolve' ? 'Resolution Notes' : 'Status Note'
+            confirmState.actionType === 'resolve'
+              ? t('complaints.confirm.reasonLabelResolve')
+              : t('complaints.confirm.reasonLabelNote')
           }
-          reasonPlaceholder="Enter resolution or status update details..."
+          reasonPlaceholder={t('complaints.confirm.reasonPlaceholder')}
         />
       )}
     </div>

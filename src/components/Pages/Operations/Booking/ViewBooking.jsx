@@ -14,6 +14,7 @@ import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getServiceById } from '../../../Redux/Services/bookingServices';
 import { mapApiService } from './serviceHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const ViewBooking = ({
   booking,
@@ -23,6 +24,7 @@ const ViewBooking = ({
   onComplete,
   onDelete,
 }) => {
+  const { t } = useTranslation();
   const [drawerTab, setDrawerTab] = useState(initialTab);
   const [freshService, setFreshService] = useState(booking);
   const [loading, setLoading] = useState(false);
@@ -80,7 +82,7 @@ const ViewBooking = ({
               <StatusBadge status={active.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              Month {active.monthIndex} / 12 · Due {active.dueWindowStart} to {active.dueWindowEnd} ·{' '}
+              {t('bookings.monthLabel')} {active.monthIndex} / 12 · {t('bookings.view.dueLabel')} {active.dueWindowStart} {t('bookings.toLabel')} {active.dueWindowEnd} ·{' '}
               {active.subscriptionId}
             </p>
           </div>
@@ -90,8 +92,8 @@ const ViewBooking = ({
       <div className="flex flex-col h-full">
         <div className="px-5 pt-2 border-b border-slate-200 flex items-center gap-5 overflow-x-auto bg-white shrink-0">
           {[
-            { key: 'details', label: 'Visit Details' },
-            { key: 'report', label: 'Service Report & Photos' },
+            { key: 'details', label: t('bookings.view.tabDetails') },
+            { key: 'report', label: t('bookings.view.tabReport') },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -109,7 +111,7 @@ const ViewBooking = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
           {loading && (
             <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-              <Loader variant="inline" size="sm" text="Refreshing service visit details..." />
+              <Loader variant="inline" size="sm" text={t('bookings.view.refreshingDetails')} />
             </div>
           )}
 
@@ -118,53 +120,53 @@ const ViewBooking = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-[#00397F]" />
-                  Visit Schedule &amp; Technician
+                  {t('bookings.view.visitScheduleTech')}
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
-                    <span className="text-slate-400 block">Service Month</span>
-                    <span className="font-bold text-slate-900">Month {active.monthIndex} of 12</span>
+                    <span className="text-slate-400 block">{t('bookings.view.serviceMonth')}</span>
+                    <span className="font-bold text-slate-900">{t('bookings.monthLabel')} {active.monthIndex} {t('bookings.view.of12')}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Due Window</span>
+                    <span className="text-slate-400 block">{t('bookings.view.dueWindow')}</span>
                     <span className="font-semibold text-slate-800">
                       {active.dueWindowStart || '—'} → {active.dueWindowEnd || '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Reschedules</span>
+                    <span className="text-slate-400 block">{t('bookings.view.reschedules')}</span>
                     <span className="font-semibold text-slate-800">
-                      {active.rescheduleCount} / {active.maxReschedules} used
+                      {active.rescheduleCount} / {active.maxReschedules} {t('bookings.view.usedSuffix')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Scheduled Date</span>
+                    <span className="text-slate-400 block">{t('bookings.view.scheduledDate')}</span>
                     <span className="font-semibold text-[#00397F]">
-                      {active.scheduledDate || 'Not scheduled'}
+                      {active.scheduledDate || t('bookings.notScheduledText')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Time Slot</span>
+                    <span className="text-slate-400 block">{t('bookings.view.timeSlot')}</span>
                     <span className="font-semibold text-slate-800">
                       {active.scheduledSlot || active.preferredSlot || '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Assigned Technician</span>
+                    <span className="text-slate-400 block">{t('bookings.view.assignedTechnician')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
                       <UserCog className="w-3.5 h-3.5 text-sky-600" />
-                      {active.technicianName}
+                      {active.technicianRawId ? active.technicianName : t('bookings.unassigned')}
                     </span>
                   </div>
                 </div>
                 {active.rescheduleReason && (
                   <p className="pt-2 border-t border-slate-100 text-slate-600">
-                    <strong>Reschedule Reason:</strong> {active.rescheduleReason}
+                    <strong>{t('bookings.view.rescheduleReason')}:</strong> {active.rescheduleReason}
                   </p>
                 )}
                 {active.missedOrCancelReason && (
                   <p className="pt-2 border-t border-rose-100 text-rose-700">
-                    <strong>Reason:</strong> {active.missedOrCancelReason}
+                    <strong>{t('bookings.view.reason')}:</strong> {active.missedOrCancelReason}
                   </p>
                 )}
               </div>
@@ -172,17 +174,17 @@ const ViewBooking = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#00397F]" />
-                  Customer Details
+                  {t('bookings.view.customerDetails')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-slate-400 block">Customer</span>
+                    <span className="text-slate-400 block">{t('bookings.view.customer')}</span>
                     <span className="font-semibold text-slate-800">
                       {active.customerName} ({active.customerId})
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Mobile</span>
+                    <span className="text-slate-400 block">{t('bookings.view.mobile')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
                       <Phone className="w-3.5 h-3.5 text-[#00397F]" />
                       {active.customerMobile}
@@ -194,18 +196,18 @@ const ViewBooking = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#00397F]" />
-                  Property Address
+                  {t('bookings.view.propertyAddress')}
                 </h3>
                 <p className="font-semibold text-slate-800">{active.siteName}</p>
                 <p className="text-slate-600 inline-flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-[#00397F] shrink-0" />
                   <span>
-                    {active.propertyAddress} · Zone: {active.zone}
+                    {active.propertyAddress} · {t('bookings.view.zone')}: {active.zone}
                   </span>
                 </p>
                 {active.accessInstructions && (
                   <p className="text-slate-500 pt-1 border-t border-slate-100">
-                    <strong className="text-slate-600">Access:</strong> {active.accessInstructions}
+                    <strong className="text-slate-600">{t('bookings.view.access')}:</strong> {active.accessInstructions}
                   </p>
                 )}
               </div>
@@ -213,23 +215,23 @@ const ViewBooking = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Sun className="w-3.5 h-3.5 text-amber-500" />
-                  Solar Installation Details
+                  {t('bookings.view.solarDetails')}
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   <div>
-                    <span className="text-slate-400 block">Installation</span>
+                    <span className="text-slate-400 block">{t('bookings.view.installation')}</span>
                     <span className="font-semibold text-slate-800">
                       {active.installationName || active.installationId}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Panels / Capacity</span>
+                    <span className="text-slate-400 block">{t('bookings.view.panelsCapacity')}</span>
                     <span className="font-semibold text-slate-800">
-                      {active.panels} panels · {active.capacityKw}
+                      {active.panels} {t('bookings.panelsShort')} · {active.capacityKw}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Panel Make</span>
+                    <span className="text-slate-400 block">{t('bookings.view.panelMake')}</span>
                     <span className="font-semibold text-slate-800">
                       {active.panelMakeModel || '—'}
                     </span>
@@ -240,15 +242,15 @@ const ViewBooking = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00397F]" />
-                  Subscription
+                  {t('bookings.view.subscription')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-slate-400 block">Subscription Number</span>
+                    <span className="text-slate-400 block">{t('bookings.view.subscriptionNumber')}</span>
                     <span className="font-semibold text-slate-800">{active.subscriptionId}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Plan Name</span>
+                    <span className="text-slate-400 block">{t('bookings.view.planName')}</span>
                     <span className="font-semibold text-slate-800">{active.planName}</span>
                   </div>
                 </div>
@@ -263,7 +265,7 @@ const ViewBooking = ({
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                     >
                       <UserCog className="w-3.5 h-3.5" />
-                      <span>{active.technicianRawId ? 'Reschedule / Reassign' : 'Assign / Schedule'}</span>
+                      <span>{active.technicianRawId ? t('bookings.rescheduleReassign') : t('bookings.assignSchedule')}</span>
                     </button>
                   )}
                   {canModify && onComplete && (
@@ -273,7 +275,7 @@ const ViewBooking = ({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 text-xs font-semibold text-[#00397F] cursor-pointer"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Complete Visit</span>
+                      <span>{t('bookings.completeVisit')}</span>
                     </button>
                   )}
                   {onDelete && (
@@ -283,7 +285,7 @@ const ViewBooking = ({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
-                      <span>Delete Visit</span>
+                      <span>{t('bookings.deleteVisit')}</span>
                     </button>
                   )}
                 </div>
@@ -296,38 +298,38 @@ const ViewBooking = ({
               {report.safetyFlag && (
                 <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 flex items-center gap-2 text-rose-700 font-medium">
                   <ShieldAlert className="w-4 h-4 shrink-0" />
-                  <span>Safety issue flagged on this service report.</span>
+                  <span>{t('bookings.view.safetyIssueFlag')}</span>
                 </div>
               )}
 
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <FileText className="w-3.5 h-3.5 text-[#00397F]" />
-                  Inspection Summary
+                  {t('bookings.view.inspectionSummary')}
                 </h3>
                 {!report.completedAt && !report.inspectionNotes ? (
                   <p className="text-slate-500">
-                    Service report has not been submitted yet.
+                    {t('bookings.view.noReportYet')}
                   </p>
                 ) : (
                   <div className="space-y-2 text-slate-700">
                     <div>
-                      <span className="text-slate-400 block">Completed At</span>
+                      <span className="text-slate-400 block">{t('bookings.view.completedAt')}</span>
                       <span className="font-semibold text-slate-800">{report.completedAt || '—'}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block">Inspection Notes</span>
+                      <span className="text-slate-400 block">{t('bookings.view.inspectionNotes')}</span>
                       <p>{report.inspectionNotes || '—'}</p>
                     </div>
                     {report.recommendations && (
                       <div>
-                        <span className="text-slate-400 block">Recommendations</span>
+                        <span className="text-slate-400 block">{t('bookings.view.recommendations')}</span>
                         <p>{report.recommendations}</p>
                       </div>
                     )}
                     {report.partsRequired && (
                       <div>
-                        <span className="text-slate-400 block">Parts Required</span>
+                        <span className="text-slate-400 block">{t('bookings.view.partsRequired')}</span>
                         <p>{report.partsRequired}</p>
                       </div>
                     )}
@@ -338,7 +340,7 @@ const ViewBooking = ({
               {(report.checklist || []).length > 0 && (
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Checklist ({report.checklist.length})
+                    {t('bookings.view.checklist')} ({report.checklist.length})
                   </h3>
                   <div className="divide-y divide-slate-100">
                     {report.checklist.map((item, idx) => (
@@ -354,11 +356,11 @@ const ViewBooking = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   {
-                    title: 'Before Photos',
+                    title: t('bookings.view.beforePhotos'),
                     items: report.beforePhotos || []
                   },
                   {
-                    title: 'After Photos',
+                    title: t('bookings.view.afterPhotos'),
                     items: report.afterPhotos || []
                   },
                 ].map(({ title, items }) => (
@@ -371,7 +373,7 @@ const ViewBooking = ({
                       {title} ({items.length})
                     </h3>
                     {items.length === 0 ? (
-                      <p className="text-slate-400">No photos uploaded.</p>
+                      <p className="text-slate-400">{t('bookings.view.noPhotosUploaded')}</p>
                     ) : (
                       <div className="grid grid-cols-2 gap-2">
                         {items.map((photo, idx) => (

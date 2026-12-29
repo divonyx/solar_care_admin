@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 
 const ViewServiceReport = ({
@@ -21,6 +22,7 @@ const ViewServiceReport = ({
   onCreateFollowUp,
   onRequestQuotation,
 }) => {
+  const { t } = useTranslation();
   const [drawerTab, setDrawerTab] = useState(initialTab);
   const [photoCompareSplit, setPhotoCompareSplit] = useState(50);
 
@@ -45,7 +47,7 @@ const ViewServiceReport = ({
               <StatusBadge status={report.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              Service {report.serviceId} · {report.propertyName} · Submitted {report.submissionDate}
+              {t('serviceReports.view.serviceLabel')} {report.serviceId} · {report.propertyName} · {t('serviceReports.view.submittedLabel')} {report.submissionDate}
             </p>
           </div>
         </div>
@@ -59,7 +61,7 @@ const ViewServiceReport = ({
               className="inline-flex items-center gap-1 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Approve</span>
+              <span>{t('serviceReports.view.approve')}</span>
             </button>
           )}
           <button
@@ -68,7 +70,7 @@ const ViewServiceReport = ({
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
           >
             <FileEdit className="w-3.5 h-3.5" />
-            <span>Correction</span>
+            <span>{t('serviceReports.view.correction')}</span>
           </button>
         </div>
       }
@@ -78,15 +80,15 @@ const ViewServiceReport = ({
           {[
             {
               key: 'report',
-              label: 'Report & Checklist'
+              label: t('serviceReports.view.tabReport')
             },
             {
               key: 'photos',
-              label: 'Before & After Photos'
+              label: t('serviceReports.view.tabPhotos')
             },
             {
               key: 'audit',
-              label: `Audit & Originals (${(report.auditLog || []).length})`
+              label: `${t('serviceReports.view.tabAudit')} (${(report.auditLog || []).length})`
             },
           ].map((tab) => (
             <button
@@ -112,8 +114,8 @@ const ViewServiceReport = ({
                     <div>
                       <span className="font-bold block">
                         {report.safetyFlag
-                          ? 'Safety Issue Flagged for Supervisor Review'
-                          : 'Follow-up Quotation Required'}
+                          ? t('serviceReports.view.safetyFlagTitle')
+                          : t('serviceReports.view.quoteRequiredTitle')}
                       </span>
                       <span className="text-amber-800">{report.followUpRequirement}</span>
                     </div>
@@ -124,14 +126,14 @@ const ViewServiceReport = ({
                       onClick={() => onCreateFollowUp?.(report)}
                       className="rounded-lg bg-amber-600 hover:bg-amber-700 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
                     >
-                      Create Follow-up Job
+                      {t('serviceReports.view.createFollowUpJob')}
                     </button>
                     <button
                       type="button"
                       onClick={() => onRequestQuotation?.(report)}
                       className="rounded-lg border border-amber-400 bg-white hover:bg-amber-100 px-2.5 py-1.5 text-xs font-semibold text-amber-900 cursor-pointer"
                     >
-                      Request Quote
+                      {t('serviceReports.view.requestQuote')}
                     </button>
                   </div>
                 </div>
@@ -141,7 +143,7 @@ const ViewServiceReport = ({
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 space-y-1">
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                     <User className="w-3.5 h-3.5 text-[#00397F]" />
-                    Customer Details
+                    {t('serviceReports.view.customerDetails')}
                   </h3>
                   <p className="font-bold text-slate-900">{report.customerName}</p>
                   <p className="text-slate-500">{report.customerMobile}</p>
@@ -150,22 +152,22 @@ const ViewServiceReport = ({
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 space-y-1">
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                     <Building2 className="w-3.5 h-3.5 text-sky-600" />
-                    Property Details
+                    {t('serviceReports.view.propertyDetails')}
                   </h3>
                   <p className="font-bold text-slate-900">{report.propertyName}</p>
                   <p className="text-slate-500">
-                    {report.panels} panels · {report.category}
+                    {report.panels} {t('serviceReports.panelsShort')} · {report.category}
                   </p>
                 </div>
 
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 space-y-1">
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
                     <UserCog className="w-3.5 h-3.5 text-amber-600" />
-                    Technician Info
+                    {t('serviceReports.view.technicianInfo')}
                   </h3>
                   <p className="font-bold text-slate-900">{report.technicianName}</p>
                   <p className="text-slate-500">
-                    Service: {report.serviceDate} · Submitted: {report.submissionDate}
+                    {t('serviceReports.view.serviceLabel')}: {report.serviceDate} · {t('serviceReports.view.submittedLabel')}: {report.submissionDate}
                   </p>
                 </div>
               </div>
@@ -173,7 +175,7 @@ const ViewServiceReport = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <ClipboardCheck className="w-3.5 h-3.5 text-[#00397F]" />
-                  Completed Service Cleaning Checklist
+                  {t('serviceReports.view.checklistTitle')}
                 </h3>
                 <div className="divide-y divide-slate-100">
                   {report.checklist.map((item) => (
@@ -200,14 +202,14 @@ const ViewServiceReport = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-1.5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Panel Condition Observations
+                    {t('serviceReports.view.panelObservations')}
                   </h3>
                   <p className="text-slate-700 leading-relaxed">{report.panelObservations}</p>
                 </div>
 
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-1.5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Inverter Status Observations
+                    {t('serviceReports.view.inverterObservations')}
                   </h3>
                   <p className="text-slate-700 leading-relaxed">{report.inverterObservations}</p>
                 </div>
@@ -217,7 +219,7 @@ const ViewServiceReport = ({
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-1.5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <Wrench className="w-3.5 h-3.5 text-sky-600" />
-                    Technician Notes
+                    {t('serviceReports.view.technicianNotes')}
                   </h3>
                   <p className="text-slate-700 leading-relaxed">{report.technicianNotes}</p>
                   <p className="text-[11px] font-semibold text-[#00397F] pt-1">
@@ -228,11 +230,11 @@ const ViewServiceReport = ({
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-1.5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                    Recommendations & Follow-up
+                    {t('serviceReports.view.recommendationsFollowUp')}
                   </h3>
                   <p className="text-slate-700 leading-relaxed">{report.recommendations}</p>
                   <p className="text-[11px] font-semibold text-slate-600 pt-1">
-                    Follow-up: {report.followUpRequirement || 'None required'}
+                    {t('serviceReports.view.followUpLabel')}: {report.followUpRequirement || t('serviceReports.view.noneRequired')}
                   </p>
                 </div>
               </div>
@@ -242,7 +244,7 @@ const ViewServiceReport = ({
                   <User className="w-4 h-4 text-[#00397F]" />
                   <div>
                     <p className="font-bold text-slate-800">
-                      Customer Acknowledgement / Signature / OTP
+                      {t('serviceReports.view.customerAck')}
                     </p>
                     <p className="text-slate-500">{report.customerAcknowledgement}</p>
                   </div>
@@ -267,7 +269,7 @@ const ViewServiceReport = ({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
                   >
                     <ShieldAlert className="w-3.5 h-3.5" />
-                    <span>Flag Safety Issue</span>
+                    <span>{t('serviceReports.view.flagSafetyIssue')}</span>
                   </button>
                 )}
                 <button
@@ -276,7 +278,7 @@ const ViewServiceReport = ({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 px-3 py-1.5 text-xs font-semibold text-sky-800 cursor-pointer"
                 >
                   <FilePlus2 className="w-3.5 h-3.5" />
-                  <span>Create Follow-up Job</span>
+                  <span>{t('serviceReports.view.createFollowUpJob')}</span>
                 </button>
                 <button
                   type="button"
@@ -284,7 +286,7 @@ const ViewServiceReport = ({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800 cursor-pointer"
                 >
                   <Receipt className="w-3.5 h-3.5" />
-                  <span>Request Quotation</span>
+                  <span>{t('serviceReports.view.requestQuotation')}</span>
                 </button>
               </div>
             </>
@@ -296,10 +298,10 @@ const ViewServiceReport = ({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <Images className="w-3.5 h-3.5 text-[#00397F]" />
-                    Before / After Visual Comparison
+                    {t('serviceReports.view.beforeAfterCompare')}
                   </h3>
                   <span className="text-[11px] text-slate-500">
-                    Drag slider ({photoCompareSplit}% Clean)
+                    {t('serviceReports.view.dragSlider')} ({photoCompareSplit}% {t('serviceReports.view.cleanSuffix')})
                   </span>
                 </div>
 
@@ -373,10 +375,10 @@ const ViewServiceReport = ({
                   </div>
 
                   <span className="absolute top-3 left-3 rounded-full bg-emerald-600/90 text-white text-[11px] font-bold px-2.5 py-0.5">
-                    AFTER · Clean
+                    {t('serviceReports.view.afterBadge')}
                   </span>
                   <span className="absolute top-3 right-3 rounded-full bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-0.5">
-                    BEFORE · Soiled
+                    {t('serviceReports.view.beforeBadge')}
                   </span>
                   <div
                     className="absolute inset-y-0 w-0.5 bg-white shadow"
@@ -398,7 +400,7 @@ const ViewServiceReport = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
                   <span className="text-xs font-bold text-slate-800 block">
-                    Before-Service Photos ({report.beforePhotos.length})
+                    {t('serviceReports.view.beforePhotosTitle')} ({report.beforePhotos.length})
                   </span>
                   {report.beforePhotos.map((photo) => (
                     <div
@@ -413,7 +415,7 @@ const ViewServiceReport = ({
 
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
                   <span className="text-xs font-bold text-slate-800 block">
-                    After-Service Photos ({report.afterPhotos.length})
+                    {t('serviceReports.view.afterPhotosTitle')} ({report.afterPhotos.length})
                   </span>
                   {report.afterPhotos.map((photo) => (
                     <div
@@ -433,11 +435,11 @@ const ViewServiceReport = ({
             <div className="space-y-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <History className="w-3.5 h-3.5" />
-                Report Review & Correction Audit Trail (Originals Preserved)
+                {t('serviceReports.view.auditTitle')}
               </h3>
               {(report.auditLog || []).length === 0 ? (
                 <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                  No corrections or reviews recorded yet.
+                  {t('serviceReports.view.noAuditLogs')}
                 </p>
               ) : (
                 report.auditLog.map((log, idx) => (
@@ -452,7 +454,7 @@ const ViewServiceReport = ({
                     <p className="text-slate-700">{log.note}</p>
                     {log.originalValue && (
                       <p className="text-[11px] text-slate-500 bg-slate-50 rounded p-2 mt-1 border border-slate-200/60">
-                        <strong className="text-slate-700">Preserved Original:</strong>{' '}
+                        <strong className="text-slate-700">{t('serviceReports.view.preservedOriginal')}:</strong>{' '}
                         {log.originalValue}
                       </p>
                     )}

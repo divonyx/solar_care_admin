@@ -12,6 +12,7 @@ import Card from '../../UI/Card';
 import PageHeader from '../../UI/PageHeader';
 import { changePassword, fetchProfile, updateProfile } from '../../Redux/Slice/authSlice';
 import { LANGUAGE_LABELS, resolveProfileImageUrl } from '../../../utils/auth';
+import { useTranslation } from '../../../i18n/languageContextValue';
 
 const getInitials = (name = 'A') =>
   String(name)
@@ -33,6 +34,7 @@ const formatDate = (iso) => {
 };
 
 const Profile = () => {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const { admin, profileLoading, updateLoading, passwordLoading } = useSelector((state) => state.auth);
 
@@ -90,7 +92,7 @@ const Profile = () => {
     if (!file.type.startsWith('image/')) {
       setProfileErrors((prev) => ({
         ...prev,
-        profile_image: 'Please select a valid image file.'
+        profile_image: t('profile.errors.invalidImage')
       }));
       return;
     }
@@ -105,15 +107,15 @@ const Profile = () => {
     event.preventDefault();
     const errors = {};
     if (!formState.name.trim()) {
-      errors.name = 'Full name is required.';
+      errors.name = t('profile.errors.nameRequired');
     }
     if (!formState.email.trim()) {
-      errors.email = 'Email address is required.';
+      errors.email = t('profile.errors.emailRequired');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.email.trim())) {
-      errors.email = 'Please enter a valid email address.';
+      errors.email = t('profile.errors.invalidEmail');
     }
     if (formState.phone.trim() && !/^\+?\d[\d\s-]{8,14}$/.test(formState.phone.trim())) {
-      errors.phone = 'Please enter a valid phone number.';
+      errors.phone = t('profile.errors.invalidPhone');
     }
 
     if (Object.keys(errors).length > 0) {
@@ -139,9 +141,9 @@ const Profile = () => {
         setLocalPreview('');
       }
       setImageError(false);
-      toast.success(res?.message || 'Profile updated successfully.');
+      toast.success(res?.message || t('profile.toasts.profileUpdated'));
     } catch (errMessage) {
-      toast.error(typeof errMessage === 'string' ? errMessage : 'Failed to update profile.');
+      toast.error(typeof errMessage === 'string' ? errMessage : t('profile.errors.updateProfileFailed'));
     }
   };
 
@@ -150,17 +152,17 @@ const Profile = () => {
     const errors = {};
 
     if (!passwordForm.current_password) {
-      errors.current_password = 'Current password is required.';
+      errors.current_password = t('profile.errors.currentRequired');
     }
     if (!passwordForm.new_password) {
-      errors.new_password = 'New password is required.';
+      errors.new_password = t('profile.errors.newRequired');
     } else if (passwordForm.new_password.length < 8) {
-      errors.new_password = 'New password must be at least 8 characters.';
+      errors.new_password = t('profile.errors.newMinLength');
     }
     if (!passwordForm.confirm_password) {
-      errors.confirm_password = 'Confirm password is required.';
+      errors.confirm_password = t('profile.errors.confirmRequired');
     } else if (passwordForm.new_password !== passwordForm.confirm_password) {
-      errors.confirm_password = 'New password and confirm password do not match.';
+      errors.confirm_password = t('profile.errors.confirmMismatch');
     }
 
     setPasswordApiError('');
@@ -177,9 +179,9 @@ const Profile = () => {
         new_password: '',
         confirm_password: '',
       });
-      toast.success(res?.message || 'Password changed successfully.');
+      toast.success(res?.message || t('profile.toasts.passwordChanged'));
     } catch (errMessage) {
-      const msg = typeof errMessage === 'string' ? errMessage : 'Failed to change password.';
+      const msg = typeof errMessage === 'string' ? errMessage : t('profile.errors.changePasswordFailed');
       const lower = msg.toLowerCase();
       if (lower.includes('current')) {
         setPasswordErrors({ current_password: msg });
@@ -198,8 +200,8 @@ const Profile = () => {
     <div className="space-y-5">
       <PageHeader
         icon={User}
-        title="My Profile"
-        subtitle="Manage your account details, profile photo, preferred language & password"
+        title={t('profile.title')}
+        subtitle={t('profile.subtitle')}
       />
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-5 sm:p-6">
@@ -210,7 +212,7 @@ const Profile = () => {
                 {displayAvatarUrl ? (
                   <img
                     src={displayAvatarUrl}
-                    alt={formState.name || 'Admin'}
+                    alt={formState.name || t('profile.adminFallback')}
                     onError={() => setImageError(true)}
                     className="w-full h-full object-cover"
                   />
@@ -221,7 +223,7 @@ const Profile = () => {
                 )}
               </div>
               <label
-                title="Change profile photo"
+                title={t('profile.changePhotoTitle')}
                 className="absolute -bottom-0.5 -right-0.5 w-8 h-8 rounded-full bg-[#00397F] hover:bg-[#002B61] text-white flex items-center justify-center shadow-md ring-2 ring-white cursor-pointer transition-colors"
               >
                 <Camera className="w-4 h-4" />
@@ -237,7 +239,7 @@ const Profile = () => {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg sm:text-xl font-bold text-slate-900 truncate">
-                  {admin?.name || formState.name || 'Admin'}
+                  {admin?.name || formState.name || t('profile.adminFallback')}
                 </h2>
               </div>
               <p className="text-xs sm:text-sm text-slate-500 mt-1 truncate">
@@ -246,13 +248,13 @@ const Profile = () => {
               </p>
               <div className="flex flex-wrap items-center gap-3 mt-1.5 text-[11.5px] text-slate-400">
                 <span>
-                  Language:{' '}
+                  {t('profile.languageLabel')}{' '}
                   <strong className="text-slate-600">
                     {LANGUAGE_LABELS[admin?.preferred_language] || 'English'}
                   </strong>
                 </span>
                 <span>•</span>
-                <span>Joined: {formatDate(admin?.created_at)}</span>
+                <span>{t('profile.joinedLabel')} {formatDate(admin?.created_at)}</span>
               </div>
             </div>
           </div>
@@ -260,7 +262,7 @@ const Profile = () => {
           {profileLoading && (
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 shrink-0">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              Refreshing...
+              {t('profile.refreshing')}
             </span>
           )}
         </div>
@@ -274,8 +276,8 @@ const Profile = () => {
         >
           <Card
             icon={User}
-            title="Personal Information"
-            subtitle="Update your name, contact details, preferred language & profile photo"
+            title={t('profile.personalInfo.title')}
+            subtitle={t('profile.personalInfo.subtitle')}
             action={
               <button
                 type="submit"
@@ -287,13 +289,15 @@ const Profile = () => {
                 ) : (
                   <Save className="w-4 h-4" />
                 )}
-                <span>{updateLoading ? 'Saving...' : 'Save Changes'}</span>
+                <span>{updateLoading ? t('profile.personalInfo.saving') : t('profile.personalInfo.saveBtn')}</span>
               </button>
             }
           >
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-medium text-slate-700 mb-1.5">Full Name *</label>
+                <label className="block font-medium text-slate-700 mb-1.5">
+                  {t('profile.personalInfo.fullNameLabel')}
+                </label>
                 <div className="relative flex items-center">
                   <User className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
                   <input
@@ -310,7 +314,7 @@ const Profile = () => {
                           name: ''
                         }));
                     }}
-                    placeholder="Super Admin"
+                    placeholder={t('profile.personalInfo.fullNamePlaceholder')}
                     className={`w-full rounded-lg border pl-9 pr-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`}
                   />
                 </div>
@@ -320,7 +324,9 @@ const Profile = () => {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1.5">Phone Number</label>
+                <label className="block font-medium text-slate-700 mb-1.5">
+                  {t('profile.personalInfo.phoneLabel')}
+                </label>
                 <div className="relative flex items-center">
                   <Phone className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
                   <input
@@ -347,7 +353,9 @@ const Profile = () => {
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1.5">Email Address *</label>
+                <label className="block font-medium text-slate-700 mb-1.5">
+                  {t('profile.personalInfo.emailLabel')}
+                </label>
                 <div className="relative flex items-center">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
                   <input
@@ -375,7 +383,7 @@ const Profile = () => {
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1.5">
-                  Preferred Language
+                  {t('profile.personalInfo.preferredLanguageLabel')}
                 </label>
                 <div className="relative flex items-center">
                   <Globe className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
@@ -389,20 +397,20 @@ const Profile = () => {
                     }
                     className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 focus:border-[#00397F] focus:outline-none focus:ring-2 focus:ring-[#00397F]/15"
                   >
-                    <option value="en">English (en)</option>
-                    <option value="hi">Hindi (hi)</option>
-                    <option value="gu">Gujarati (gu)</option>
+                    <option value="en">{t('profile.personalInfo.langEn')}</option>
+                    <option value="hi">{t('profile.personalInfo.langHi')}</option>
+                    <option value="gu">{t('profile.personalInfo.langGu')}</option>
                   </select>
                 </div>
               </div>
 
               <div className="sm:col-span-2 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <div className="text-slate-500">
-                  <p className="font-medium text-slate-700">Profile Photo</p>
+                  <p className="font-medium text-slate-700">{t('profile.personalInfo.profilePhotoLabel')}</p>
                   <p className="text-[11.5px] text-slate-400 mt-0.5">
                     {profileImageFile
-                      ? `Selected: ${profileImageFile.name}`
-                      : 'JPG, PNG or WebP recommended.'}
+                      ? `${t('profile.personalInfo.selectedFile')} ${profileImageFile.name}`
+                      : t('profile.personalInfo.photoHint')}
                   </p>
                   {profileErrors.profile_image && (
                     <p className="mt-1 text-xs text-red-600">{profileErrors.profile_image}</p>
@@ -410,7 +418,7 @@ const Profile = () => {
                 </div>
                 <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer transition-colors">
                   <Camera className="w-3.5 h-3.5 text-[#00397F]" />
-                  <span>Upload Photo</span>
+                  <span>{t('profile.personalInfo.uploadPhotoBtn')}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -430,28 +438,28 @@ const Profile = () => {
         >
           <Card
             icon={Lock}
-            title="Change Password"
-            subtitle="Keep your administrator account secure with a strong password"
+            title={t('profile.password.title')}
+            subtitle={t('profile.password.subtitle')}
           >
             <div className="space-y-3.5 text-xs">
               {[
                 {
                   key: 'current_password',
                   toggleKey: 'current',
-                  label: 'Current Password *',
-                  placeholder: 'Enter current password',
+                  label: t('profile.password.currentLabel'),
+                  placeholder: t('profile.password.currentPlaceholder'),
                 },
                 {
                   key: 'new_password',
                   toggleKey: 'next',
-                  label: 'New Password *',
-                  placeholder: 'Minimum 8 characters',
+                  label: t('profile.password.newLabel'),
+                  placeholder: t('profile.password.newPlaceholder'),
                 },
                 {
                   key: 'confirm_password',
                   toggleKey: 'confirm',
-                  label: 'Confirm New Password *',
-                  placeholder: 'Repeat new password',
+                  label: t('profile.password.confirmLabel'),
+                  placeholder: t('profile.password.confirmPlaceholder'),
                 },
               ].map((field) => {
                 const visible = showPasswords[field.toggleKey];
@@ -488,7 +496,7 @@ const Profile = () => {
                             [field.toggleKey]: !s[field.toggleKey]
                           }))
                         }
-                        aria-label={visible ? 'Hide password' : 'Show password'}
+                        aria-label={visible ? t('profile.password.hidePasswordAria') : t('profile.password.showPasswordAria')}
                         className="absolute right-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                       >
                         {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -513,12 +521,12 @@ const Profile = () => {
                 {passwordLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Updating Password...</span>
+                    <span>{t('profile.password.updating')}</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Update Password</span>
+                    <span>{t('profile.password.updateBtn')}</span>
                   </>
                 )}
               </button>

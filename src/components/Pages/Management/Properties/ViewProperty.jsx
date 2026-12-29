@@ -12,6 +12,7 @@ import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getCustomerInstallations } from '../../../Redux/Services/customerServices';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const capitalize = (val, fallback = 'Active') => {
   if (!val) return fallback;
@@ -20,6 +21,7 @@ const capitalize = (val, fallback = 'Active') => {
 };
 
 const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
+  const { t } = useTranslation();
   const [drawerTab, setDrawerTab] = useState(initialTab);
   const [linkedInstallations, setLinkedInstallations] = useState(
     Array.isArray(property?.installations) ? property.installations : []
@@ -108,7 +110,7 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-sky-700"
           >
-            <span className="hidden sm:inline">View Map</span>
+            <span className="hidden sm:inline">{t('properties.view.viewMap')}</span>
             <ExternalLink className="w-3 h-3" />
           </a>
         </div>
@@ -119,11 +121,11 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
           {[
             {
               key: 'details',
-              label: 'Property & Location',
+              label: t('properties.view.tabDetails'),
             },
             {
               key: 'installations',
-              label: `Linked Installations (${linkedInstallations.length})`,
+              label: `${t('properties.view.tabInstallations')} (${linkedInstallations.length})`,
             },
           ].map((tab) => (
             <button
@@ -146,39 +148,39 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#00397F]" />
-                  Property Information
+                  {t('properties.view.propertyInfo')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Property / Site Name</span>
+                    <span className="text-slate-400 block">{t('properties.view.propertySiteName')}</span>
                     <span className="font-semibold text-slate-800">{property.siteName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Address Label</span>
+                    <span className="text-slate-400 block">{t('properties.view.addressLabel')}</span>
                     <span className="font-semibold text-slate-800">
                       {property.label || property.propertyType || '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Service Zone</span>
+                    <span className="text-slate-400 block">{t('properties.view.serviceZone')}</span>
                     <span className="font-semibold text-slate-800">
                       {property.serviceZone || '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Default Address Status</span>
+                    <span className="text-slate-400 block">{t('properties.view.defaultAddressStatus')}</span>
                     <span className="font-semibold text-slate-800">
-                      {property.isDefault ? 'Default Customer Address' : 'Secondary Property'}
+                      {property.isDefault ? t('properties.view.defaultCustomerAddress') : t('properties.view.secondaryProperty')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Property Status</span>
+                    <span className="text-slate-400 block">{t('properties.view.propertyStatus')}</span>
                     <div className="mt-0.5">
                       <StatusBadge status={property.status} />
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Added On</span>
+                    <span className="text-slate-400 block">{t('properties.view.addedOn')}</span>
                     <span className="font-semibold text-slate-800">{property.createdAt || '—'}</span>
                   </div>
                 </div>
@@ -187,19 +189,19 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#00397F]" />
-                  Owner / Customer Information
+                  {t('properties.view.ownerInfo')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Owner Name</span>
+                    <span className="text-slate-400 block">{t('properties.view.ownerName')}</span>
                     <span className="font-semibold text-slate-800">{property.customerName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Customer ID</span>
+                    <span className="text-slate-400 block">{t('properties.view.customerId')}</span>
                     <span className="font-semibold text-slate-800">{property.customerId}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Owner Mobile</span>
+                    <span className="text-slate-400 block">{t('properties.view.ownerMobile')}</span>
                     <span className="font-semibold text-slate-800">{property.customerMobile}</span>
                   </div>
                 </div>
@@ -209,7 +211,7 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#00397F]" />
-                    Address & Map Location
+                    {t('properties.view.addressMapLocation')}
                   </h3>
                   <a
                     href={mapUrl}
@@ -217,31 +219,31 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800"
                   >
-                    <span>View Map Location</span>
+                    <span>{t('properties.view.viewMapLocation')}</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="sm:col-span-2">
-                    <span className="text-slate-400 block">Full Address</span>
+                    <span className="text-slate-400 block">{t('properties.view.fullAddress')}</span>
                     <span className="font-semibold text-slate-800">
                       {property.address || '—'}
                       {property.locality ? `, ${property.locality}` : ''}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">City, State, PIN Code</span>
+                    <span className="text-slate-400 block">{t('properties.view.cityStatePin')}</span>
                     <span className="font-semibold text-slate-800">
                       {[property.city, property.state].filter(Boolean).join(', ')}
                       {property.pinCode ? ` - ${property.pinCode}` : ''}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Landmark</span>
+                    <span className="text-slate-400 block">{t('properties.view.landmark')}</span>
                     <span className="font-semibold text-slate-800">{property.landmark || '—'}</span>
                   </div>
                   <div className="sm:col-span-2">
-                    <span className="text-slate-400 block">GPS / Map Coordinates</span>
+                    <span className="text-slate-400 block">{t('properties.view.gpsCoords')}</span>
                     <span className="font-semibold text-slate-800">
                       {property.gpsCoords || '—'}
                     </span>
@@ -252,24 +254,24 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-amber-600" />
-                  Site Contact & Access Instructions
+                  {t('properties.view.siteContactAccess')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Contact Person</span>
+                    <span className="text-slate-400 block">{t('properties.view.contactPerson')}</span>
                     <span className="font-semibold text-slate-800">{property.contactPerson}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Site Contact Number</span>
+                    <span className="text-slate-400 block">{t('properties.view.siteContactNumber')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1">
                       <Phone className="w-3.5 h-3.5 text-[#00397F]" />
                       {property.contactPhone}
                     </span>
                   </div>
                   <div className="sm:col-span-2 pt-2 border-t border-slate-100">
-                    <span className="text-slate-400 block">Access Instructions</span>
+                    <span className="text-slate-400 block">{t('properties.view.accessInstructions')}</span>
                     <p className="font-medium text-slate-700 mt-0.5 leading-relaxed">
-                      {property.accessNotes || 'No special site access instructions recorded.'}
+                      {property.accessNotes || t('properties.view.noAccessInstructions')}
                     </p>
                   </div>
                 </div>
@@ -282,10 +284,7 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
               <div className="rounded-xl border border-slate-200/80 bg-slate-100/70 px-3.5 py-2.5 flex items-start justify-between gap-3 text-xs text-slate-600">
                 <div className="flex items-start gap-2">
                   <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                  <span>
-                    Property records the service location. Technical specs (panel brand/model,
-                    inverter, documents &amp; photos) are managed in Solar Installations.
-                  </span>
+                  <span>{t('properties.view.infoBanner')}</span>
                 </div>
                 <button
                   type="button"
@@ -295,7 +294,7 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
                   }}
                   className="shrink-0 font-semibold text-[#00397F] hover:underline whitespace-nowrap cursor-pointer"
                 >
-                  Open Module →
+                  {t('properties.view.openModule')}
                 </button>
               </div>
 
@@ -304,7 +303,7 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
                   <Loader
                     variant="inline"
                     size="sm"
-                    text="Fetching linked solar installations..."
+                    text={t('properties.view.fetchingInstallations')}
                   />
                 </div>
               )}
@@ -312,11 +311,11 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Sun className="w-3.5 h-3.5 text-amber-500" />
-                  Linked Solar Installations ({linkedInstallations.length})
+                  {t('properties.view.linkedSolarInstallations')} ({linkedInstallations.length})
                 </h3>
                 {!instLoading && linkedInstallations.length === 0 ? (
                   <div className="bg-white rounded-xl border border-slate-200/80 p-5 text-center text-xs text-slate-500">
-                    No solar installations linked to this property yet.
+                    {t('properties.view.noInstallations')}
                   </div>
                 ) : (
                   linkedInstallations.map((inst) => (
@@ -332,13 +331,13 @@ const ViewProperty = ({ property, initialTab = 'details', onClose }) => {
                           <StatusBadge status={inst.status || 'Active'} />
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {inst.id} · {inst.installationType} Solar System
+                          {inst.id} · {inst.installationType} {t('properties.view.solarSystem')}
                           {inst.panelMakeModel ? ` · ${inst.panelMakeModel}` : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 text-xs">
                         <span className="font-semibold text-[#00397F] bg-blue-50 border border-blue-200/70 px-2.5 py-1 rounded-lg">
-                          {inst.panelCount} Panels
+                          {inst.panelCount} {t('properties.view.panels')}
                         </span>
                         <span className="font-semibold text-sky-700 bg-sky-50 border border-sky-200/70 px-2.5 py-1 rounded-lg">
                           {inst.capacityKw}

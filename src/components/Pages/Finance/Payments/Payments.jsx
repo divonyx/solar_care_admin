@@ -28,8 +28,10 @@ import {
 import ReconcilePaymentModal from './ReconcilePaymentModal';
 import RefundAdjustmentModal from './RefundAdjustmentModal';
 import ViewPayment from './ViewPayment';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const Payments = () => {
+  const { t } = useTranslation();
   const [payments, setPayments] = useState([]);
   const [summary, setSummary] = useState({
     total_records: 0,
@@ -125,7 +127,7 @@ const Payments = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load payments.';
+        const msg = err.response?.data?.message || err.message || t('payments.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -137,7 +139,7 @@ const Payments = () => {
 
     loadPayments();
     return () => controller.abort();
-  }, [currentPage, pageSize, statusFilter, debouncedSearch, refreshKey]);
+  }, [currentPage, pageSize, statusFilter, debouncedSearch, refreshKey, t]);
 
   const selectedPayment = useMemo(
     () => payments.find((p) => p.rawId === selectedRawId) || null,
@@ -148,11 +150,11 @@ const Payments = () => {
     setSubmitting(true);
     try {
       const res = await reconcilePayment(rawId, payload);
-      toast.success(res?.message || 'Payment reconciliation updated.');
+      toast.success(res?.message || t('payments.reconcileSuccess'));
       setReconcileTarget(null);
       refreshPayments();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to reconcile payment.';
+      const msg = err.response?.data?.message || err.message || t('payments.reconcileFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -164,11 +166,11 @@ const Payments = () => {
     setSubmitting(true);
     try {
       const res = await refundPayment(rawId, payload);
-      toast.success(res?.message || 'Refund / adjustment processed successfully.');
+      toast.success(res?.message || t('payments.refundSuccess'));
       setAdjustModal({ isOpen: false, mode: 'refund', payment: null });
       refreshPayments();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to process refund.';
+      const msg = err.response?.data?.message || err.message || t('payments.refundFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -214,7 +216,7 @@ const Payments = () => {
   const columns = [
     {
       key: 'invoiceNumber',
-      header: 'Invoice #',
+      header: t('payments.colInvoiceNo'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-bold text-slate-800">{row.invoiceNumber}</div>
@@ -224,12 +226,12 @@ const Payments = () => {
     },
     {
       key: 'transactionId',
-      header: 'Transaction ID',
+      header: t('payments.colTransactionId'),
       className: 'text-xs font-mono font-semibold text-slate-700 whitespace-nowrap',
     },
     {
       key: 'customerName',
-      header: 'Customer',
+      header: t('payments.colCustomer'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -239,7 +241,7 @@ const Payments = () => {
     },
     {
       key: 'subscriptionId',
-      header: 'Subscription',
+      header: t('payments.colSubscription'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="text-xs font-semibold text-slate-700">{row.subscriptionId}</div>
@@ -249,47 +251,47 @@ const Payments = () => {
     },
     {
       key: 'paymentDate',
-      header: 'Payment Date',
+      header: t('payments.colPaymentDate'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'paymentMethod',
-      header: 'Method',
+      header: t('payments.colMethod'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'amount',
-      header: 'Amount',
+      header: t('payments.colAmount'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <span className="font-bold text-slate-900">{formatCurrency(row.amount)}</span>
           <span className="block text-[10.5px] text-slate-400">
-            Tax {formatCurrency(row.taxAmount)}
+            {t('payments.taxLabel')} {formatCurrency(row.taxAmount)}
           </span>
         </div>
       ),
     },
     {
       key: 'reconciliationStatus',
-      header: 'Reconciliation',
+      header: t('payments.colReconciliation'),
       render: (row) => <StatusBadge status={row.reconciliationStatus} />,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('payments.colStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.invoiceNumber}`}
+          label={`${t('common.actions')} - ${row.invoiceNumber}`}
           menuWidthClass="min-w-[205px]"
           items={[
             {
-              label: 'View Payment',
+              label: t('payments.viewPayment'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedRawId(row.rawId),
@@ -297,15 +299,15 @@ const Payments = () => {
             {
               label:
                 row.reconciliationStatusRaw === 'reconciled'
-                  ? 'Update Reconciliation'
-                  : 'Reconcile Payment',
+                  ? t('payments.updateReconciliation')
+                  : t('payments.reconcilePayment'),
               icon: ShieldCheck,
               tone: 'success',
               divider: true,
               onClick: () => setReconcileTarget(row),
             },
             {
-              label: 'Record Adjustment',
+              label: t('payments.recordAdjustment'),
               icon: SlidersHorizontal,
               tone: 'info',
               onClick: () =>
@@ -316,7 +318,7 @@ const Payments = () => {
                 }),
             },
             {
-              label: 'Process Refund',
+              label: t('payments.processRefund'),
               icon: RotateCcw,
               tone: 'danger',
               hidden: row.statusRaw !== 'paid' || row.paymentTypeRaw !== 'payment',
@@ -336,13 +338,13 @@ const Payments = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Payment Management"
-        subtitle="Subscription payment ledger, bank reconciliations & refund adjustments"
+        title={t('payments.title')}
+        subtitle={t('payments.subtitle')}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="tablist"
-              aria-label="Switch between Payments and Invoices"
+              aria-label={t('payments.switchAria')}
               className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1 gap-1"
             >
               <Link
@@ -351,7 +353,7 @@ const Payments = () => {
                 aria-selected="true"
                 className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors bg-[#00397F] text-white shadow-xs"
               >
-                Payments
+                {t('payments.tabPayments')}
               </Link>
               <Link
                 to="/invoices"
@@ -359,7 +361,7 @@ const Payments = () => {
                 aria-selected="false"
                 className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors text-slate-600 hover:text-slate-900 hover:bg-white/80"
               >
-                Invoices
+                {t('payments.tabInvoices')}
               </Link>
             </div>
             <button
@@ -368,7 +370,7 @@ const Payments = () => {
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
             >
               <Download className="w-4 h-4 text-[#00397F]" />
-              <span>Export</span>
+              <span>{t('common.export')}</span>
             </button>
           </div>
         }
@@ -386,41 +388,41 @@ const Payments = () => {
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
         <StatCard
           variant="compact"
-          title="Total Collected"
+          title={t('payments.totalCollected')}
           value={formatCurrency(summary.total_collected)}
-          subtitle={`${summary.total_records} record(s)`}
+          subtitle={`${summary.total_records} ${t('payments.recordsSuffix')}`}
           icon={IndianRupee}
           color="emerald"
         />
         <StatCard
           variant="compact"
-          title="Net Revenue"
+          title={t('payments.netRevenue')}
           value={formatCurrency(summary.net_revenue)}
-          subtitle="After refunds"
+          subtitle={t('payments.afterRefunds')}
           icon={TrendingUp}
           color="sky"
         />
         <StatCard
           variant="compact"
-          title="Total Refunded"
+          title={t('payments.totalRefunded')}
           value={formatCurrency(summary.total_refunded)}
-          subtitle="Processed refunds"
+          subtitle={t('payments.processedRefunds')}
           icon={RotateCcw}
           color="violet"
         />
         <StatCard
           variant="compact"
-          title="Pending Reconciliation"
+          title={t('payments.pendingReconciliation')}
           value={summary.pending_reconciliation}
-          subtitle="Needs verification"
+          subtitle={t('payments.needsVerification')}
           icon={Clock}
           color="amber"
         />
         <StatCard
           variant="compact"
-          title="Reconciled"
+          title={t('payments.reconciled')}
           value={summary.reconciled_count}
-          subtitle="Verified settlements"
+          subtitle={t('payments.verifiedSettlements')}
           icon={CheckCircle2}
           color="emerald"
           className="col-span-2 sm:col-span-1"
@@ -431,9 +433,9 @@ const Payments = () => {
         columns={columns}
         data={payments}
         loading={loading}
-        loadingText="Loading payments..."
+        loadingText={t('payments.loadingList')}
         minTableWidth="min-w-[1180px]"
-        emptyMessage="No payment records match your search or filter."
+        emptyMessage={t('payments.emptyMessage')}
         onRowClick={(row) => setSelectedRawId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
@@ -446,14 +448,14 @@ const Payments = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by invoice #, transaction ID, customer or subscription..."
+                placeholder={t('payments.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex items-center gap-2">
               <select
-                aria-label="Filter by status"
+                aria-label={t('payments.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -461,10 +463,10 @@ const Payments = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="all">All Statuses</option>
+                <option value="all">{t('payments.allStatuses')}</option>
                 {PAYMENT_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`subscriptions.paymentStatusOptions.${opt.value}`, opt.label)}
                   </option>
                 ))}
               </select>

@@ -1,4 +1,5 @@
 import { MENU_ITEMS } from './menuItems';
+import { useTranslation } from '../../i18n/languageContextValue';
 
 const SidebarMenu = ({
     activeKey = 'dashboard',
@@ -8,6 +9,7 @@ const SidebarMenu = ({
     userRole = 'Administrator',
     onSelect,
 }) => {
+    const { t } = useTranslation();
     const visibleItems = MENU_ITEMS.filter(
         (item) => !item.roles || !userRole || item.roles.includes(userRole)
     );
@@ -32,11 +34,13 @@ const SidebarMenu = ({
                     const badgeCount =
                         item.badgeKey === 'notifications' ? notificationCount : item.badge;
 
+                    const label = t(`sidebar.menu.${item.key}`, item.label);
+
                     return (
                         <button
                             key={item.key}
                             type="button"
-                            title={collapsed ? item.label : undefined}
+                            title={collapsed ? label : undefined}
                             onClick={() => onSelect?.(item)}
                             className={`group w-full flex items-center ${collapsed ? 'justify-center px-3' : 'justify-between px-5'
                                 } py-[8.5px] text-[13px] transition-colors cursor-pointer ${isActive
@@ -53,7 +57,7 @@ const SidebarMenu = ({
                                     strokeWidth={1.9}
                                     aria-hidden="true"
                                 />
-                                {!collapsed && <span className="truncate">{item.label}</span>}
+                                {!collapsed && <span className="truncate">{label}</span>}
                             </span>
 
                             {!collapsed && badgeCount > 0 && (

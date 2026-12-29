@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 
-const BRAND_RGB = [0, 57, 127]; // #00397F
+const BRAND_RGB = [0, 57, 127];
 const SLATE_900 = [15, 23, 42];
 const SLATE_600 = [71, 85, 105];
 const SLATE_400 = [148, 163, 184];

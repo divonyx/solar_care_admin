@@ -6,6 +6,7 @@ import {
   TECHNICIAN_STATUS_OPTIONS,
   WEEK_DAYS,
 } from './technicianHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const EMPTY_FORM = {
   name: '',
@@ -33,6 +34,7 @@ const AddTechnician = ({
   submitting = false,
   onSave
 }) => {
+  const { t } = useTranslation();
   const isEdit = Boolean(technician);
 
   const [formState, setFormState] = useState(() =>
@@ -79,7 +81,7 @@ const AddTechnician = ({
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrors((prev) => ({ ...prev, profile_image: 'Please select a valid image file.' }));
+      setErrors((prev) => ({ ...prev, profile_image: t('technicians.form.errValidImage') }));
       return;
     }
     if (localPreview) URL.revokeObjectURL(localPreview);
@@ -130,30 +132,30 @@ const AddTechnician = ({
       .filter(Boolean);
 
     if (!formState.name.trim()) {
-      nextErrors.name = 'Technician name is required.';
+      nextErrors.name = t('technicians.form.errNameRequired');
     }
     if (!formState.phone.trim()) {
-      nextErrors.phone = 'Phone number is required.';
+      nextErrors.phone = t('technicians.form.errPhoneRequired');
     } else if (formState.phone.replace(/\D/g, '').length < 10) {
-      nextErrors.phone = 'Please enter a valid 10-digit phone number.';
+      nextErrors.phone = t('technicians.form.errPhoneInvalid');
     }
     if (
       formState.email.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.email.trim())
     ) {
-      nextErrors.email = 'Please enter a valid email address.';
+      nextErrors.email = t('technicians.form.errEmailInvalid');
     }
     if (zones.length === 0) {
-      nextErrors.service_zones = 'Enter at least one service zone.';
+      nextErrors.service_zones = t('technicians.form.errZonesRequired');
     }
     if (formState.skills.length === 0) {
-      nextErrors.skills = 'Select or add at least one skill.';
+      nextErrors.skills = t('technicians.form.errSkillsRequired');
     }
     if (formState.work_days.length === 0) {
-      nextErrors.work_days = 'Select at least one working day.';
+      nextErrors.work_days = t('technicians.form.errDaysRequired');
     }
     if (!Number(formState.daily_capacity) || Number(formState.daily_capacity) < 1) {
-      nextErrors.daily_capacity = 'Daily capacity must be at least 1.';
+      nextErrors.daily_capacity = t('technicians.form.errCapacityMin');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -205,8 +207,8 @@ const AddTechnician = ({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={isEdit ? UserCog : UserPlus}
-      title={isEdit ? `Edit Technician (${technician.id})` : 'Add New Technician'}
-      subtitle="Configure technician profile, photo, service zones, skills & working hours"
+      title={isEdit ? `${t('technicians.form.editTitle')} (${technician.id})` : t('technicians.form.addTitle')}
+      subtitle={t('technicians.form.subtitle')}
       size="lg"
     >
       <form
@@ -228,9 +230,9 @@ const AddTechnician = ({
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-semibold text-slate-800">Profile Photo</p>
+            <p className="text-xs font-semibold text-slate-800">{t('technicians.form.profilePhoto')}</p>
             <p className="text-[11px] text-slate-500 truncate">
-              {profileImageFile ? profileImageFile.name : 'JPG, PNG or WebP (optional)'}
+              {profileImageFile ? profileImageFile.name : t('technicians.form.photoHint')}
             </p>
             {errors.profile_image && (
               <p className="mt-1 text-xs text-red-600">{errors.profile_image}</p>
@@ -238,7 +240,7 @@ const AddTechnician = ({
           </div>
           <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
             <Camera className="w-3.5 h-3.5 text-[#00397F]" />
-            <span>{displayAvatar ? 'Change' : 'Upload'}</span>
+            <span>{displayAvatar ? t('technicians.form.change') : t('technicians.form.upload')}</span>
             <input
               type="file"
               accept="image/*"
@@ -251,7 +253,7 @@ const AddTechnician = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Technician Name *
+              {t('technicians.form.nameLabel')}
             </label>
             <input
               type="text"
@@ -263,14 +265,14 @@ const AddTechnician = ({
                 }));
                 clearFieldError('name');
               }}
-              placeholder="e.g. Ramesh Kumar"
+              placeholder={t('technicians.form.namePlaceholder')}
               className={inputCls(errors.name)}
             />
             {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Phone Number *
+              {t('technicians.form.phoneLabel')}
             </label>
             <input
               type="tel"
@@ -291,7 +293,7 @@ const AddTechnician = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-slate-700 mb-1">Email</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('technicians.form.emailLabel')}</label>
             <input
               type="email"
               value={formState.email}
@@ -308,7 +310,7 @@ const AddTechnician = ({
             {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('technicians.form.statusLabel')}</label>
             <select
               value={formState.status}
               onChange={(e) => setFormState((s) => ({
@@ -319,7 +321,7 @@ const AddTechnician = ({
             >
               {TECHNICIAN_STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`technicians.statusOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
@@ -328,7 +330,7 @@ const AddTechnician = ({
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Service Zones (comma-separated) *
+            {t('technicians.form.zonesLabel')}
           </label>
           <input
             type="text"
@@ -349,7 +351,7 @@ const AddTechnician = ({
         </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-slate-700">Skills *</label>
+          <label className="block text-xs font-medium text-slate-700">{t('technicians.form.skillsLabel')}</label>
           <div className="flex flex-wrap gap-1.5">
             {SKILL_PRESETS.map((skill) => {
               const selected = formState.skills.includes(skill.value);
@@ -362,7 +364,7 @@ const AddTechnician = ({
                     ? 'bg-[#00397F] text-white border-[#00397F]'
                     : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}
                 >
-                  {skill.label}
+                  {t(`technicians.skillLabels.${skill.value}`, skill.label)}
                 </button>
               );
             })}
@@ -374,7 +376,7 @@ const AddTechnician = ({
                   type="button"
                   onClick={() => toggleSkill(custom)}
                   className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#00397F] text-white border border-[#00397F] cursor-pointer"
-                  title="Click to remove"
+                  title={t('technicians.form.clickToRemove')}
                 >
                   {custom.replace(/_/g, ' ')} ×
                 </button>
@@ -394,7 +396,7 @@ const AddTechnician = ({
                   addCustomSkill();
                 }
               }}
-              placeholder="Add custom skill and press Add"
+              placeholder={t('technicians.form.customSkillPlaceholder')}
               className="flex-1 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:border-[#00397F] focus:outline-none"
             />
             <button
@@ -402,7 +404,7 @@ const AddTechnician = ({
               onClick={addCustomSkill}
               className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
             >
-              Add
+              {t('technicians.form.add')}
             </button>
           </div>
           {errors.skills && <p className="text-xs text-red-600">{errors.skills}</p>}
@@ -412,7 +414,7 @@ const AddTechnician = ({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                Shift Start
+                {t('technicians.form.shiftStart')}
               </label>
               <input
                 type="time"
@@ -425,7 +427,7 @@ const AddTechnician = ({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-1">Shift End</label>
+              <label className="block text-[11px] font-medium text-slate-600 mb-1">{t('technicians.form.shiftEnd')}</label>
               <input
                 type="time"
                 value={formState.work_end}
@@ -438,7 +440,7 @@ const AddTechnician = ({
             </div>
             <div>
               <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                Daily Capacity *
+                {t('technicians.form.dailyCapacity')}
               </label>
               <input
                 type="number"
@@ -464,7 +466,7 @@ const AddTechnician = ({
 
           <div>
             <label className="block text-[11px] font-medium text-slate-600 mb-1.5">
-              Working Days *
+              {t('technicians.form.workingDays')}
             </label>
             <div className="flex flex-wrap gap-1.5">
               {WEEK_DAYS.map((day) => {
@@ -478,7 +480,7 @@ const AddTechnician = ({
                       ? 'bg-[#00397F] text-white border-[#00397F]'
                       : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}
                   >
-                    {day.label}
+                    {t(`calendar.days.${day.label}`, day.label)}
                   </button>
                 );
               })}
@@ -491,7 +493,7 @@ const AddTechnician = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Address</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('technicians.form.address')}</label>
             <input
               type="text"
               value={formState.address}
@@ -504,7 +506,7 @@ const AddTechnician = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Notes</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('technicians.form.notes')}</label>
             <input
               type="text"
               value={formState.notes}
@@ -512,7 +514,7 @@ const AddTechnician = ({
                 ...s,
                 notes: e.target.value
               }))}
-              placeholder="Experienced rooftop technician"
+              placeholder={t('technicians.form.notesPlaceholder')}
               className={inputCls(false)}
             />
           </div>
@@ -525,7 +527,7 @@ const AddTechnician = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -534,7 +536,7 @@ const AddTechnician = ({
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>
-              {submitting ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Technician'}
+              {submitting ? t('technicians.form.saving') : isEdit ? t('technicians.form.saveChanges') : t('technicians.addTechnician')}
             </span>
           </button>
         </div>

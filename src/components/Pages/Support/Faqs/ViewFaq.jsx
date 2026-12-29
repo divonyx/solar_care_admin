@@ -5,6 +5,7 @@ import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getFaqById } from '../../../Redux/Services/faqServices';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const formatDateTime = (iso) => {
   if (!iso) return '—';
@@ -23,6 +24,7 @@ const ViewFaq = ({
   faq,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const [freshFaq, setFreshFaq] = useState(faq);
   const [loading, setLoading] = useState(false);
 
@@ -73,12 +75,12 @@ const ViewFaq = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                FAQ
+                {t('faqs.view.title')}
               </h2>
               <StatusBadge status={isActive ? 'Active' : 'Inactive'} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              Updated {formatDateTime(active.updated_at || active.created_at)}
+              {t('faqs.view.updated')} {formatDateTime(active.updated_at || active.created_at)}
             </p>
           </div>
         </div>
@@ -87,20 +89,20 @@ const ViewFaq = ({
       <div className="p-5 space-y-4 bg-[#F8FAFC] min-h-full text-xs">
         {loading && (
           <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-            <Loader variant="inline" size="sm" text="Refreshing FAQ details..." />
+            <Loader variant="inline" size="sm" text={t('faqs.view.refreshing')} />
           </div>
         )}
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Question
+            {t('faqs.view.question')}
           </h3>
           <p className="text-sm font-bold text-slate-900 leading-relaxed">{active.question}</p>
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
           <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Answer
+            {t('faqs.view.answer')}
           </h3>
           <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap">
             {active.answer}
@@ -109,13 +111,13 @@ const ViewFaq = ({
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <span className="text-slate-400 block">Created At</span>
+            <span className="text-slate-400 block">{t('faqs.view.createdAt')}</span>
             <span className="font-semibold text-slate-800">
               {formatDateTime(active.created_at)}
             </span>
           </div>
           <div>
-            <span className="text-slate-400 block">Last Updated</span>
+            <span className="text-slate-400 block">{t('faqs.view.lastUpdated')}</span>
             <span className="font-semibold text-slate-800">
               {formatDateTime(active.updated_at)}
             </span>

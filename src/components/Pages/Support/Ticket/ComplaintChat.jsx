@@ -2,18 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'react-hot-toast';
 import {
-  Check,
-  CheckCheck,
+  Check, CheckCheck,
   ExternalLink,
-  FileText,
-  Loader2,
-  Lock,
+  FileText, Loader2,
+  Lock, Paperclip,
   MessageSquare,
-  Paperclip,
-  RefreshCw,
-  Send,
-  Trash2,
-  X,
+  Send, Trash2, X,
 } from 'lucide-react';
 import ConfirmModel from '../../../UI/ConfirmModel';
 import Loader from '../../../UI/Loader';
@@ -25,6 +19,7 @@ import {
 } from '../../../Redux/Services/complaintServices';
 import { resolveMediaUrl, resolveProfileImageUrl } from '../../../../utils/auth';
 import { formatDateTime } from './complaintHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const isImageFile = (pathOrUrl = '') =>
   /\.(png|jpe?g|webp|gif|bmp|svg)(\?.*)?$/i.test(String(pathOrUrl));
@@ -75,8 +70,7 @@ const SenderAvatar = ({ sender, isAdmin }) => {
 
   return (
     <span
-      className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${isAdmin ? 'bg-[#00397F] text-white' : 'bg-slate-200 text-slate-700'
-        }`}
+      className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${isAdmin ? 'bg-[#00397F] text-white' : 'bg-slate-200 text-slate-700'}`}
     >
       {getInitials(name)}
     </span>
@@ -90,6 +84,7 @@ const ComplaintChat = ({
   onMessagesChange,
   onUnreadChange,
 }) => {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState(() =>
     Array.isArray(initialMessages) ? initialMessages : []
   );
@@ -143,7 +138,7 @@ const ComplaintChat = ({
       if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
         return;
       }
-      const msg = err.response?.data?.message || err.message || 'Failed to load chat messages.';
+      const msg = err.response?.data?.message || err.message || t('complaints.chat.errLoad');
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -171,7 +166,7 @@ const ComplaintChat = ({
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load chat messages.';
+        const msg = err.response?.data?.message || err.message || t('complaints.chat.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -183,7 +178,6 @@ const ComplaintChat = ({
 
     fetchInitialMessages();
     return () => controller.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complaintId]);
 
   useEffect(() => {
@@ -203,13 +197,11 @@ const ComplaintChat = ({
         syncMessages(updated);
         syncUnread(0);
       } catch {
-        // Non-blocking; admin can retry via manual button
         markedReadForRef.current = null;
       }
     };
 
     markRead();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complaintId, loading, unreadCount]);
 
   useEffect(() => {
@@ -233,7 +225,7 @@ const ComplaintChat = ({
     e.preventDefault();
     const trimmed = messageText.trim();
     if (!trimmed && files.length === 0) {
-      setFieldError('Please type a message or attach a file before sending.');
+      setFieldError(t('complaints.chat.errEmptySend'));
       return;
     }
 
@@ -255,9 +247,9 @@ const ComplaintChat = ({
       }
       setMessageText('');
       setFiles([]);
-      toast.success(res?.message || 'Message sent.');
+      toast.success(res?.message || t('complaints.chat.msgSent'));
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to send message.';
+      const msg = err.response?.data?.message || err.message || t('complaints.chat.errSend');
       setFieldError(msg);
       toast.error(msg);
     } finally {
@@ -278,9 +270,9 @@ const ComplaintChat = ({
     try {
       const res = await deleteComplaintMessage(complaintId, deleteTarget.id);
       syncMessages(messages.filter((m) => m.id !== deleteTarget.id));
-      toast.success(res?.message || 'Message deleted.');
+      toast.success(res?.message || t('complaints.chat.msgDeleted'));
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete message.';
+      const msg = err.response?.data?.message || err.message || t('complaints.chat.errDelete');
       toast.error(msg);
     } finally {
       setDeleting(false);
@@ -294,7 +286,7 @@ const ComplaintChat = ({
         <div className="flex items-center gap-2 min-w-0">
           <MessageSquare className="w-4 h-4 text-[#00397F] shrink-0" />
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 truncate">
-            Complaint Chat
+            {t('complaints.chat.title')}
           </h3>
         </div>
       </div>
@@ -310,12 +302,12 @@ const ComplaintChat = ({
 
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-[#F8FAFC]">
         {loading ? (
-          <Loader size="md" text="Loading chat messages..." />
+          <Loader size="md" text={t('complaints.chat.loading')} />
         ) : messages.length === 0 ? (
           <div className="h-full min-h-[180px] flex flex-col items-center justify-center text-center text-xs text-slate-400 gap-1.5">
             <MessageSquare className="w-7 h-7 text-slate-300" />
-            <p className="font-semibold text-slate-500">No messages yet</p>
-            <p>Start a conversation with the customer or add an internal staff note.</p>
+            <p className="font-semibold text-slate-500">{t('complaints.chat.emptyTitle')}</p>
+            <p>{t('complaints.chat.emptySubtitle')}</p>
           </div>
         ) : (
           messages.map((msg) => {
@@ -340,12 +332,13 @@ const ComplaintChat = ({
                 >
                   <div className="flex items-center gap-1.5 mb-1 px-0.5 text-[10.5px] text-slate-400">
                     <span className="font-semibold text-slate-600">
-                      {msg.sender?.name || (isAdmin ? 'Admin' : 'Customer')}
+                      {msg.sender?.name ||
+                        (isAdmin ? t('complaints.chat.adminName') : t('complaints.chat.customerName'))}
                     </span>
                     {internal && (
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 text-amber-800 px-1.5 py-0.5 text-[9.5px] font-bold">
                         <Lock className="w-2.5 h-2.5" />
-                        Internal
+                        {t('complaints.chat.internal')}
                       </span>
                     )}
                     <span>{formatDateTime(msg.created_at)}</span>
@@ -384,8 +377,7 @@ const ComplaintChat = ({
                                 rel="noreferrer"
                                 className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium border ${isAdmin && !internal
                                   ? 'border-white/25 bg-white/10 text-white hover:bg-white/20'
-                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                                  }`}
+                                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'}`}
                               >
                                 <FileText className="w-3.5 h-3.5 shrink-0" />
                                 <span className="truncate max-w-[160px]">{att.name}</span>
@@ -401,8 +393,8 @@ const ComplaintChat = ({
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(msg)}
-                        title="Delete message"
-                        aria-label="Delete message"
+                        title={t('complaints.chat.deleteMessageTitle')}
+                        aria-label={t('complaints.chat.deleteMessageTitle')}
                         className="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all cursor-pointer shrink-0"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -415,12 +407,12 @@ const ComplaintChat = ({
                       {msg.is_read ? (
                         <>
                           <CheckCheck className="w-3 h-3 text-[#00397F]" />
-                          <span>Read</span>
+                          <span>{t('complaints.chat.read')}</span>
                         </>
                       ) : (
                         <>
                           <Check className="w-3 h-3" />
-                          <span>Sent</span>
+                          <span>{t('complaints.chat.sent')}</span>
                         </>
                       )}
                     </span>
@@ -447,7 +439,7 @@ const ComplaintChat = ({
             className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#00397F] cursor-pointer"
           >
             <Paperclip className="w-3.5 h-3.5" />
-            <span>Attach File</span>
+            <span>{t('complaints.chat.attachFile')}</span>
           </button>
           <input
             ref={fileInputRef}
@@ -471,7 +463,7 @@ const ComplaintChat = ({
                 <button
                   type="button"
                   onClick={() => handleRemoveFile(idx)}
-                  aria-label={`Remove ${file.name}`}
+                  aria-label={`${t('complaints.chat.removeFile')} ${file.name}`}
                   className="text-slate-400 hover:text-rose-600 cursor-pointer"
                 >
                   <X className="w-3 h-3" />
@@ -492,8 +484,8 @@ const ComplaintChat = ({
             onKeyDown={handleKeyDown}
             placeholder={
               isInternal
-                ? 'Write an internal note (hidden from customer)...'
-                : 'Type your reply to the customer... (Enter to send)'
+                ? t('complaints.chat.placeholderInternal')
+                : t('complaints.chat.placeholderReply')
             }
             className={`flex-1 min-w-0 resize-none rounded-xl border px-3 py-2 text-xs sm:text-sm focus:outline-none ${fieldError
               ? 'border-red-500 focus:border-red-500'
@@ -507,7 +499,7 @@ const ComplaintChat = ({
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-60 cursor-pointer shrink-0 transition-colors ${isInternal ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#00397F] hover:bg-[#002B61]'}`}
           >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-            <span>Send</span>
+            <span>{t('complaints.chat.send')}</span>
           </button>
         </div>
         {fieldError && <p className="text-xs text-red-600">{fieldError}</p>}
@@ -520,9 +512,9 @@ const ComplaintChat = ({
           onConfirm={handleConfirmDelete}
           loading={deleting}
           variant="danger"
-          title="Delete Message"
-          description="Are you sure you want to delete this chat message? This action cannot be undone."
-          confirmLabel="Delete"
+          title={t('complaints.chat.deleteModalTitle')}
+          description={t('complaints.chat.deleteModalDesc')}
+          confirmLabel={t('complaints.chat.deleteModalConfirm')}
         />
       )}
     </div>

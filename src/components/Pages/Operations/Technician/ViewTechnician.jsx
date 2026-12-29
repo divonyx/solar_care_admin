@@ -12,12 +12,14 @@ import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getTechnicianById } from '../../../Redux/Services/technicianServices';
 import { formatSkillLabel, mapApiTechnician } from './technicianHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const ViewTechnician = ({
   technician,
   initialTab = 'profile',
   onClose
 }) => {
+  const { t } = useTranslation();
   const [drawerTab, setDrawerTab] = useState(initialTab);
   const [freshTech, setFreshTech] = useState(technician);
   const [loading, setLoading] = useState(false);
@@ -104,8 +106,8 @@ const ViewTechnician = ({
               <StatusBadge status={activeTech.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {activeTech.id} · {activeTech.serviceZones.join(', ') || 'No zones'} ·{' '}
-              {workload.activeJobs ?? 0}/{activeTech.dailyCapacity} capacity
+              {activeTech.id} · {activeTech.serviceZones.join(', ') || t('technicians.view.noZones')} ·{' '}
+              {workload.activeJobs ?? 0}/{activeTech.dailyCapacity} {t('technicians.view.capacitySuffix')}
             </p>
           </div>
         </div>
@@ -116,15 +118,15 @@ const ViewTechnician = ({
           {[
             {
               key: 'profile',
-              label: 'Profile & Service Zones'
+              label: t('technicians.view.tabProfile')
             },
             {
               key: 'jobs',
-              label: `Assignments (${assignments.length})`
+              label: `${t('technicians.view.tabJobs')} (${assignments.length})`
             },
             {
               key: 'performance',
-              label: 'Workload & Performance'
+              label: t('technicians.view.tabPerformance')
             },
           ].map((tab) => (
             <button
@@ -143,7 +145,7 @@ const ViewTechnician = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
           {loading && (
             <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-              <Loader variant="inline" size="sm" text="Refreshing technician details..." />
+              <Loader variant="inline" size="sm" text={t('technicians.view.refreshingDetails')} />
             </div>
           )}
 
@@ -152,39 +154,39 @@ const ViewTechnician = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#00397F]" />
-                  Personal Information
+                  {t('technicians.view.personalInfo')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Technician Code</span>
+                    <span className="text-slate-400 block">{t('technicians.view.technicianCode')}</span>
                     <span className="font-semibold text-slate-800">{activeTech.id}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Full Name</span>
+                    <span className="text-slate-400 block">{t('technicians.view.fullName')}</span>
                     <span className="font-semibold text-slate-800">{activeTech.name}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Phone Number</span>
+                    <span className="text-slate-400 block">{t('technicians.view.phoneNumber')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5 text-[#00397F]" />
                       {activeTech.mobile}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Email</span>
+                    <span className="text-slate-400 block">{t('technicians.view.email')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-sky-600" />
                       {activeTech.email || '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Address</span>
+                    <span className="text-slate-400 block">{t('technicians.view.address')}</span>
                     <span className="font-semibold text-slate-800">
                       {activeTech.address || '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Account Status</span>
+                    <span className="text-slate-400 block">{t('technicians.view.accountStatus')}</span>
                     <div className="mt-0.5">
                       <StatusBadge status={activeTech.status} />
                     </div>
@@ -192,7 +194,7 @@ const ViewTechnician = ({
                 </div>
                 {activeTech.notes && (
                   <div className="pt-2 border-t border-slate-100 text-xs">
-                    <span className="text-slate-400 block">Notes</span>
+                    <span className="text-slate-400 block">{t('technicians.view.notes')}</span>
                     <p className="text-slate-700 mt-0.5">{activeTech.notes}</p>
                   </div>
                 )}
@@ -201,28 +203,28 @@ const ViewTechnician = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-amber-600" />
-                  Service Zones, Skills &amp; Working Hours
+                  {t('technicians.view.zonesSkillsHours')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <span className="text-slate-400 block">Working Hours</span>
+                    <span className="text-slate-400 block">{t('technicians.view.workingHours')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1 mt-0.5">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
                       {activeTech.workingHours}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Daily Job Capacity</span>
+                    <span className="text-slate-400 block">{t('technicians.view.dailyJobCapacity')}</span>
                     <span className="font-semibold text-slate-800 mt-0.5 block">
-                      {workload.activeJobs ?? 0} active / {activeTech.dailyCapacity} max per day
+                      {workload.activeJobs ?? 0} {t('technicians.view.activeWord')} / {activeTech.dailyCapacity} {t('technicians.view.maxPerDay')}
                     </span>
                   </div>
                 </div>
 
                 <div className="pt-2 border-t border-slate-100">
-                  <span className="text-slate-400 block mb-1.5">Service Zones</span>
+                  <span className="text-slate-400 block mb-1.5">{t('technicians.view.serviceZones')}</span>
                   {activeTech.serviceZones.length === 0 ? (
-                    <span className="text-slate-400">No service zones assigned.</span>
+                    <span className="text-slate-400">{t('technicians.view.noZonesAssigned')}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {activeTech.serviceZones.map((zone) => (
@@ -238,9 +240,9 @@ const ViewTechnician = ({
                 </div>
 
                 <div className="pt-2 border-t border-slate-100">
-                  <span className="text-slate-400 block mb-1.5">Skills</span>
+                  <span className="text-slate-400 block mb-1.5">{t('technicians.view.skills')}</span>
                   {activeTech.skills.length === 0 ? (
-                    <span className="text-slate-400">No skills listed.</span>
+                    <span className="text-slate-400">{t('technicians.view.noSkillsListed')}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {activeTech.skills.map((skill) => (
@@ -248,7 +250,7 @@ const ViewTechnician = ({
                           key={skill}
                           className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#00397F] border border-blue-200/70 text-[11px] font-medium"
                         >
-                          {formatSkillLabel(skill)}
+                          {t(`technicians.skillLabels.${skill}`, formatSkillLabel(skill))}
                         </span>
                       ))}
                     </div>
@@ -258,10 +260,7 @@ const ViewTechnician = ({
 
               <div className="rounded-xl bg-slate-100 border border-slate-200 p-3.5 flex items-start gap-2.5 text-xs text-slate-600">
                 <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-500" />
-                <span>
-                  Data isolation: Technician access is restricted strictly to assigned customer
-                  sites and scheduled job instructions.
-                </span>
+                <span>{t('technicians.view.dataIsolationNote')}</span>
               </div>
             </div>
           )}
@@ -270,11 +269,11 @@ const ViewTechnician = ({
             <div className="space-y-3">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                 <CalendarClock className="w-3.5 h-3.5 text-sky-600" />
-                Job Assignments ({assignments.length})
+                {t('technicians.view.jobAssignments')} ({assignments.length})
               </h3>
               {assignments.length === 0 ? (
                 <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                  No assignments recorded for this technician yet.
+                  {t('technicians.view.noAssignments')}
                 </p>
               ) : (
                 assignments.map((job, idx) => (
@@ -289,7 +288,7 @@ const ViewTechnician = ({
                       </p>
                       <p className="text-slate-500 mt-0.5">
                         {[job.scheduled_date, job.slot, job.notes].filter(Boolean).join(' · ') ||
-                          'Assigned service visit'}
+                          t('technicians.view.assignedVisitFallback')}
                       </p>
                     </div>
                     {job.status && <StatusBadge status={job.status} />}
@@ -303,53 +302,53 @@ const ViewTechnician = ({
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-400 block">Total Assignments</span>
+                  <span className="text-[11px] text-slate-400 block">{t('technicians.view.totalAssignments')}</span>
                   <span className="text-lg font-bold text-slate-900">
                     {workload.totalAssignments ?? 0}
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-400 block">Completed Jobs</span>
+                  <span className="text-[11px] text-slate-400 block">{t('technicians.view.completedJobs')}</span>
                   <span className="text-lg font-bold text-[#00397F]">
                     {workload.completedJobs ?? 0}
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-400 block">Completion Rate</span>
+                  <span className="text-[11px] text-slate-400 block">{t('technicians.view.completionRate')}</span>
                   <span className="text-lg font-bold text-slate-900">
                     {workload.completionRate ?? 0}%
                   </span>
                 </div>
-                <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
-                  <span className="text-[11px] text-slate-400 block">Average Rating</span>
+                {/* <div className="bg-white rounded-xl border border-slate-200/80 p-3.5">
+                  <span className="text-[11px] text-slate-400 block">{t('technicians.view.avgRating')}</span>
                   <span className="text-lg font-bold text-amber-600 inline-flex items-center gap-1">
                     <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
                     {workload.avgRating !== null && workload.avgRating !== undefined
                       ? Number(workload.avgRating).toFixed(1)
                       : 'N/A'}
                   </span>
-                </div>
+                </div> */}
               </div>
 
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Award className="w-3.5 h-3.5 text-[#00397F]" />
-                  Workload Breakdown
+                  {t('technicians.view.workloadBreakdown')}
                 </h3>
                 <div className="flex justify-between text-slate-600">
-                  <span>Active Jobs</span>
+                  <span>{t('technicians.view.activeJobs')}</span>
                   <strong className="text-slate-900">{workload.activeJobs ?? 0}</strong>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Cancelled Jobs</span>
+                  <span>{t('technicians.view.cancelledJobs')}</span>
                   <strong className="text-slate-900">{workload.cancelledJobs ?? 0}</strong>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Reassigned Jobs</span>
+                  <span>{t('technicians.view.reassignedJobs')}</span>
                   <strong className="text-slate-900">{workload.reassignedJobs ?? 0}</strong>
                 </div>
                 <div className="flex justify-between text-slate-600">
-                  <span>Rating Count</span>
+                  <span>{t('technicians.view.ratingCount')}</span>
                   <strong className="text-slate-900">{workload.ratingCount ?? 0}</strong>
                 </div>
               </div>

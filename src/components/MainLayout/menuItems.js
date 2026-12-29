@@ -1,20 +1,17 @@
 import {
-    BarChart3,
-    Bell,
+    BarChart3, Bell,
     Building2,
     CalendarCheck,
     CalendarClock,
     ClipboardCheck,
     CreditCard,
     HelpCircle,
-    History,
-    Home,
+    History, Home,
     MessageSquareWarning,
     ReceiptIndianRupee,
     Settings,
     ShieldCheck,
-    UserCog,
-    Users,
+    UserCog, Users,
     UsersRound,
 } from 'lucide-react';
 

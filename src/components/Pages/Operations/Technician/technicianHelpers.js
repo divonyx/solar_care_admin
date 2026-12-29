@@ -1,27 +1,72 @@
 import { resolveProfileImageUrl } from '../../../../utils/auth';
 
 export const WEEK_DAYS = [
-  { key: 'mon', label: 'Mon' },
-  { key: 'tue', label: 'Tue' },
-  { key: 'wed', label: 'Wed' },
-  { key: 'thu', label: 'Thu' },
-  { key: 'fri', label: 'Fri' },
-  { key: 'sat', label: 'Sat' },
-  { key: 'sun', label: 'Sun' },
+  {
+    key: 'mon',
+    label: 'Mon'
+  },
+  {
+    key: 'tue',
+    label: 'Tue'
+  },
+  {
+    key: 'wed',
+    label: 'Wed'
+  },
+  {
+    key: 'thu',
+    label: 'Thu'
+  },
+  {
+    key: 'fri',
+    label: 'Fri'
+  },
+  {
+    key: 'sat',
+    label: 'Sat'
+  },
+  {
+    key: 'sun',
+    label: 'Sun'
+  },
 ];
 
 export const SKILL_PRESETS = [
-  { value: 'residential_cleaning', label: 'Residential Cleaning' },
-  { value: 'industrial_cleaning', label: 'Industrial Cleaning' },
-  { value: 'inverter_check', label: 'Inverter Check' },
-  { value: 'panel_inspection', label: 'Panel Inspection' },
-  { value: 'roof_safety', label: 'Roof Safety PPE' },
+  {
+    value: 'residential_cleaning',
+    label: 'Residential Cleaning'
+  },
+  {
+    value: 'industrial_cleaning',
+    label: 'Industrial Cleaning'
+  },
+  {
+    value: 'inverter_check',
+    label: 'Inverter Check'
+  },
+  {
+    value: 'panel_inspection',
+    label: 'Panel Inspection'
+  },
+  {
+    value: 'roof_safety',
+    label: 'Roof Safety PPE'
+  },
 ];
 
 export const TECHNICIAN_STATUS_OPTIONS = [
-  { value: 'active', label: 'Active' },
-  { value: 'inactive', label: 'Inactive' },
-  { value: 'on_leave', label: 'On Leave' },
+  {
+    value: 'active',
+    label: 'Active'
+  },
+  {
+    value: 'inactive',
+    label: 'Inactive'
+  },
+  {
+    value: 'on_leave',
+    label: 'On Leave'
+  },
 ];
 
 const STATUS_LABELS = {

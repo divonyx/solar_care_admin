@@ -23,6 +23,7 @@ import { mapApiService, TIME_SLOT_OPTIONS } from '../Booking/serviceHelpers';
 import AssignServiceModal from '../Booking/AssignServiceModal';
 import CompleteServiceModal from '../Booking/CompleteServiceModal';
 import ViewBooking from '../Booking/ViewBooking';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const CHIP_STYLES = {
   not_scheduled: 'bg-amber-50 border-amber-200 text-amber-800',
@@ -85,6 +86,7 @@ const mapCalendarItem = (item) => ({
 });
 
 const Jobs = () => {
+  const { t } = useTranslation();
   const [todayIso] = useState(() => toIsoDate(new Date()));
   const [calendarMode, setCalendarMode] = useState('monthly');
   const [selectedDailyDate, setSelectedDailyDate] = useState(todayIso);
@@ -183,7 +185,7 @@ const Jobs = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load service calendar.';
+        const msg = err.response?.data?.message || err.message || t('calendar.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -195,7 +197,7 @@ const Jobs = () => {
 
     loadCalendar();
     return () => controller.abort();
-  }, [calendarMode, refreshKey]);
+  }, [calendarMode, refreshKey, t]);
 
   const getEventsForDate = (dateIso) => {
     const bucket = groupedByDate[dateIso];
@@ -227,11 +229,11 @@ const Jobs = () => {
         scheduled_date: payload.scheduled_date,
         scheduled_slot: payload.scheduled_slot,
       });
-      toast.success(res?.message || 'Service visit scheduled & assigned.');
+      toast.success(res?.message || t('calendar.assignSuccess'));
       setAssignModalState({ isOpen: false, service: null });
       refreshData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to assign visit.';
+      const msg = err.response?.data?.message || err.message || t('calendar.assignFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -243,11 +245,11 @@ const Jobs = () => {
     setSubmitting(true);
     try {
       const res = await completeService(serviceId, formData);
-      toast.success(res?.message || 'Service visit completed.');
+      toast.success(res?.message || t('calendar.completeSuccess'));
       setCompleteModalState({ isOpen: false, service: null });
       refreshData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to complete visit.';
+      const msg = err.response?.data?.message || err.message || t('calendar.completeFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -262,11 +264,11 @@ const Jobs = () => {
     setSubmitting(true);
     try {
       const res = await deleteService(target.rawId);
-      toast.success(res?.message || 'Service visit deleted.');
+      toast.success(res?.message || t('calendar.deleteSuccess'));
       if (selectedServiceId === target.rawId) setSelectedServiceId(null);
       refreshData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete visit.';
+      const msg = err.response?.data?.message || err.message || t('calendar.deleteFailed');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -297,8 +299,8 @@ const Jobs = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Service Calendar"
-        subtitle="Daily, weekly & monthly schedule powered by the calendar API"
+        title={t('calendar.title')}
+        subtitle={t('calendar.subtitle')}
       />
 
       {errorMsg && (
@@ -312,37 +314,37 @@ const Jobs = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Today's Schedule"
+          title={t('calendar.todaySchedule')}
           value={summary.today_schedule}
           icon={CalendarCheck}
         />
         <StatCard
-          title="Overdue Jobs"
+          title={t('calendar.overdueJobs')}
           value={summary.overdue_jobs}
           icon={AlertTriangle}
         />
         <StatCard
-          title="Pending Assignment"
+          title={t('calendar.pendingAssignment')}
           value={summary.pending_assignment}
           icon={UserCog}
         />
         <StatCard
-          title="Blocked Dates"
+          title={t('calendar.blockedDates')}
           value={summary.blocked_dates_count}
           icon={Clock}
         />
       </div>
 
       <Card
-        title={`Operational Calendar — ${monthTitle}`}
-        subtitle={`Working days: ${rangeInfo.working_days.join(', ')} · Daily slot capacity: ${rangeInfo.daily_slot_capacity} · ${summary.visible_events} visible event(s)`}
+        title={`${t('calendar.cardTitlePrefix')} ${monthTitle}`}
+        subtitle={`${t('calendar.workingDays')}: ${rangeInfo.working_days.map((d) => t(`calendar.days.${d}`, d)).join(', ')} · ${t('calendar.dailyCapacity')}: ${rangeInfo.daily_slot_capacity} · ${summary.visible_events} ${t('calendar.visibleEvents')}`}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex flex-wrap p-1 rounded-lg bg-slate-100 gap-1">
               {[
-                { key: 'monthly', label: 'Month View' },
-                { key: 'weekly', label: 'Week View' },
-                { key: 'daily', label: 'Day View' },
+                { key: 'monthly', label: t('calendar.monthView') },
+                { key: 'weekly', label: t('calendar.weekView') },
+                { key: 'daily', label: t('calendar.dayView') },
               ].map((tab) => (
                 <button
                   key={tab.key}
@@ -361,7 +363,7 @@ const Jobs = () => {
       >
         <div className="relative min-h-[240px]">
           {loading && events.length === 0 ? (
-            <Loader size="md" text="Loading calendar..." />
+            <Loader size="md" text={t('calendar.loadingCalendar')} />
           ) : (
             <>
               {calendarMode === 'monthly' && (
@@ -370,7 +372,7 @@ const Jobs = () => {
                     <div className="grid grid-cols-7 gap-1.5 mb-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
                         <div key={d} className="py-1">
-                          {d}
+                          {t(`calendar.days.${d}`, d)}
                         </div>
                       ))}
                     </div>
@@ -411,7 +413,7 @@ const Jobs = () => {
                               </span>
                               {blocked ? (
                                 <span className="text-[9.5px] font-semibold text-rose-700 bg-rose-100 px-1.5 py-0.5 rounded truncate max-w-[72px]">
-                                  {blocked.type || blocked.label || 'Blocked'}
+                                  {blocked.type || blocked.label || t('calendar.blockedBadge')}
                                 </span>
                               ) : (
                                 cellEvents.length > 0 && (
@@ -425,7 +427,7 @@ const Jobs = () => {
                               {cellEvents.slice(0, 2).map(renderEventChip)}
                               {cellEvents.length > 2 && (
                                 <div className="text-[10px] font-semibold text-[#00397F] pl-1">
-                                  +{cellEvents.length - 2} more
+                                  +{cellEvents.length - 2} {t('calendar.moreLabel')}
                                 </div>
                               )}
                             </div>
@@ -440,7 +442,7 @@ const Jobs = () => {
               {calendarMode === 'weekly' && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-xs">
-                    <label className="font-semibold text-slate-600">Week of:</label>
+                    <label className="font-semibold text-slate-600">{t('calendar.weekOf')}</label>
                     <input
                       type="date"
                       value={selectedDailyDate}
@@ -464,7 +466,7 @@ const Jobs = () => {
                             <span className="text-[10.5px] text-slate-500">{dayList.length}</span>
                           </div>
                           {dayList.length === 0 ? (
-                            <p className="text-[11px] text-slate-400 py-5 text-center">No visits</p>
+                            <p className="text-[11px] text-slate-400 py-5 text-center">{t('calendar.noVisits')}</p>
                           ) : (
                             dayList.map((ev) => (
                               <button
@@ -497,7 +499,7 @@ const Jobs = () => {
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <label className="text-xs font-semibold text-slate-600">Select Date:</label>
+                      <label className="text-xs font-semibold text-slate-600">{t('calendar.selectDate')}</label>
                       <input
                         type="date"
                         value={selectedDailyDate}
@@ -506,7 +508,7 @@ const Jobs = () => {
                       />
                     </div>
                     <span className="text-xs text-slate-500">
-                      {dayEvents.length} visit(s) on {selectedDailyDate}
+                      {dayEvents.length} {t('calendar.visitsOn')} {selectedDailyDate}
                     </span>
                   </div>
 
@@ -524,11 +526,11 @@ const Jobs = () => {
                         >
                           <div className="w-36 shrink-0 text-xs font-bold text-slate-700 flex items-center gap-1.5">
                             <Clock className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{slot}</span>
+                            <span>{slot === 'Unscheduled Slot' ? t('calendar.unscheduledSlot') : slot}</span>
                           </div>
                           <div className="flex-1 flex flex-wrap gap-2">
                             {slotEvents.length === 0 ? (
-                              <span className="text-xs text-slate-400">Open slot</span>
+                              <span className="text-xs text-slate-400">{t('calendar.openSlot')}</span>
                             ) : (
                               slotEvents.map((ev) => (
                                 <button
@@ -556,7 +558,7 @@ const Jobs = () => {
               )}
 
               {loading && events.length > 0 && (
-                <Loader variant="overlay" size="md" text="Refreshing calendar..." />
+                <Loader variant="overlay" size="md" text={t('calendar.refreshingCalendar')} />
               )}
             </>
           )}
@@ -621,13 +623,13 @@ const Jobs = () => {
           })}
           onConfirm={handleConfirmDelete}
           variant="danger"
-          title="Delete Service Visit"
+          title={t('bookings.confirmDeleteTitle')}
           description={
             deleteState.service
-              ? `Are you sure you want to delete service visit ${deleteState.service.id} (${deleteState.service.customerName})?`
+              ? `${t('bookings.deleteDescPrefix')} ${deleteState.service.id} (${deleteState.service.customerName})?`
               : ''
           }
-          confirmLabel="Delete"
+          confirmLabel={t('bookings.delete')}
         />
       )}
     </div>

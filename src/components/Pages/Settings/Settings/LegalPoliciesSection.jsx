@@ -12,6 +12,7 @@ import Card from '../../../UI/Card';
 import Loader from '../../../UI/Loader';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getLegalPages, saveLegalPage } from '../../../Redux/Services/legalServices';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const LEGAL_TABS = [
   {
@@ -95,6 +96,7 @@ const mapDocsFromApi = (items) => {
 };
 
 const LegalPoliciesSection = () => {
+  const { t } = useTranslation();
   const [activeSlug, setActiveSlug] = useState(LEGAL_TABS[0].slug);
   const [docs, setDocs] = useState(createInitialDocs);
   const [loading, setLoading] = useState(true);
@@ -118,7 +120,7 @@ const LegalPoliciesSection = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load legal policies.';
+        const msg = err.response?.data?.message || err.message || t('settings.legal.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -130,9 +132,10 @@ const LegalPoliciesSection = () => {
 
     loadLegal();
     return () => controller.abort();
-  }, []);
+  }, [t]);
 
-  const activeTab = LEGAL_TABS.find((t) => t.slug === activeSlug) || LEGAL_TABS[0];
+  const activeTab = LEGAL_TABS.find((tab) => tab.slug === activeSlug) || LEGAL_TABS[0];
+  const activeTabLabel = t(`settings.legal.tabs.${activeTab.slug}`, activeTab.label);
   const currentDoc = docs[activeSlug] || createEmptyDoc(activeTab);
 
   const updateCurrentDoc = (patch) => {
@@ -165,7 +168,10 @@ const LegalPoliciesSection = () => {
     const nextValue = `${current.slice(0, start)}${before}${selected}${after}${current.slice(end)}`;
     updateCurrentDoc({ content_html: nextValue });
     if (fieldErrors.content_html) {
-      setFieldErrors((prev) => ({ ...prev, content_html: '' }));
+      setFieldErrors((prev) => ({
+        ...prev,
+        content_html: ''
+      }));
     }
 
     requestAnimationFrame(() => {
@@ -178,13 +184,13 @@ const LegalPoliciesSection = () => {
   const handleSave = async () => {
     const nextErrors = {};
     if (!currentDoc.title.trim()) {
-      nextErrors.title = 'Title is required.';
+      nextErrors.title = t('settings.legal.errTitle');
     }
     if (!currentDoc.version.trim()) {
-      nextErrors.version = 'Version is required.';
+      nextErrors.version = t('settings.legal.errVersion');
     }
     if (!currentDoc.content_html.trim()) {
-      nextErrors.content_html = 'HTML content is required.';
+      nextErrors.content_html = t('settings.legal.errContent');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -213,9 +219,14 @@ const LegalPoliciesSection = () => {
           content_html: res.data.content_html ?? currentDoc.content_html,
         });
       }
-      toast.success(res?.message || `${activeTab.label} saved successfully.`);
+      toast.success(
+        res?.message || t('settings.legal.msgSaved').replace('{label}', activeTabLabel)
+      );
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || `Failed to save ${activeTab.label}.`;
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        t('settings.legal.errSave').replace('{label}', activeTabLabel);
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -226,8 +237,8 @@ const LegalPoliciesSection = () => {
   return (
     <Card
       icon={FileText}
-      title="Legal & Policies"
-      subtitle="Manage Terms and Conditions, Privacy Policy & Service-Specific Terms HTML pages served to the app"
+      title={t('settings.legal.title')}
+      subtitle={t('settings.legal.subtitle')}
       action={
         <div className="flex items-center gap-2">
           <button
@@ -237,7 +248,7 @@ const LegalPoliciesSection = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>Save {activeTab.label}</span>
+            <span>{t('settings.legal.saveBtn').replace('{label}', activeTabLabel)}</span>
           </button>
         </div>
       }
@@ -257,7 +268,7 @@ const LegalPoliciesSection = () => {
                     ? 'bg-[#00397F] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'}`}
                 >
-                  <span>{tab.label}</span>
+                  <span>{t(`settings.legal.tabs.${tab.slug}`, tab.label)}</span>
                 </button>
               );
             })}
@@ -269,20 +280,24 @@ const LegalPoliciesSection = () => {
         </div>
 
         {loading ? (
-          <Loader size="md" text="Loading legal policies..." />
+          <Loader size="md" text={t('settings.legal.loading')} />
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-start">
               <div className="sm:col-span-6">
                 <label className="block font-medium text-slate-700 mb-1">
-                  Page Title <span className="text-red-500">*</span>
+                  {t('settings.legal.pageTitleLabel')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={currentDoc.title}
                   onChange={(e) => {
                     updateCurrentDoc({ title: e.target.value });
-                    if (fieldErrors.title) setFieldErrors((prev) => ({ ...prev, title: '' }));
+                    if (fieldErrors.title)
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        title: ''
+                      }));
                   }}
                   placeholder={activeTab.defaultTitle}
                   className={`w-full rounded-lg border px-3 py-2 text-sm focus:outline-none ${fieldErrors.title
@@ -295,10 +310,12 @@ const LegalPoliciesSection = () => {
               </div>
 
               <div className="sm:col-span-3">
-                <label className="block font-medium text-slate-700 mb-1">Status</label>
+                <label className="block font-medium text-slate-700 mb-1">
+                  {t('settings.legal.statusLabel')}
+                </label>
                 <label className="h-[38px] px-3 rounded-lg border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2 cursor-pointer">
                   <span className="font-semibold text-slate-700">
-                    {currentDoc.is_active ? 'Active' : 'Inactive'}
+                    {currentDoc.is_active ? t('settings.legal.active') : t('settings.legal.inactive')}
                   </span>
                   <input
                     type="checkbox"
@@ -313,7 +330,7 @@ const LegalPoliciesSection = () => {
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="font-medium text-slate-700">
-                  Content (HTML) <span className="text-red-500">*</span>
+                  {t('settings.legal.contentHtmlLabel')} <span className="text-red-500">*</span>
                 </label>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -321,7 +338,7 @@ const LegalPoliciesSection = () => {
                     <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
                       <button
                         type="button"
-                        title="Heading 2"
+                        title={t('settings.legal.toolbarHeading')}
                         onClick={() => insertSnippet('<h2>', '</h2>', 'Section Heading')}
                         className="p-1.5 rounded hover:bg-white text-slate-600 hover:text-[#00397F] cursor-pointer"
                       >
@@ -329,7 +346,7 @@ const LegalPoliciesSection = () => {
                       </button>
                       <button
                         type="button"
-                        title="Paragraph"
+                        title={t('settings.legal.toolbarParagraph')}
                         onClick={() => insertSnippet('<p>', '</p>', 'Paragraph text')}
                         className="p-1.5 rounded hover:bg-white text-slate-600 hover:text-[#00397F] cursor-pointer"
                       >
@@ -337,7 +354,7 @@ const LegalPoliciesSection = () => {
                       </button>
                       <button
                         type="button"
-                        title="Bold"
+                        title={t('settings.legal.toolbarBold')}
                         onClick={() => insertSnippet('<strong>', '</strong>', 'bold text')}
                         className="p-1.5 rounded hover:bg-white text-slate-600 hover:text-[#00397F] cursor-pointer"
                       >
@@ -345,7 +362,7 @@ const LegalPoliciesSection = () => {
                       </button>
                       <button
                         type="button"
-                        title="Bullet List"
+                        title={t('settings.legal.toolbarBulletList')}
                         onClick={() => insertSnippet('<ul>\n  <li>', '</li>\n</ul>', 'List item')}
                         className="p-1.5 rounded hover:bg-white text-slate-600 hover:text-[#00397F] cursor-pointer"
                       >
@@ -353,7 +370,7 @@ const LegalPoliciesSection = () => {
                       </button>
                       <button
                         type="button"
-                        title="Numbered List"
+                        title={t('settings.legal.toolbarNumberedList')}
                         onClick={() => insertSnippet('<ol>\n  <li>', '</li>\n</ol>', 'List item')}
                         className="p-1.5 rounded hover:bg-white text-slate-600 hover:text-[#00397F] cursor-pointer"
                       >
@@ -368,22 +385,20 @@ const LegalPoliciesSection = () => {
                       onClick={() => setViewMode('editor')}
                       className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${viewMode === 'editor'
                         ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'
-                        }`}
+                        : 'text-slate-500 hover:text-slate-800'}`}
                     >
                       <Code2 className="w-3 h-3" />
-                      <span>HTML</span>
+                      <span>{t('settings.legal.htmlBtn')}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setViewMode('preview')}
                       className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${viewMode === 'preview'
                         ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800'
-                        }`}
+                        : 'text-slate-500 hover:text-slate-800'}`}
                     >
                       <Eye className="w-3 h-3" />
-                      <span>Preview</span>
+                      <span>{t('settings.legal.previewBtn')}</span>
                     </button>
                   </div>
                 </div>
@@ -397,18 +412,20 @@ const LegalPoliciesSection = () => {
                   onChange={(e) => {
                     updateCurrentDoc({ content_html: e.target.value });
                     if (fieldErrors.content_html) {
-                      setFieldErrors((prev) => ({ ...prev, content_html: '' }));
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        content_html: ''
+                      }));
                     }
                   }}
-                  placeholder="<h2>1. Section Title</h2><p>Enter policy content here...</p>"
+                  placeholder={t('settings.legal.htmlPlaceholder')}
                   className={`w-full rounded-xl border px-3.5 py-3 font-mono text-xs sm:text-[13px] leading-relaxed text-slate-800 focus:outline-none ${fieldErrors.content_html
                     ? 'border-red-500 focus:border-red-500'
-                    : 'border-slate-200 focus:border-[#00397F]'
-                    }`}
+                    : 'border-slate-200 focus:border-[#00397F]'}`}
                 />
               ) : (
                 <iframe
-                  title={`${activeTab.label} Preview`}
+                  title={`${activeTabLabel} ${t('settings.legal.previewTitleSuffix')}`}
                   sandbox=""
                   srcDoc={buildPreviewDocument(currentDoc.title, currentDoc.content_html)}
                   className="w-full h-[340px] rounded-xl border border-slate-200 bg-white"

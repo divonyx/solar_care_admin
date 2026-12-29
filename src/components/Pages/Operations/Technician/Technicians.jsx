@@ -31,6 +31,7 @@ import {
 import AddTechnician from './AddTechnician';
 import AssignJobsModal from './AssignJobsModal';
 import ViewTechnician from './ViewTechnician';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 function TechAvatar({
   name = 'T',
@@ -75,6 +76,7 @@ function TechAvatar({
 }
 
 const Technicians = () => {
+  const { t } = useTranslation();
   const [technicians, setTechnicians] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -160,7 +162,7 @@ const Technicians = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load technicians.';
+        const msg = err.response?.data?.message || err.message || t('technicians.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -172,7 +174,7 @@ const Technicians = () => {
 
     fetchTechniciansList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey, t]);
 
   const selectedTechnician = useMemo(
     () => technicians.find((t) => t.rawId === drawerState.techId) || null,
@@ -201,10 +203,10 @@ const Technicians = () => {
     try {
       if (editingRawId) {
         const res = await updateTechnician(editingRawId, formData);
-        toast.success(res?.message || 'Technician updated successfully.');
+        toast.success(res?.message || t('technicians.updatedSuccess'));
       } else {
         const res = await createTechnician(formData);
-        toast.success(res?.message || 'Technician created successfully.');
+        toast.success(res?.message || t('technicians.createdSuccess'));
         setCurrentPage(1);
       }
       setFormModalState({
@@ -213,7 +215,7 @@ const Technicians = () => {
       });
       refreshTechnicians();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to save technician.';
+      const msg = err.response?.data?.message || err.message || t('technicians.saveFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -226,12 +228,12 @@ const Technicians = () => {
     try {
       const res = await assignJobsToTechnician(payload);
       toast.success(
-        res?.message || `${payload.service_ids.length} service job(s) assigned successfully.`
+        res?.message || `${payload.service_ids.length} ${t('technicians.assignBulkSuffix')}`
       );
       setAssignModalState({ isOpen: false, technician: null });
       refreshTechnicians();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to assign jobs.';
+      const msg = err.response?.data?.message || err.message || t('technicians.assignFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -250,18 +252,18 @@ const Technicians = () => {
         const res = await updateTechnicianStatus(technician.rawId, nextStatus);
         toast.success(
           res?.message ||
-          `Technician ${nextStatus === 'active' ? 'activated' : 'deactivated'} successfully.`
+          (nextStatus === 'active' ? t('technicians.activatedSuccess') : t('technicians.deactivatedSuccess'))
         );
       } else if (actionType === 'delete') {
         const res = await deleteTechnician(technician.rawId);
-        toast.success(res?.message || 'Technician deleted successfully.');
+        toast.success(res?.message || t('technicians.deletedSuccess'));
         if (drawerState.techId === technician.rawId) {
           setDrawerState({ techId: null, initialTab: 'profile' });
         }
       }
       refreshTechnicians();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Action failed. Please try again.';
+      const msg = err.response?.data?.message || err.message || t('technicians.actionFailed');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -276,12 +278,12 @@ const Technicians = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Technician Code',
+      header: t('technicians.colCode'),
       className: 'font-semibold text-slate-700 whitespace-nowrap',
     },
     {
       key: 'name',
-      header: 'Technician',
+      header: t('technicians.colTechnician'),
       render: (row) => (
         <div className="flex items-center gap-2.5 min-w-[185px]">
           <TechAvatar
@@ -299,7 +301,7 @@ const Technicians = () => {
     },
     {
       key: 'mobile',
-      header: 'Phone / Email',
+      header: t('technicians.colPhoneEmail'),
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
           <div className="text-slate-700 font-medium">{row.mobile}</div>
@@ -309,7 +311,7 @@ const Technicians = () => {
     },
     {
       key: 'serviceZones',
-      header: 'Service Zones',
+      header: t('technicians.colServiceZones'),
       render: (row) => (
         <div className="flex flex-wrap gap-1 max-w-[200px]">
           {row.serviceZones.length === 0 ? (
@@ -334,7 +336,7 @@ const Technicians = () => {
     },
     {
       key: 'skills',
-      header: 'Skills',
+      header: t('technicians.colSkills'),
       render: (row) => (
         <div className="flex flex-wrap gap-1 max-w-[210px]">
           {row.skills.length === 0 ? (
@@ -345,7 +347,7 @@ const Technicians = () => {
                 key={sk}
                 className="rounded-full bg-blue-50 text-[#00397F] px-2 py-0.5 text-[10.5px] font-medium whitespace-nowrap"
               >
-                {formatSkillLabel(sk)}
+                {t(`technicians.skillLabels.${sk}`, formatSkillLabel(sk))}
               </span>
             ))
           )}
@@ -359,7 +361,7 @@ const Technicians = () => {
     },
     {
       key: 'workload',
-      header: 'Jobs (Active / Done)',
+      header: t('technicians.colWorkload'),
       align: 'center',
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
@@ -367,27 +369,27 @@ const Technicians = () => {
           <span className="text-slate-400"> / </span>
           <span className="font-semibold text-[#00397F]">{row.workload.completedJobs}</span>
           <span className="block text-[10.5px] text-slate-400">
-            {row.workload.completionRate}% rate
+            {row.workload.completionRate}% {t('technicians.rateSuffix')}
           </span>
         </div>
       ),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('technicians.colStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.name}`}
+          label={`${t('common.actions')} - ${row.name}`}
           menuWidthClass="min-w-[205px]"
           items={[
             {
-              label: 'View Technician',
+              label: t('technicians.viewTechnician'),
               icon: Eye,
               tone: 'success',
               onClick: () =>
@@ -397,7 +399,7 @@ const Technicians = () => {
                 }),
             },
             {
-              label: 'Edit Technician',
+              label: t('technicians.editTechnician'),
               icon: Edit3,
               tone: 'info',
               onClick: () =>
@@ -409,7 +411,7 @@ const Technicians = () => {
             ...(row.statusRaw === 'active'
               ? [
                 {
-                  label: 'Assign Jobs',
+                  label: t('technicians.assignJobs'),
                   icon: CalendarCheck,
                   tone: 'info',
                   onClick: () =>
@@ -422,7 +424,7 @@ const Technicians = () => {
               : []),
             {
               label:
-                row.statusRaw === 'inactive' ? 'Activate Technician' : 'Deactivate Technician',
+                row.statusRaw === 'inactive' ? t('technicians.activateTechnician') : t('technicians.deactivateTechnician'),
               icon: row.statusRaw === 'inactive' ? UserCheck : UserX,
               tone: row.statusRaw === 'inactive' ? 'success' : 'warning',
               divider: true,
@@ -434,7 +436,7 @@ const Technicians = () => {
                 }),
             },
             {
-              label: 'Delete Technician',
+              label: t('technicians.deleteTechnician'),
               icon: Trash2,
               tone: 'danger',
               onClick: () =>
@@ -457,8 +459,8 @@ const Technicians = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Technician Management"
-        subtitle="Manage field technicians, service zones, skills, working hours & workload"
+        title={t('technicians.title')}
+        subtitle={t('technicians.subtitle')}
         actions={
           <button
             type="button"
@@ -471,7 +473,7 @@ const Technicians = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Add Technician</span>
+            <span>{t('technicians.addTechnician')}</span>
           </button>
         }
       />
@@ -487,22 +489,22 @@ const Technicians = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Technicians"
+          title={t('technicians.totalTechnicians')}
           value={stats.total}
           icon={Users}
         />
         <StatCard
-          title="Active Technicians"
+          title={t('technicians.activeTechnicians')}
           value={stats.activeCount}
           icon={CheckCircle2}
         />
         <StatCard
-          title="Active Jobs"
+          title={t('technicians.activeJobs')}
           value={stats.activeJobs}
           icon={Wrench}
         />
         <StatCard
-          title="Completion Rate"
+          title={t('technicians.completionRate')}
           value={`${stats.completionRate}%`}
           icon={Star}
         />
@@ -512,9 +514,9 @@ const Technicians = () => {
         columns={columns}
         data={technicians}
         loading={loading}
-        loadingText="Loading technicians..."
+        loadingText={t('technicians.loadingList')}
         minTableWidth="min-w-[1060px]"
-        emptyMessage="No technicians match your search or filters."
+        emptyMessage={t('technicians.emptyMessage')}
         onRowClick={(row) =>
           setDrawerState({
             techId: row.rawId,
@@ -532,14 +534,14 @@ const Technicians = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by code, name, phone, email, or zone..."
+                placeholder={t('technicians.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <select
-                aria-label="Filter by status"
+                aria-label={t('technicians.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -547,11 +549,11 @@ const Technicians = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Status</option
+                <option value="All">{t('technicians.allStatus')}</option
                 >
                 {TECHNICIAN_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`technicians.statusOptions.${opt.value}`, opt.label)}
                   </option>
                 ))}
               </select>
@@ -627,21 +629,21 @@ const Technicians = () => {
           variant={isDelete ? 'danger' : isReactivate ? 'success' : 'warning'}
           title={
             isDelete
-              ? 'Delete Technician'
+              ? t('technicians.confirmDeleteTitle')
               : isReactivate
-                ? 'Activate Technician'
-                : 'Deactivate Technician'
+                ? t('technicians.activateTechnician')
+                : t('technicians.deactivateTechnician')
           }
           description={
             confirmTarget
               ? isDelete
-                ? `Are you sure you want to permanently delete ${confirmTarget.name} (${confirmTarget.id})?`
+                ? `${t('technicians.deleteDescPrefix')} ${confirmTarget.name} (${confirmTarget.id})?`
                 : isReactivate
-                  ? `Activate ${confirmTarget.name} (${confirmTarget.id}) for service dispatch.`
-                  : `Deactivate ${confirmTarget.name} (${confirmTarget.id}). Completed job history will be preserved.`
+                  ? `${t('technicians.activate')} ${confirmTarget.name} (${confirmTarget.id}) ${t('technicians.activateDescSuffix')}`
+                  : `${t('technicians.deactivate')} ${confirmTarget.name} (${confirmTarget.id}). ${t('technicians.deactivateDescSuffix')}`
               : ''
           }
-          confirmLabel={isDelete ? 'Delete' : isReactivate ? 'Activate' : 'Deactivate'}
+          confirmLabel={isDelete ? t('technicians.delete') : isReactivate ? t('technicians.activate') : t('technicians.deactivate')}
         />
       )}
     </div>

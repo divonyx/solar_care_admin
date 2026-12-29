@@ -28,8 +28,10 @@ import {
 import { mapApiPlan } from './planHelpers';
 import AddPlan from './AddPlan';
 import ViewPlan from './ViewPlan';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const Plans = () => {
+  const { t } = useTranslation();
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -131,7 +133,7 @@ const Plans = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load plans.';
+        const msg = err.response?.data?.message || err.message || t('plans.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -143,7 +145,7 @@ const Plans = () => {
 
     fetchPlansList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey, t]);
 
   useEffect(() => {
     if (!calcPlanId) {
@@ -162,7 +164,7 @@ const Plans = () => {
           return;
         }
         setCalcBreakdown(null);
-        setCalcError(err.response?.data?.message || 'Unable to calculate price breakdown.');
+        setCalcError(err.response?.data?.message || t('plans.calcError'));
       } finally {
         if (!controller.signal.aborted) {
           setCalcLoading(false);
@@ -172,7 +174,7 @@ const Plans = () => {
 
     runCalculation();
     return () => controller.abort();
-  }, [calcPlanId, debouncedCalcPanels, refreshKey]);
+  }, [calcPlanId, debouncedCalcPanels, refreshKey, t]);
 
   const selectedPlan = useMemo(
     () => plans.find((p) => p.rawId === selectedPlanId) || null,
@@ -197,16 +199,16 @@ const Plans = () => {
     try {
       if (editingRawId) {
         const res = await updatePlan(editingRawId, apiPayload);
-        toast.success(res?.message || 'Plan updated successfully.');
+        toast.success(res?.message || t('plans.updatedSuccess'));
       } else {
         const res = await createPlan(apiPayload);
-        toast.success(res?.message || 'Plan created successfully.');
+        toast.success(res?.message || t('plans.createdSuccess'));
         setCurrentPage(1);
       }
       setFormModalState({ isOpen: false, plan: null });
       refreshPlans();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to save plan.';
+      const msg = err.response?.data?.message || err.message || t('plans.saveFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -250,24 +252,24 @@ const Plans = () => {
     try {
       if (actionType === 'pricingChange' && pendingPayload) {
         const res = await updatePlan(plan.rawId, pendingPayload);
-        toast.success(res?.message || 'Plan pricing updated successfully.');
+        toast.success(res?.message || t('plans.pricingUpdatedSuccess'));
       } else if (actionType === 'status') {
         const nextStatus = plan.status === 'Inactive' ? 'active' : 'inactive';
         const res = await updatePlanStatus(plan.rawId, nextStatus);
         toast.success(
           res?.message ||
-          `Plan ${nextStatus === 'active' ? 'activated' : 'deactivated'} successfully.`
+          (nextStatus === 'active' ? t('plans.activatedSuccess') : t('plans.deactivatedSuccess'))
         );
       } else if (actionType === 'delete') {
         const res = await deletePlan(plan.rawId);
-        toast.success(res?.message || 'Plan deleted successfully.');
+        toast.success(res?.message || t('plans.deletedSuccess'));
         if (selectedPlanId === plan.rawId) {
           setSelectedPlanId(null);
         }
       }
       refreshPlans();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Action failed. Please try again.';
+      const msg = err.response?.data?.message || err.message || t('plans.actionFailed');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -320,12 +322,12 @@ const Plans = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Plan ID',
+      header: t('plans.colPlanId'),
       className: 'font-semibold text-slate-700 whitespace-nowrap',
     },
     {
       key: 'name',
-      header: 'Plan Name',
+      header: t('plans.colPlanName'),
       render: (row) => (
         <div className="min-w-[190px] max-w-[260px]">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -337,7 +339,7 @@ const Plans = () => {
     },
     {
       key: 'category',
-      header: 'Category',
+      header: t('plans.colCategory'),
       render: (row) => (
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${row.category === 'Industrial'
@@ -345,13 +347,13 @@ const Plans = () => {
             : 'bg-sky-50 text-sky-700'
             }`}
         >
-          {row.category}
+          {row.category === 'Industrial' ? t('common.industrial') : t('common.residential')}
         </span>
       ),
     },
     {
       key: 'ratePerPanel',
-      header: 'Rate Per Panel',
+      header: t('plans.colRatePerPanel'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <span className="font-bold text-slate-900">₹{row.ratePerPanel}</span>
@@ -365,7 +367,7 @@ const Plans = () => {
     },
     {
       key: 'billingBasis',
-      header: 'Billing Basis',
+      header: t('plans.colBillingBasis'),
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
           <span className="font-medium text-slate-700">{row.billingBasis}</span>
@@ -375,36 +377,36 @@ const Plans = () => {
     },
     {
       key: 'serviceFrequency',
-      header: 'Service Frequency',
+      header: t('plans.colServiceFrequency'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('plans.colStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.name}`}
+          label={`${t('common.actions')} - ${row.name}`}
           items={[
             {
-              label: 'View Plan',
+              label: t('plans.viewPlan'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedPlanId(row.rawId),
             },
             {
-              label: 'Edit Plan',
+              label: t('plans.editPlan'),
               icon: Edit3,
               tone: 'info',
               onClick: () => setFormModalState({ isOpen: true, plan: row }),
             },
             {
-              label: row.status === 'Inactive' ? 'Activate Plan' : 'Deactivate Plan',
+              label: row.status === 'Inactive' ? t('plans.activatePlan') : t('plans.deactivatePlan'),
               icon: row.status === 'Inactive' ? UserCheck : UserX,
               tone: row.status === 'Inactive' ? 'success' : 'warning',
               divider: true,
@@ -417,7 +419,7 @@ const Plans = () => {
                 }),
             },
             {
-              label: 'Delete Plan',
+              label: t('plans.deletePlan'),
               icon: Trash2,
               tone: 'danger',
               onClick: () =>
@@ -442,8 +444,8 @@ const Plans = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Plans & Pricing"
-        subtitle="Configure Solar Care service plans, per-panel rates, billing basis & policy terms"
+        title={t('plans.title')}
+        subtitle={t('plans.subtitle')}
         actions={
           <button
             type="button"
@@ -456,7 +458,7 @@ const Plans = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Add New Plan</span>
+            <span>{t('plans.addNewPlan')}</span>
           </button>
         }
       />
@@ -472,38 +474,38 @@ const Plans = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Residential Rate"
+          title={t('plans.residentialRate')}
           value={stats.resRate}
           icon={Building2}
         />
         <StatCard
-          title="Industrial Rate"
+          title={t('plans.industrialRate')}
           value={stats.indRate}
           icon={Layers}
         />
         <StatCard
-          title="Active Plans"
+          title={t('plans.activePlans')}
           value={stats.activePlans}
           icon={ShieldCheck}
         />
         <StatCard
-          title="Inactive Plans"
+          title={t('plans.inactivePlans')}
           value={stats.inactivePlans}
           icon={PauseCircle}
         />
       </div>
 
       <Card
-        title="Plan Pricing Preview"
+        title={t('plans.pricingPreviewTitle')}
         subtitle={
           calcBreakdown?.formula
-            ? `Formula: ${calcBreakdown.formula}`
-            : 'Live server-side price breakdown calculator'
+            ? `${t('plans.formulaLabel')}: ${calcBreakdown.formula}`
+            : t('plans.pricingPreviewSubtitle')
         }
       >
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-4">
-            <label className="block text-xs font-medium text-slate-600 mb-1">Select Plan</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">{t('plans.selectPlan')}</label>
             <select
               value={calcPlanId}
               disabled={plans.length === 0}
@@ -511,18 +513,18 @@ const Plans = () => {
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 disabled:bg-slate-50 focus:border-[#00397F] focus:outline-none"
             >
               {plans.length === 0 ? (
-                <option value="">No plans available</option>
+                <option value="">{t('plans.noPlansAvailable')}</option>
               ) : (
                 plans.map((p) => (
                   <option key={p.rawId} value={p.rawId}>
-                    {p.name} (₹{p.ratePerPanel}/panel · {p.billingBasis})
+                    {p.name} (₹{p.ratePerPanel}/{t('plans.panelUnit')} · {p.billingBasis})
                   </option>
                 ))
               )}
             </select>
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs font-medium text-slate-600 mb-1">Panels</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">{t('plans.panelsLabel')}</label>
             <input
               type="number"
               min={1}
@@ -533,40 +535,40 @@ const Plans = () => {
           </div>
           <div className="md:col-span-6 rounded-xl bg-slate-50 border border-slate-200/70 p-2.5 text-xs min-h-[54px] flex items-center">
             {calcLoading ? (
-              <Loader variant="inline" size="sm" text="Calculating breakdown..." />
+              <Loader variant="inline" size="sm" text={t('plans.calculatingBreakdown')} />
             ) : calcError ? (
               <span className="text-red-600">{calcError}</span>
             ) : calcPlanId && calcBreakdown ? (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
                 <div>
-                  <span className="text-slate-400 block">Base</span>
+                  <span className="text-slate-400 block">{t('plans.base')}</span>
                   <span className="font-bold text-slate-800">
                     ₹{Number(calcBreakdown.base_amount || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Discount</span>
+                  <span className="text-slate-400 block">{t('plans.discount')}</span>
                   <span className="font-bold text-emerald-700">
                     -₹{Number(calcBreakdown.discount_amount || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
                 <div>
                   <span className="text-slate-400 block">
-                    Tax ({calcBreakdown.tax_percent ?? 0}%)
+                    {t('plans.tax')} ({calcBreakdown.tax_percent ?? 0}%)
                   </span>
                   <span className="font-bold text-slate-800">
                     +₹{Number(calcBreakdown.tax_amount || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Total Payable</span>
+                  <span className="text-slate-400 block">{t('plans.totalPayable')}</span>
                   <span className="font-bold text-[#00397F]">
                     ₹{Number(calcBreakdown.total_payable || 0).toLocaleString('en-IN')}
                   </span>
                 </div>
               </div>
             ) : (
-              <span className="text-slate-400">Select a plan to preview pricing.</span>
+              <span className="text-slate-400">{t('plans.selectPlanPrompt')}</span>
             )}
           </div>
         </div>
@@ -576,9 +578,9 @@ const Plans = () => {
         columns={columns}
         data={plans}
         loading={loading}
-        loadingText="Loading plans..."
+        loadingText={t('plans.loadingList')}
         minTableWidth="min-w-[960px]"
-        emptyMessage="No plans match the current search or filters."
+        emptyMessage={t('plans.emptyMessage')}
         onRowClick={(row) => setSelectedPlanId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
@@ -591,14 +593,14 @@ const Plans = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by plan name, code, or description..."
+                placeholder={t('plans.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2">
               <select
-                aria-label="Filter by status"
+                aria-label={t('plans.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -606,9 +608,9 @@ const Plans = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Status</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
+                <option value="All">{t('plans.allStatus')}</option>
+                <option value="Active">{t('common.active')}</option>
+                <option value="Inactive">{t('common.inactive')}</option>
               </select>
 
               <button
@@ -617,7 +619,7 @@ const Plans = () => {
                 className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#00397F]" />
-                <span>Export</span>
+                <span>{t('common.export')}</span>
               </button>
             </div>
           </div>
@@ -688,32 +690,32 @@ const Plans = () => {
           }
           title={
             isDeleteConfirm
-              ? 'Delete Plan'
+              ? t('plans.confirmDeleteTitle')
               : isPricingConfirm
-                ? 'Confirm Active Pricing Change'
+                ? t('plans.confirmPricingTitle')
                 : isReactivate
-                  ? 'Activate Plan'
-                  : 'Deactivate Plan'
+                  ? t('plans.activatePlan')
+                  : t('plans.deactivatePlan')
           }
           description={
             confirmTarget
               ? isDeleteConfirm
-                ? `Are you sure you want to permanently delete "${confirmTarget.name}" (${confirmTarget.id})?`
+                ? `${t('plans.deleteDescPrefix')} "${confirmTarget.name}" (${confirmTarget.id})?`
                 : isPricingConfirm
-                  ? `You are changing active pricing for "${confirmTarget.name}" (₹${confirmTarget.ratePerPanel} → ₹${confirmState.pendingPayload?.rate_per_panel}/panel). Existing paid contracts keep their original rate.`
+                  ? `${t('plans.pricingDescPrefix')} "${confirmTarget.name}" (₹${confirmTarget.ratePerPanel} → ₹${confirmState.pendingPayload?.rate_per_panel}/${t('plans.panelUnit')}). ${t('plans.pricingDescSuffix')}`
                   : isReactivate
-                    ? `Activate "${confirmTarget.name}" (${confirmTarget.id}) for new customer purchases.`
-                    : `Deactivate "${confirmTarget.name}" (${confirmTarget.id}). Existing customer contracts will remain unaffected.`
+                    ? `${t('plans.activate')} "${confirmTarget.name}" (${confirmTarget.id}) ${t('plans.activateDescSuffix')}`
+                    : `${t('plans.deactivate')} "${confirmTarget.name}" (${confirmTarget.id}). ${t('plans.deactivateDescSuffix')}`
               : ''
           }
           confirmLabel={
             isDeleteConfirm
-              ? 'Delete'
+              ? t('plans.delete')
               : isPricingConfirm
-                ? 'Confirm Pricing Update'
+                ? t('plans.confirmPricingUpdate')
                 : isReactivate
-                  ? 'Activate'
-                  : 'Deactivate'
+                  ? t('plans.activate')
+                  : t('plans.deactivate')
           }
         />
       )}

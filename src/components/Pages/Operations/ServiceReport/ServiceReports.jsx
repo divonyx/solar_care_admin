@@ -16,8 +16,10 @@ import StatusBadge from '../../../UI/StatusBadge';
 import { getServices } from '../../../Redux/Services/bookingServices';
 import { mapApiService } from '../Booking/serviceHelpers';
 import ViewBooking from '../Booking/ViewBooking';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const ServiceReports = () => {
+  const { t } = useTranslation();
   const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -80,7 +82,7 @@ const ServiceReports = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load service reports.';
+        const msg = err.response?.data?.message || err.message || t('serviceReports.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -92,7 +94,7 @@ const ServiceReports = () => {
 
     loadCompletedReports();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch]);
+  }, [currentPage, pageSize, debouncedSearch, t]);
 
   const displayedReports = useMemo(() => {
     if (safetyFilter === 'Flagged') {
@@ -157,17 +159,17 @@ const ServiceReports = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Service ID',
+      header: t('serviceReports.colServiceId'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-bold text-slate-800">{row.id}</div>
-          <div className="text-[11px] text-slate-400">Month {row.monthIndex}/12</div>
+          <div className="text-[11px] text-slate-400">{t('serviceReports.monthLabel')} {row.monthIndex}/12</div>
         </div>
       ),
     },
     {
       key: 'customerName',
-      header: 'Customer',
+      header: t('serviceReports.colCustomer'),
       render: (row) => (
         <div className="min-w-[140px]">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -177,22 +179,22 @@ const ServiceReports = () => {
     },
     {
       key: 'siteName',
-      header: 'Property',
+      header: t('serviceReports.colProperty'),
       render: (row) => (
         <div className="min-w-[160px] max-w-[220px]">
           <div className="text-xs font-medium text-slate-800 truncate">{row.siteName}</div>
-          <div className="text-[11px] text-slate-400">{row.panels} panels</div>
+          <div className="text-[11px] text-slate-400">{row.panels} {t('serviceReports.panelsShort')}</div>
         </div>
       ),
     },
     {
       key: 'technicianName',
-      header: 'Technician',
+      header: t('serviceReports.colTechnician'),
       className: 'text-xs font-medium text-slate-700 whitespace-nowrap',
     },
     {
       key: 'completedAt',
-      header: 'Completed On',
+      header: t('serviceReports.colCompletedOn'),
       render: (row) => (
         <span className="text-xs text-slate-600 whitespace-nowrap">
           {row.report.completedAt || row.updatedAt || '—'}
@@ -201,7 +203,7 @@ const ServiceReports = () => {
     },
     {
       key: 'photos',
-      header: 'Photos',
+      header: t('serviceReports.colPhotos'),
       align: 'center',
       render: (row) => (
         <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 text-[#00397F] px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap">
@@ -212,7 +214,7 @@ const ServiceReports = () => {
     },
     {
       key: 'notes',
-      header: 'Inspection Notes',
+      header: t('serviceReports.colInspectionNotes'),
       render: (row) => (
         <span className="text-xs text-slate-600 line-clamp-2 max-w-[240px]">
           {row.report.inspectionNotes || '—'}
@@ -221,7 +223,7 @@ const ServiceReports = () => {
     },
     {
       key: 'status',
-      header: 'Safety / Status',
+      header: t('serviceReports.colSafetyStatus'),
       render: (row) => (
         <StatusBadge
           status={row.report.safetyFlag ? 'Safety Flagged' : 'Completed'}
@@ -230,14 +232,14 @@ const ServiceReports = () => {
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
+          label={`${t('common.actions')} - ${row.id}`}
           items={[
             {
-              label: 'View Report & Photos',
+              label: t('serviceReports.viewReportPhotos'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedServiceId(row.rawId),
@@ -251,8 +253,8 @@ const ServiceReports = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Service Reports"
-        subtitle="Inspect completed cleaning checklists, before/after photos, notes & safety flags"
+        title={t('serviceReports.title')}
+        subtitle={t('serviceReports.subtitle')}
         actions={
           <button
             type="button"
@@ -260,7 +262,7 @@ const ServiceReports = () => {
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
           >
             <Download className="w-4 h-4 text-[#00397F]" />
-            <span>Export</span>
+            <span>{t('common.export')}</span>
           </button>
         }
       />
@@ -276,22 +278,22 @@ const ServiceReports = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Completed Reports"
+          title={t('serviceReports.completedReports')}
           value={stats.total}
           icon={ClipboardCheck}
         />
         <StatCard
-          title="Reports With Photos"
+          title={t('serviceReports.reportsWithPhotos')}
           value={stats.withPhotos}
           icon={Images}
         />
         <StatCard
-          title="Customer Acknowledged"
+          title={t('serviceReports.customerAcknowledged')}
           value={stats.acknowledged}
           icon={CheckCircle2}
         />
         <StatCard
-          title="Safety Flagged"
+          title={t('serviceReports.safetyFlagged')}
           value={stats.flagged}
           icon={ShieldAlert}
         />
@@ -301,9 +303,9 @@ const ServiceReports = () => {
         columns={columns}
         data={displayedReports}
         loading={loading}
-        loadingText="Loading service reports..."
+        loadingText={t('serviceReports.loadingList')}
         minTableWidth="min-w-[1080px]"
-        emptyMessage="No completed service reports found yet."
+        emptyMessage={t('serviceReports.emptyMessage')}
         onRowClick={(row) => setSelectedServiceId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
@@ -316,21 +318,21 @@ const ServiceReports = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by service ID, customer, property or technician..."
+                placeholder={t('serviceReports.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <select
-                aria-label="Filter by safety flag"
+                aria-label={t('serviceReports.filterBySafety')}
                 value={safetyFilter}
                 onChange={(e) => setSafetyFilter(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Reports</option>
-                <option value="Flagged">Safety Flagged</option>
-                <option value="Clean">No Safety Issues</option>
+                <option value="All">{t('serviceReports.allReports')}</option>
+                <option value="Flagged">{t('serviceReports.safetyFlagged')}</option>
+                <option value="Clean">{t('serviceReports.noSafetyIssues')}</option>
               </select>
             </div>
           </div>

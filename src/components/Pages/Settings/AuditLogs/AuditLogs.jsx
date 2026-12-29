@@ -16,8 +16,10 @@ import StatusBadge from '../../../UI/StatusBadge';
 import { deleteAuditLog, getAuditLogs } from '../../../Redux/Services/auditlogServices';
 import { formatAuditLabel, mapApiAuditLog } from './auditLogHelpers';
 import ViewAuditLog from './ViewAuditLog';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const AuditLogs = () => {
+  const { t } = useTranslation();
   const [logs, setLogs] = useState([]);
   const [summary, setSummary] = useState({
     total: 0,
@@ -100,7 +102,7 @@ const AuditLogs = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load audit logs.';
+        const msg = err.response?.data?.message || err.message || t('auditLogs.toasts.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -112,20 +114,20 @@ const AuditLogs = () => {
 
     loadAuditLogs();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, entityFilter, roleTab, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, entityFilter, roleTab, refreshKey, t]);
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
       const res = await deleteAuditLog(deleteTarget.rawId);
-      toast.success(res?.message || 'Audit log deleted permanently.');
+      toast.success(res?.message || t('auditLogs.toasts.msgDeleted'));
       if (selectedLogId === deleteTarget.rawId) {
         setSelectedLogId(null);
       }
       setRefreshKey((prev) => prev + 1);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete audit log.';
+      const msg = err.response?.data?.message || err.message || t('auditLogs.toasts.errDelete');
       toast.error(msg);
     } finally {
       setDeleting(false);
@@ -156,21 +158,23 @@ const AuditLogs = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Log ID',
+      header: t('auditLogs.columns.logId'),
       className: 'font-bold text-slate-800 whitespace-nowrap',
     },
     {
       key: 'entityType',
-      header: 'Entity',
+      header: t('auditLogs.columns.entity'),
       render: (row) => (
         <div className="whitespace-nowrap">
-          <div className="text-xs font-semibold text-slate-700">{row.entityType}</div>
+          <div className="text-xs font-semibold text-slate-700">
+            {t(`auditLogs.entities.${row.entityTypeRaw}`, row.entityType)}
+          </div>
         </div>
       ),
     },
     {
       key: 'action',
-      header: 'Action & Description',
+      header: t('auditLogs.columns.actionDesc'),
       render: (row) => (
         <div className="min-w-[230px] max-w-[380px]">
           <div className="flex items-center gap-2 flex-wrap">
@@ -182,7 +186,7 @@ const AuditLogs = () => {
     },
     {
       key: 'actorName',
-      header: 'Actor',
+      header: t('auditLogs.columns.actor'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="text-xs font-medium text-slate-800">{row.actorName}</div>
@@ -192,31 +196,31 @@ const AuditLogs = () => {
     },
     {
       key: 'ipAddress',
-      header: 'IP Address',
+      header: t('auditLogs.columns.ipAddress'),
       className: 'text-xs font-mono text-slate-600 whitespace-nowrap',
     },
     {
       key: 'timestamp',
-      header: 'Timestamp',
+      header: t('auditLogs.columns.timestamp'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('auditLogs.columns.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
+          label={`${t('auditLogs.actions.actionsFor')} ${row.id}`}
           menuWidthClass="min-w-[190px]"
           items={[
             {
-              label: 'Inspect Audit Log',
+              label: t('auditLogs.actions.inspect'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedLogId(row.rawId),
             },
             {
-              label: 'Delete Audit Log',
+              label: t('auditLogs.actions.delete'),
               icon: Trash2,
               tone: 'danger',
               divider: true,
@@ -234,8 +238,8 @@ const AuditLogs = () => {
     <div className="space-y-5">
       <PageHeader
         icon={History}
-        title="Audit Logs"
-        subtitle="Immutable trail of admin, customer & system activity across Solar Care"
+        title={t('auditLogs.title')}
+        subtitle={t('auditLogs.subtitle')}
       />
 
       {errorMsg && (
@@ -249,22 +253,22 @@ const AuditLogs = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Logs"
+          title={t('auditLogs.stats.total')}
           value={summary.total}
           icon={History}
         />
         <StatCard
-          title="Today's Events"
+          title={t('auditLogs.stats.today')}
           value={summary.today}
           icon={Clock}
         />
         <StatCard
-          title="Admin Actions"
+          title={t('auditLogs.stats.adminActions')}
           value={Number(byRole.admin ?? 0)}
           icon={ShieldCheck}
         />
         <StatCard
-          title="Customer Actions"
+          title={t('auditLogs.stats.customerActions')}
           value={Number(byRole.customer ?? 0)}
           icon={UsersRound}
         />
@@ -274,9 +278,9 @@ const AuditLogs = () => {
         columns={columns}
         data={logs}
         loading={loading}
-        loadingText="Loading audit logs..."
+        loadingText={t('auditLogs.loading')}
         minTableWidth="min-w-[1040px]"
-        emptyMessage="No audit log entries match your search or filters."
+        emptyMessage={t('auditLogs.empty')}
         onRowClick={(row) => setSelectedLogId(row.rawId)}
         toolbar={
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
@@ -289,13 +293,13 @@ const AuditLogs = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by action, actor, description, or entity ID..."
+                placeholder={t('auditLogs.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <select
-              aria-label="Filter by entity type"
+              aria-label={t('auditLogs.filterEntityAria')}
               value={entityFilter}
               onChange={(e) => {
                 setEntityFilter(e.target.value);
@@ -303,10 +307,10 @@ const AuditLogs = () => {
               }}
               className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
             >
-              <option value="All">All Entities</option>
+              <option value="All">{t('auditLogs.allEntities')}</option>
               {entityTypes.map((et) => (
                 <option key={et} value={et}>
-                  {formatAuditLabel(et)} ({Number(summary.by_entity_type?.[et] ?? 0)})
+                  {t(`auditLogs.entities.${et}`, formatAuditLabel(et))} ({Number(summary.by_entity_type?.[et] ?? 0)})
                 </option>
               ))}
             </select>
@@ -316,7 +320,7 @@ const AuditLogs = () => {
           currentPage,
           pageSize,
           totalItems: pagination.total,
-          itemLabel: 'audit events',
+          itemLabel: t('auditLogs.itemLabel'),
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
             setPageSize(nextSize);
@@ -341,9 +345,11 @@ const AuditLogs = () => {
           onConfirm={handleConfirmDelete}
           loading={deleting}
           variant="danger"
-          title="Delete Audit Log"
-          description={`Are you sure you want to permanently delete audit log ${deleteTarget.id} (${deleteTarget.actionRaw || deleteTarget.action})?`}
-          confirmLabel="Delete"
+          title={t('auditLogs.confirm.deleteTitle')}
+          description={t('auditLogs.confirm.deleteDesc')
+            .replace('{id}', deleteTarget.id)
+            .replace('{action}', deleteTarget.actionRaw || deleteTarget.action)}
+          confirmLabel={t('auditLogs.confirm.deleteBtn')}
         />
       )}
     </div>

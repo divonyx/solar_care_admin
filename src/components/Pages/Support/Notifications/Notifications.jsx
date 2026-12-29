@@ -30,8 +30,10 @@ import {
 } from './notificationHelpers';
 import SendNotificationModal from './SendNotificationModal';
 import ViewNotification from './ViewNotification';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const Notifications = () => {
+  const { t } = useTranslation();
   const [notifications, setNotifications] = useState([]);
   const [summary, setSummary] = useState({
     total_notifications: 0,
@@ -123,7 +125,7 @@ const Notifications = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load notifications.';
+        const msg = err.response?.data?.message || err.message || t('notifications.toasts.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -135,7 +137,7 @@ const Notifications = () => {
 
     loadNotifications();
     return () => controller.abort();
-  }, [currentPage, pageSize, channelFilter, typeFilter, statusFilter, debouncedSearch, refreshKey]);
+  }, [currentPage, pageSize, channelFilter, typeFilter, statusFilter, debouncedSearch, refreshKey, t]);
 
   const selectedNotification = useMemo(
     () => notifications.find((n) => n.rawId === selectedRawId) || null,
@@ -146,13 +148,13 @@ const Notifications = () => {
     setSubmitting(true);
     try {
       const res = await sendNotification(payload);
-      toast.success(res?.message || 'Notification sent successfully.');
+      toast.success(res?.message || t('notifications.toasts.msgSent'));
       setSendModalOpen(false);
       setCurrentPage(1);
       window.dispatchEvent(new Event('solarcare:notifications-updated'));
       refreshData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to send notification.';
+      const msg = err.response?.data?.message || err.message || t('notifications.toasts.errSend');
       toast.error(msg);
       throw err;
     } finally {
@@ -165,14 +167,14 @@ const Notifications = () => {
     setSubmitting(true);
     try {
       const res = await deleteNotification(deleteTarget.rawId);
-      toast.success(res?.message || 'Notification deleted successfully.');
+      toast.success(res?.message || t('notifications.toasts.msgDeleted'));
       if (selectedRawId === deleteTarget.rawId) {
         setSelectedRawId(null);
       }
       window.dispatchEvent(new Event('solarcare:notifications-updated'));
       refreshData();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete notification.';
+      const msg = err.response?.data?.message || err.message || t('notifications.toasts.errDelete');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -183,12 +185,12 @@ const Notifications = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Notification ID',
+      header: t('notifications.columns.id'),
       className: 'font-bold text-slate-800 whitespace-nowrap',
     },
     {
       key: 'title',
-      header: 'Title',
+      header: t('notifications.columns.title'),
       render: (row) => (
         <div className="min-w-[180px] max-w-[260px]">
           <div className="font-semibold text-slate-800 truncate">{row.title}</div>
@@ -198,12 +200,13 @@ const Notifications = () => {
     },
     {
       key: 'type',
-      header: 'Type',
+      header: t('notifications.columns.type'),
       className: 'text-xs font-medium text-slate-700 whitespace-nowrap',
+      render: (row) => t(`notifications.typeOptions.${row.typeRaw}`, row.type),
     },
     {
       key: 'customerName',
-      header: 'Customer',
+      header: t('notifications.columns.customer'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="text-xs font-medium text-slate-800">{row.customerName}</div>
@@ -213,45 +216,49 @@ const Notifications = () => {
     },
     {
       key: 'channel',
-      header: 'Channel',
+      header: t('notifications.columns.channel'),
       render: (row) => (
         <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 whitespace-nowrap">
-          {row.channel}
+          {t(`notifications.channelOptions.${row.channelRaw}`, row.channel)}
         </span>
       ),
     },
     {
       key: 'createdDate',
-      header: 'Created Date',
+      header: t('notifications.columns.createdDate'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'sentDate',
-      header: 'Sent Date',
+      header: t('notifications.columns.sentDate'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
+      render: (row) =>
+        row.sentDate?.startsWith('Scheduled: ') && row.scheduledAt
+          ? `${t('notifications.scheduledPrefix')} ${row.scheduledAt}`
+          : row.sentDate,
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('notifications.columns.status'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('notifications.columns.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
+          label={`${t('notifications.actions.actionsFor')} ${row.id}`}
           menuWidthClass="min-w-[195px]"
           items={[
             {
-              label: 'View Notification',
+              label: t('notifications.actions.view'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedRawId(row.rawId),
             },
             {
-              label: 'Delete Notification',
+              label: t('notifications.actions.delete'),
               icon: Trash2,
               tone: 'danger',
               divider: true,
@@ -266,8 +273,8 @@ const Notifications = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Notifications"
-        subtitle="Monitor customer notification logs, channel delivery status & dispatch alerts"
+        title={t('notifications.title')}
+        subtitle={t('notifications.subtitle')}
         actions={
           <button
             type="button"
@@ -275,7 +282,7 @@ const Notifications = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Send Notification</span>
+            <span>{t('notifications.sendBtn')}</span>
           </button>
         }
       />
@@ -291,22 +298,22 @@ const Notifications = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Notifications"
+          title={t('notifications.stats.total')}
           value={summary.total_notifications}
           icon={Bell}
         />
         <StatCard
-          title="Delivered / Sent"
+          title={t('notifications.stats.deliveredSent')}
           value={summary.delivered_sent}
           icon={CheckCircle2}
         />
         <StatCard
-          title="Failed Deliveries"
+          title={t('notifications.stats.failed')}
           value={summary.failed_deliveries}
           icon={AlertTriangle}
         />
         <StatCard
-          title="Scheduled Alerts"
+          title={t('notifications.stats.scheduled')}
           value={summary.scheduled_alerts}
           icon={Clock}
         />
@@ -316,9 +323,9 @@ const Notifications = () => {
         columns={columns}
         data={notifications}
         loading={loading}
-        loadingText="Loading notifications..."
+        loadingText={t('notifications.loading')}
         minTableWidth="min-w-[1160px]"
-        emptyMessage="No notification records match your filters."
+        emptyMessage={t('notifications.empty')}
         onRowClick={(row) => setSelectedRawId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
@@ -331,14 +338,14 @@ const Notifications = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by notification ID, title, customer, or reference..."
+                placeholder={t('notifications.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex items-center gap-2">
               <select
-                aria-label="Filter by channel"
+                aria-label={t('notifications.filterChannelAria')}
                 value={channelFilter}
                 onChange={(e) => {
                   setChannelFilter(e.target.value);
@@ -346,16 +353,16 @@ const Notifications = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="all">All Channels</option>
+                <option value="all">{t('notifications.allChannels')}</option>
                 {NOTIFICATION_CHANNEL_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`notifications.channelOptions.${opt.value}`, opt.label)}
                   </option>
                 ))}
               </select>
 
               <select
-                aria-label="Filter by type"
+                aria-label={t('notifications.filterTypeAria')}
                 value={typeFilter}
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
@@ -363,16 +370,16 @@ const Notifications = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="all">All Types</option>
+                <option value="all">{t('notifications.allTypes')}</option>
                 {NOTIFICATION_TYPE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`notifications.typeOptions.${opt.value}`, opt.label)}
                   </option>
                 ))}
               </select>
 
               <select
-                aria-label="Filter by delivery status"
+                aria-label={t('notifications.filterStatusAria')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -380,10 +387,10 @@ const Notifications = () => {
                 }}
                 className="col-span-2 sm:col-span-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="all">All Delivery Status</option>
+                <option value="all">{t('notifications.allStatus')}</option>
                 {NOTIFICATION_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`notifications.statusOptions.${opt.value}`, opt.label)}
                   </option>
                 ))}
               </select>
@@ -394,7 +401,7 @@ const Notifications = () => {
           currentPage,
           pageSize,
           totalItems: pagination.total,
-          itemLabel: 'notifications',
+          itemLabel: t('notifications.itemLabel'),
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
             setPageSize(nextSize);
@@ -428,9 +435,11 @@ const Notifications = () => {
           onConfirm={handleConfirmDelete}
           loading={submitting}
           variant="danger"
-          title="Delete Notification"
-          description={`Are you sure you want to delete notification ${deleteTarget.id} (${deleteTarget.title})?`}
-          confirmLabel="Delete"
+          title={t('notifications.confirm.deleteTitle')}
+          description={t('notifications.confirm.deleteDesc')
+            .replace('{id}', deleteTarget.id)
+            .replace('{title}', deleteTarget.title)}
+          confirmLabel={t('notifications.confirm.deleteBtn')}
         />
       )}
     </div>

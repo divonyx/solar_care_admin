@@ -11,8 +11,10 @@ import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 import { calculatePlanPrice, getPlanById } from '../../../Redux/Services/planServices';
 import { mapApiPlan } from './planHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const ViewPlan = ({ plan, onClose, onEdit }) => {
+  const { t } = useTranslation();
   const [freshPlan, setFreshPlan] = useState(plan);
   const [loading, setLoading] = useState(false);
   const [samplePanels, setSamplePanels] = useState(
@@ -108,8 +110,8 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
               <StatusBadge status={activePlan.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {activePlan.id} · {activePlan.code} · {activePlan.category} · ₹
-              {activePlan.ratePerPanel}/panel ({activePlan.billingBasis})
+              {activePlan.id} · {activePlan.code} · {activePlan.category === 'Industrial' ? t('common.industrial') : t('common.residential')} · ₹
+              {activePlan.ratePerPanel}/{t('plans.panelUnit')} ({activePlan.billingBasis})
             </p>
           </div>
         </div>
@@ -121,73 +123,75 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer"
         >
           <Edit3 className="w-3.5 h-3.5" />
-          <span>Edit Plan</span>
+          <span>{t('plans.view.editPlan')}</span>
         </button>
       }
     >
       <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC] h-full">
         {loading && (
           <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-            <Loader variant="inline" size="sm" text="Refreshing plan details..." />
+            <Loader variant="inline" size="sm" text={t('plans.view.refreshingDetails')} />
           </div>
         )}
 
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Description
+              {t('plans.view.description')}
             </span>
             <p className="text-xs sm:text-[13px] text-slate-700 mt-1">
-              {activePlan.description || 'Scheduled solar panel cleaning and preventive check plan.'}
+              {activePlan.description || t('plans.view.defaultDescription')}
             </p>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 text-xs">
             <div>
-              <span className="text-slate-400 block">Plan ID &amp; Code</span>
+              <span className="text-slate-400 block">{t('plans.view.planIdCode')}</span>
               <span className="font-semibold text-slate-800">
                 {activePlan.id} ({activePlan.code || '—'})
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block">Category</span>
-              <span className="font-semibold text-slate-800">{activePlan.category}</span>
+              <span className="text-slate-400 block">{t('plans.view.category')}</span>
+              <span className="font-semibold text-slate-800">
+                {activePlan.category === 'Industrial' ? t('common.industrial') : t('common.residential')}
+              </span>
             </div>
             <div>
-              <span className="text-slate-400 block">Rate Per Panel</span>
+              <span className="text-slate-400 block">{t('plans.view.ratePerPanel')}</span>
               <span className="text-sm font-bold text-[#00397F]">₹{activePlan.ratePerPanel}</span>
             </div>
             <div>
-              <span className="text-slate-400 block">Billing Basis / Frequency</span>
+              <span className="text-slate-400 block">{t('plans.view.billingBasisFreq')}</span>
               <span className="font-semibold text-slate-800">
                 {activePlan.billingBasis} · {activePlan.billingFrequency}
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block">Service Frequency / Duration</span>
+              <span className="text-slate-400 block">{t('plans.view.serviceFreqDuration')}</span>
               <span className="font-semibold text-slate-800">
-                {activePlan.serviceFrequency} · {activePlan.durationMonths} mo
+                {activePlan.serviceFrequency} · {activePlan.durationMonths} {t('plans.form.moShort')}
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block">Tax, Discount &amp; Min Charge</span>
+              <span className="text-slate-400 block">{t('plans.view.taxDiscountMin')}</span>
               <span className="font-semibold text-slate-800">
                 {activePlan.taxPercent}% GST · {activePlan.discountLabel} · Min ₹
                 {activePlan.minCharge}
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block">Min Panels</span>
+              <span className="text-slate-400 block">{t('plans.view.minPanels')}</span>
               <span className="font-semibold text-slate-800">{activePlan.minPanels}</span>
             </div>
             <div>
-              <span className="text-slate-400 block">Effective Period</span>
+              <span className="text-slate-400 block">{t('plans.view.effectivePeriod')}</span>
               <span className="font-semibold text-slate-800">
                 {activePlan.effectiveFrom || '—'} → {activePlan.effectiveTo || '—'}
               </span>
             </div>
             <div>
-              <span className="text-slate-400 block">Last Updated</span>
+              <span className="text-slate-400 block">{t('plans.view.lastUpdated')}</span>
               <span className="font-semibold text-slate-800">{activePlan.updatedAt || '—'}</span>
             </div>
           </div>
@@ -196,10 +200,10 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Live Price Breakdown
+              {t('plans.view.livePriceBreakdown')}
             </h3>
             <div className="flex items-center gap-2">
-              <label className="text-slate-500 font-medium">Panels:</label>
+              <label className="text-slate-500 font-medium">{t('plans.view.panelsLabel')}</label>
               <input
                 type="number"
                 min={1}
@@ -211,7 +215,7 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
           </div>
 
           {calcLoading ? (
-            <Loader variant="inline" size="sm" text="Calculating price breakdown..." />
+            <Loader variant="inline" size="sm" text={t('plans.view.calculatingBreakdown')} />
           ) : breakdown ? (
             <div className="space-y-2">
               {breakdown.formula && (
@@ -220,40 +224,40 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
                 </p>
               )}
               <div className="flex justify-between text-slate-600">
-                <span>Base Amount</span>
+                <span>{t('plans.view.baseAmount')}</span>
                 <span className="font-medium text-slate-800">
                   ₹{Number(breakdown.base_amount || 0).toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>
-                  Discount ({breakdown.discount_type === 'percentage'
+                  {t('plans.view.discount')} ({breakdown.discount_type === 'percentage'
                     ? `${breakdown.discount_value}%`
                     : breakdown.discount_type === 'fixed'
                       ? `₹${breakdown.discount_value}`
-                      : 'None'})
+                      : t('plans.view.none')})
                 </span>
                 <span className="text-emerald-700 font-medium">
                   -₹{Number(breakdown.discount_amount || 0).toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Taxable Amount</span>
+                <span>{t('plans.view.taxableAmount')}</span>
                 <span className="font-medium text-slate-800">
                   ₹{Number(breakdown.taxable_amount || 0).toLocaleString('en-IN')}
                 </span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>GST ({breakdown.tax_percent ?? activePlan.taxPercent}%)</span>
+                <span>{t('plans.view.gst')} ({breakdown.tax_percent ?? activePlan.taxPercent}%)</span>
                 <span>+₹{Number(breakdown.tax_amount || 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="pt-2 border-t border-slate-100 flex justify-between text-sm font-bold text-[#00397F]">
-                <span>Total Payable</span>
+                <span>{t('plans.view.totalPayable')}</span>
                 <span>₹{Number(breakdown.total_payable || 0).toLocaleString('en-IN')}</span>
               </div>
             </div>
           ) : (
-            <p className="text-slate-400">Price breakdown unavailable.</p>
+            <p className="text-slate-400">{t('plans.view.breakdownUnavailable')}</p>
           )}
         </div>
 
@@ -261,10 +265,10 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
           <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 text-[#00397F]" />
-              Included Services ({activePlan.inclusions.length})
+              {t('plans.view.includedServices')} ({activePlan.inclusions.length})
             </h3>
             {activePlan.inclusions.length === 0 ? (
-              <p className="text-xs text-slate-400">No inclusions listed.</p>
+              <p className="text-xs text-slate-400">{t('plans.view.noInclusions')}</p>
             ) : (
               <ul className="space-y-1.5 text-xs text-slate-700">
                 {activePlan.inclusions.map((inc, idx) => (
@@ -280,10 +284,10 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
           <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
               <Ban className="w-3.5 h-3.5 text-rose-500" />
-              Excluded Services ({activePlan.exclusions.length})
+              {t('plans.view.excludedServices')} ({activePlan.exclusions.length})
             </h3>
             {activePlan.exclusions.length === 0 ? (
-              <p className="text-xs text-slate-400">No exclusions listed.</p>
+              <p className="text-xs text-slate-400">{t('plans.view.noExclusions')}</p>
             ) : (
               <ul className="space-y-1.5 text-xs text-slate-700">
                 {activePlan.exclusions.map((exc, idx) => (
@@ -300,10 +304,10 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
         <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2 text-xs">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-[#00397F]" />
-            Eligible Service Areas
+            {t('plans.view.eligibleServiceAreas')}
           </h3>
           {activePlan.eligibleAreas.length === 0 ? (
-            <p className="text-slate-400">All service areas.</p>
+            <p className="text-slate-400">{t('plans.view.allServiceAreas')}</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {activePlan.eligibleAreas.map((zone) => (
@@ -322,22 +326,22 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
           <div>
             <p className="font-bold text-slate-800 flex items-center gap-1.5">
               <CalendarClock className="w-3.5 h-3.5 text-sky-600" />
-              Rescheduling Policy
+              {t('plans.view.reschedulingPolicy')}
             </p>
             <p className="text-slate-600 mt-1">
-              Cutoff: <strong>{policy.cutoff_hours ?? 24} hours</strong> · Max reschedules:{' '}
-              <strong>{policy.max_reschedules_per_month ?? 2}/month</strong>
+              {t('plans.view.cutoff')}: <strong>{policy.cutoff_hours ?? 24} {t('plans.view.hours')}</strong> · {t('plans.view.maxReschedules')}:{' '}
+              <strong>{policy.max_reschedules_per_month ?? 2}/{t('plans.view.perMonth')}</strong>
             </p>
             {policy.notes && <p className="text-slate-500 mt-0.5">{policy.notes}</p>}
           </div>
           <div className="pt-2 border-t border-slate-100">
-            <p className="font-bold text-slate-800">Cancellation Policy</p>
+            <p className="font-bold text-slate-800">{t('plans.view.cancellationPolicy')}</p>
             <p className="text-slate-600 mt-0.5">{activePlan.cancellationPolicy || '—'}</p>
           </div>
           <div className="pt-2 border-t border-slate-100">
             <p className="font-bold text-slate-800 flex items-center gap-1.5">
               <RefreshCw className="w-3.5 h-3.5 text-[#00397F]" />
-              Renewal Terms
+              {t('plans.view.renewalTerms')}
             </p>
             <p className="text-slate-600 mt-0.5">{activePlan.renewalTerms || '—'}</p>
           </div>
@@ -346,9 +350,8 @@ const ViewPlan = ({ plan, onClose, onEdit }) => {
         <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex items-start gap-2.5 text-xs text-amber-900">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
           <span>
-            Paid contract safeguard: editing active plan pricing requires confirmation and applies
-            only to new or renewal contracts
-            {activePlan.effectiveFrom ? ` from ${activePlan.effectiveFrom}` : ''}.
+            {t('plans.view.safeguardNote')}
+            {activePlan.effectiveFrom ? ` (${t('plans.view.fromLabel')} ${activePlan.effectiveFrom})` : ''}.
           </span>
         </div>
       </div>

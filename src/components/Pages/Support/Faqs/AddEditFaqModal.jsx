@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HelpCircle, Loader2, Save } from 'lucide-react';
 import Model from '../../../UI/Model';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = () => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none border-slate-200 focus:border-[#00397F]`;
 
@@ -11,6 +12,7 @@ const AddEditFaqModal = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
   const isEdit = Boolean(faq?.id);
 
   const [formState, setFormState] = useState(() => ({
@@ -24,10 +26,10 @@ const AddEditFaqModal = ({
     e.preventDefault();
     const nextErrors = {};
     if (!formState.question.trim()) {
-      nextErrors.question = 'Question is required.';
+      nextErrors.question = t('faqs.modal.errQuestionRequired');
     }
     if (!formState.answer.trim()) {
-      nextErrors.answer = 'Answer is required.';
+      nextErrors.answer = t('faqs.modal.errAnswerRequired');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -55,11 +57,15 @@ const AddEditFaqModal = ({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={HelpCircle}
-      title={isEdit ? `Edit FAQ #${faq.id}` : 'Add New FAQ'}
+      title={
+        isEdit
+          ? t('faqs.modal.editTitle').replace('{id}', faq.id)
+          : t('faqs.modal.addTitle')
+      }
       subtitle={
         isEdit
-          ? 'Update question, answer & visibility status'
-          : 'Create a frequently asked question for the Customer App'
+          ? t('faqs.modal.editSubtitle')
+          : t('faqs.modal.addSubtitle')
       }
       size="md"
     >
@@ -70,7 +76,7 @@ const AddEditFaqModal = ({
       >
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Question <span className="text-red-500">*</span>
+            {t('faqs.modal.questionLabel')} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -86,7 +92,7 @@ const AddEditFaqModal = ({
                   question: ''
                 }));
             }}
-            placeholder="e.g. Can I reschedule my monthly cleaning slot?"
+            placeholder={t('faqs.modal.questionPlaceholder')}
             className={inputCls(errors.question)}
           />
           {errors.question && <p className="text-xs text-red-600 mt-1">{errors.question}</p>}
@@ -94,7 +100,7 @@ const AddEditFaqModal = ({
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Answer <span className="text-red-500">*</span>
+            {t('faqs.modal.answerLabel')} <span className="text-red-500">*</span>
           </label>
           <textarea
             rows={4}
@@ -110,7 +116,7 @@ const AddEditFaqModal = ({
                   answer: ''
                 }));
             }}
-            placeholder="Enter a clear, helpful answer for customers..."
+            placeholder={t('faqs.modal.answerPlaceholder')}
             className={inputCls(errors.answer)}
           />
           {errors.answer && <p className="text-xs text-red-600 mt-1">{errors.answer}</p>}
@@ -123,7 +129,7 @@ const AddEditFaqModal = ({
             onChange={(e) => setFormState((prev) => ({ ...prev, is_active: e.target.checked }))}
             className="rounded border-slate-300 text-[#00397F] focus:ring-[#00397F]"
           />
-          <span>Active (visible in Customer App)</span>
+          <span>{t('faqs.modal.activeCheckbox')}</span>
         </label>
 
         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
@@ -133,7 +139,7 @@ const AddEditFaqModal = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('faqs.modal.cancel')}
           </button>
           <button
             type="submit"
@@ -141,7 +147,13 @@ const AddEditFaqModal = ({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-4 py-2 font-semibold text-white cursor-pointer"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            <span>{submitting ? 'Saving...' : isEdit ? 'Update FAQ' : 'Create FAQ'}</span>
+            <span>
+              {submitting
+                ? t('faqs.modal.saving')
+                : isEdit
+                  ? t('faqs.modal.updateBtn')
+                  : t('faqs.modal.createBtn')}
+            </span>
           </button>
         </div>
       </form>

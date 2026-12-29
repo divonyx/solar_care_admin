@@ -3,17 +3,14 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  Mail,
+  Eye, EyeOff,
+  Lock, Mail,
   ShieldCheck,
-  Sparkles,
-  Sun,
+  Sparkles, Sun,
 } from 'lucide-react';
 import { clearError, loginAdmin } from '../../Redux/Slice/authSlice';
+import { useTranslation } from '../../../i18n/languageContextValue';
+import { SUPPORTED_LANGUAGES } from '../../../i18n/translations';
 
 function SolarCareBrandMark() {
   return (
@@ -46,6 +43,7 @@ function SolarCareBrandMark() {
 }
 
 const Login = () => {
+  const { lang, setLanguage, t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { loading, error } = useSelector((state) => state.auth);
@@ -65,12 +63,12 @@ const Login = () => {
     const errors = {};
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      errors.email = 'Please enter your email address.';
+      errors.email = t('login.emailRequired');
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      errors.email = 'Please enter a valid email address.';
+      errors.email = t('login.emailInvalid');
     }
     if (!password) {
-      errors.password = 'Please enter your password.';
+      errors.password = t('login.passwordRequired');
     }
 
     if (Object.keys(errors).length > 0) {
@@ -118,10 +116,10 @@ const Login = () => {
           <SolarCareBrandMark />
           <div>
             <div className="text-2xl font-bold tracking-tight text-white leading-none">
-              Solar Care
+              {t('sidebar.brandName')}
             </div>
             <p className="mt-1 text-xs text-blue-100/80 tracking-wide">
-              Clean Energy, Bright Future
+              {t('sidebar.tagline')}
             </p>
           </div>
         </div>
@@ -129,16 +127,14 @@ const Login = () => {
         <div className="relative z-10 my-auto py-10 max-w-lg">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-blue-200">
             <Sun className="w-3.5 h-3.5 text-[#FACC15]" />
-            Surat Operations Control Center
+            {t('login.badge')}
           </span>
 
           <h1 className="mt-5 text-3xl xl:text-4xl font-bold tracking-tight text-white leading-tight">
-            Manage solar care subscriptions, visits &amp; technicians in one place.
+            {t('login.headline')}
           </h1>
           <p className="mt-4 text-sm xl:text-[15px] text-blue-100/80 leading-relaxed">
-            Centralized operations portal for residential &amp; industrial solar panel maintenance —
-            track annual plans, 12-month cleaning schedules, technician photo reports, and
-            customer complaints.
+            {t('login.description')}
           </p>
 
           <div className="mt-8 grid grid-cols-1 gap-3.5">
@@ -147,9 +143,9 @@ const Login = () => {
                 <Sparkles className="w-4 h-4" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-white">Configurable Plan Pricing</p>
+                <p className="text-sm font-semibold text-white">{t('login.feature1Title')}</p>
                 <p className="text-xs text-blue-100/75 mt-0.5">
-                  Residential ₹50/panel &amp; Industrial ₹30/panel with 12 monthly visit occurrences
+                  {t('login.feature1Desc')}
                 </p>
               </div>
             </div>
@@ -159,9 +155,9 @@ const Login = () => {
                 <ShieldCheck className="w-4 h-4" />
               </span>
               <div>
-                <p className="text-sm font-semibold text-white">Role-Based Admin Security</p>
+                <p className="text-sm font-semibold text-white">{t('login.feature2Title')}</p>
                 <p className="text-xs text-blue-100/75 mt-0.5">
-                  Dedicated permissions for Administrator, Operations Manager &amp; Finance / Support
+                  {t('login.feature2Desc')}
                 </p>
               </div>
             </div>
@@ -169,8 +165,8 @@ const Login = () => {
         </div>
 
         <div className="relative z-10 flex items-center justify-between text-xs text-blue-100/65 border-t border-white/10 pt-5">
-          <span>Initial Launch Market: Surat, Gujarat</span>
-          <span>Solar Care Admin v1.0</span>
+          <span>{t('login.footerMarket')}</span>
+          <span>{t('login.footerVersion')}</span>
         </div>
       </div>
 
@@ -180,17 +176,38 @@ const Login = () => {
             <SolarCareBrandMark />
           </div>
           <div>
-            <div className="text-xl font-bold text-[#00397F] leading-none">Solar Care</div>
-            <p className="text-[11px] text-slate-500 mt-0.5">Clean Energy, Bright Future</p>
+            <div className="text-xl font-bold text-[#00397F] leading-none">{t('sidebar.brandName')}</div>
+            <p className="text-[11px] text-slate-500 mt-0.5">{t('sidebar.tagline')}</p>
           </div>
         </div>
 
         <div className="w-full max-w-[440px] bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-8">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">Sign In</h2>
-            <p className="mt-1 text-xs sm:text-sm text-slate-500">
-              Sign in with your administrator email and password
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">{t('login.signInTitle')}</h2>
+              <p className="mt-1 text-xs sm:text-sm text-slate-500">
+                {t('login.signInSubtitle')}
+              </p>
+            </div>
+            <div
+              className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 shrink-0"
+              role="group"
+              aria-label="Language selector"
+            >
+              {SUPPORTED_LANGUAGES.map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={() => setLanguage(item.code)}
+                  title={item.label}
+                  className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${lang === item.code
+                    ? 'bg-[#00397F] text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'}`}
+                >
+                  {item.shortLabel}
+                </button>
+              ))}
+            </div>
           </div>
 
           <form
@@ -203,7 +220,7 @@ const Login = () => {
                 htmlFor="login-email"
                 className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5"
               >
-                Email Address
+                {t('login.emailLabel')}
               </label>
               <div className="relative flex items-center">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
@@ -222,7 +239,7 @@ const Login = () => {
                     if (apiError) setApiError('');
                     if (error) dispatch(clearError());
                   }}
-                  placeholder="admin@solarcare.in"
+                  placeholder={t('login.emailPlaceholder')}
                   className={`w-full rounded-xl border bg-slate-50/50 py-2.5 pl-10 pr-3.5 text-sm text-slate-800 placeholder:text-slate-400 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`}
                 />
               </div>
@@ -236,7 +253,7 @@ const Login = () => {
                 htmlFor="login-password"
                 className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5"
               >
-                Password
+                {t('login.passwordLabel')}
               </label>
               <div className="relative flex items-center">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
@@ -255,13 +272,13 @@ const Login = () => {
                     if (apiError) setApiError('');
                     if (error) dispatch(clearError());
                   }}
-                  placeholder="Enter your password"
+                  placeholder={t('login.passwordPlaceholder')}
                   className={`w-full rounded-xl border bg-slate-50/50 py-2.5 pl-10 pr-10 text-sm text-slate-800 placeholder:text-slate-400 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                   className="absolute right-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -284,9 +301,9 @@ const Login = () => {
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 text-white font-semibold text-sm py-2.5 px-4 shadow-xs transition-colors cursor-pointer"
             >
               {loading ? (
-                <span>Signing in...</span>
+                <span>{t('login.signingIn')}</span>
               ) : (
-                <span>Sign In</span>
+                <span>{t('login.signInButton')}</span>
               )}
             </button>
           </form>

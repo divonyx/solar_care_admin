@@ -19,6 +19,7 @@ import { getInstallations } from '../../../Redux/Services/installationServices';
 import { updateCustomerInstallationStatus } from '../../../Redux/Services/customerServices';
 import { resolveMediaUrl } from '../../../../utils/auth';
 import ViewSite from './ViewSite';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const capitalize = (val, fallback = 'Active') => {
   if (!val) return fallback;
@@ -92,6 +93,7 @@ const mapApiInstallation = (item) => {
 };
 
 const Sites = () => {
+  const { t } = useTranslation();
   const [installations, setInstallations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -162,7 +164,7 @@ const Sites = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load installations.';
+        const msg = err.response?.data?.message || err.message || t('installations.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -174,7 +176,7 @@ const Sites = () => {
 
     fetchInstallationsList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, typeFilter, statusFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, typeFilter, statusFilter, refreshKey, t]);
 
   const selectedInstallation = useMemo(
     () => installations.find((inst) => inst.id === selectedId) || null,
@@ -276,12 +278,12 @@ const Sites = () => {
             : inst
         )
       );
-      toast.success(res?.message || `Installation status updated to ${nextStatus}.`);
+      toast.success(res?.message || `${t('installations.statusUpdatedPrefix')} ${nextStatus}.`);
       setConfirmState({ isOpen: false, installation: null });
       setRefreshKey((prev) => prev + 1);
     } catch (err) {
       const msg =
-        err.response?.data?.message || err.message || 'Failed to update installation status.';
+        err.response?.data?.message || err.message || t('installations.statusUpdateFailed');
       toast.error(msg);
     } finally {
       setStatusUpdating(false);
@@ -328,7 +330,7 @@ const Sites = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Installation ID',
+      header: t('installations.colInstallationId'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-semibold text-slate-700">{row.id}</div>
@@ -340,7 +342,7 @@ const Sites = () => {
     },
     {
       key: 'customerName',
-      header: 'Customer Name',
+      header: t('installations.colCustomerName'),
       render: (row) => (
         <div className="min-w-[140px]">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -350,7 +352,7 @@ const Sites = () => {
     },
     {
       key: 'propertyName',
-      header: 'Property Name',
+      header: t('installations.colPropertyName'),
       render: (row) => (
         <div className="min-w-[165px]">
           <div className="font-semibold text-slate-800">{row.propertyName}</div>
@@ -363,7 +365,7 @@ const Sites = () => {
     },
     {
       key: 'installationType',
-      header: 'Installation Type',
+      header: t('installations.colType'),
       render: (row) => (
         <span
           className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${row.installationType === 'Industrial'
@@ -371,13 +373,13 @@ const Sites = () => {
             : 'bg-sky-50 text-sky-700'
             }`}
         >
-          {row.installationType}
+          {row.installationType === 'Industrial' ? t('common.industrial') : t('common.residential')}
         </span>
       ),
     },
     {
       key: 'panelCount',
-      header: 'Panel Count',
+      header: t('installations.colPanelCount'),
       align: 'center',
       render: (row) => (
         <div className="inline-flex flex-col items-center">
@@ -392,12 +394,12 @@ const Sites = () => {
     },
     {
       key: 'capacityKw',
-      header: 'Capacity',
+      header: t('installations.colCapacity'),
       className: 'font-semibold text-sky-700 whitespace-nowrap',
     },
     {
       key: 'panelBrand',
-      header: 'Panel Make / Model',
+      header: t('installations.colPanelMake'),
       render: (row) => (
         <div className="min-w-[140px]">
           <div className="text-xs font-medium text-slate-800">{row.panelBrand}</div>
@@ -409,31 +411,31 @@ const Sites = () => {
     },
     {
       key: 'installationDate',
-      header: 'Installation Date',
+      header: t('installations.colInstallationDate'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('installations.colStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
+          label={`${t('common.actions')} - ${row.id}`}
           items={[
             {
-              label: 'View Installation',
+              label: t('installations.viewInstallation'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedId(row.id),
             },
             {
               label:
-                row.status === 'Inactive' ? 'Activate Installation' : 'Deactivate Installation',
+                row.status === 'Inactive' ? t('installations.activateInstallation') : t('installations.deactivateInstallation'),
               icon: row.status === 'Inactive' ? UserCheck : UserX,
               tone: row.status === 'Inactive' ? 'success' : 'danger',
               divider: true,
@@ -455,12 +457,12 @@ const Sites = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Solar Installation Management"
-        subtitle="Manage solar systems, panel counts, kW capacity, equipment brands, photos & documents"
+        title={t('installations.title')}
+        subtitle={t('installations.subtitle')}
         actions={
           <div
             role="tablist"
-            aria-label="Switch between Properties and Sites"
+            aria-label={t('properties.switchAria')}
             className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1 gap-1"
           >
             <Link
@@ -469,7 +471,7 @@ const Sites = () => {
               aria-selected="false"
               className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors text-slate-600 hover:text-slate-900 hover:bg-white/80"
             >
-              Properties
+              {t('properties.tabProperties')}
             </Link>
             <Link
               to="/installations"
@@ -477,7 +479,7 @@ const Sites = () => {
               aria-selected="true"
               className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors bg-[#00397F] text-white shadow-xs"
             >
-              Solar Installations
+              {t('properties.tabInstallations')}
             </Link>
           </div>
         }
@@ -494,22 +496,22 @@ const Sites = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Installations"
+          title={t('installations.totalInstallations')}
           value={stats.totalSystems}
           icon={Sun}
         />
         <StatCard
-          title="Total Solar Panels"
+          title={t('installations.totalPanels')}
           value={stats.totalPanels}
           icon={Layers}
         />
         <StatCard
-          title="Residential Systems"
+          title={t('installations.residentialSystems')}
           value={stats.residentialCount}
           icon={Home}
         />
         <StatCard
-          title="Active Systems"
+          title={t('installations.activeSystems')}
           value={stats.activeSystems}
           icon={ShieldCheck}
         />
@@ -519,9 +521,9 @@ const Sites = () => {
         columns={columns}
         data={installations}
         loading={loading}
-        loadingText="Loading solar installations..."
+        loadingText={t('installations.loadingList')}
         minTableWidth="min-w-[1140px]"
-        emptyMessage="No solar installations match your search or filter."
+        emptyMessage={t('installations.emptyMessage')}
         onRowClick={(row) => setSelectedId(row.id)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -534,14 +536,14 @@ const Sites = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by installation name, customer, property, or panel make..."
+                placeholder={t('installations.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
               <select
-                aria-label="Filter by installation type"
+                aria-label={t('installations.filterByType')}
                 value={typeFilter}
                 onChange={(e) => {
                   setTypeFilter(e.target.value);
@@ -549,13 +551,13 @@ const Sites = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Types</option>
-                <option value="Residential">Residential</option>
-                <option value="Industrial">Industrial</option>
+                <option value="All">{t('installations.allTypes')}</option>
+                <option value="Residential">{t('common.residential')}</option>
+                <option value="Industrial">{t('common.industrial')}</option>
               </select>
 
               <select
-                aria-label="Filter by status"
+                aria-label={t('installations.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -563,9 +565,9 @@ const Sites = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Status</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
+                <option value="All">{t('installations.allStatus')}</option>
+                <option value="Active">{t('common.active')}</option>
+                <option value="Inactive">{t('common.inactive')}</option>
               </select>
 
               <button
@@ -574,7 +576,7 @@ const Sites = () => {
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#00397F]" />
-                <span>Export</span>
+                <span>{t('common.export')}</span>
               </button>
             </div>
           </div>
@@ -613,18 +615,18 @@ const Sites = () => {
           onConfirm={handleConfirmStatus}
           loading={statusUpdating}
           variant={isReactivate ? 'success' : 'warning'}
-          title={isReactivate ? 'Activate Installation' : 'Deactivate Installation'}
+          title={isReactivate ? t('installations.activateInstallation') : t('installations.deactivateInstallation')}
           description={
             confirmTarget
               ? isReactivate
-                ? `Reactivate solar installation ${confirmTarget.id} at ${confirmTarget.propertyName}.`
-                : `Deactivate solar installation ${confirmTarget.id} at ${confirmTarget.propertyName}. Historical contract & service records remain preserved.`
+                ? `${t('installations.activateDescPrefix')} ${confirmTarget.id} ${t('installations.atLabel')} ${confirmTarget.propertyName}.`
+                : `${t('installations.deactivateDescPrefix')} ${confirmTarget.id} ${t('installations.atLabel')} ${confirmTarget.propertyName}. ${t('installations.deactivateDescSuffix')}`
               : ''
           }
-          confirmLabel={isReactivate ? 'Activate' : 'Deactivate'}
+          confirmLabel={isReactivate ? t('installations.activate') : t('installations.deactivate')}
           showReasonInput
-          reasonLabel="Audit Reason"
-          reasonPlaceholder="e.g. System temporarily offline for inverter replacement"
+          reasonLabel={t('installations.auditReason')}
+          reasonPlaceholder={t('installations.reasonPlaceholder')}
         />
       )}
     </div>

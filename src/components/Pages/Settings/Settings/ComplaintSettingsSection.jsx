@@ -7,6 +7,7 @@ import Loader from '../../../UI/Loader';
 import StatusBadge from '../../../UI/StatusBadge';
 import { getSettingsGroup, updateSettingsGroup } from '../../../Redux/Services/settingsServices';
 import { fieldInputCls } from './settingsUtils';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const PRIORITY_FIELDS = [
   { key: 'urgent', label: 'Urgent Priority' },
@@ -16,6 +17,7 @@ const PRIORITY_FIELDS = [
 ];
 
 const ComplaintSettingsSection = () => {
+  const { t } = useTranslation();
   const [complaintsCfg, setComplaintsCfg] = useState({
     reopen_window_days: 7,
     sla_hours: { urgent: 4, high: 12, medium: 24, low: 48 },
@@ -58,7 +60,7 @@ const ComplaintSettingsSection = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load complaints settings.';
+        const msg = err.response?.data?.message || err.message || t('settings.complaints.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -68,17 +70,17 @@ const ComplaintSettingsSection = () => {
 
     loadSettings();
     return () => controller.abort();
-  }, [refreshKey]);
+  }, [refreshKey, t]);
 
   const validate = () => {
     const errors = {};
     if (Number(complaintsCfg.reopen_window_days) < 0 || Number.isNaN(Number(complaintsCfg.reopen_window_days))) {
-      errors.reopen_window_days = 'Reopen window cannot be negative.';
+      errors.reopen_window_days = t('settings.complaints.errReopenNegative');
     }
     PRIORITY_FIELDS.forEach(({ key }) => {
       const val = Number(complaintsCfg.sla_hours?.[key]);
       if (Number.isNaN(val) || val <= 0) {
-        errors[`sla_${key}`] = 'Enter hours greater than 0.';
+        errors[`sla_${key}`] = t('settings.complaints.errSlaPositive');
       }
     });
     return errors;
@@ -124,11 +126,11 @@ const ComplaintSettingsSection = () => {
         }));
       }
       if (res?.updated_at) setUpdatedAt(res.updated_at);
-      const msg = res?.message || 'Complaints settings updated successfully.';
+      const msg = res?.message || t('settings.complaints.msgUpdated');
       setSuccessMsg(msg);
       toast.success(msg);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update complaints settings.';
+      const msg = err.response?.data?.message || err.message || t('settings.complaints.errUpdate');
       setErrorMsg(msg);
       toast.error(msg);
     } finally {
@@ -139,8 +141,8 @@ const ComplaintSettingsSection = () => {
   return (
     <Card
       icon={MessageSquareWarning}
-      title="Complaint Settings"
-      subtitle={`Reopen window & SLA response targets by priority`}
+      title={t('settings.complaints.title')}
+      subtitle={t('settings.complaints.subtitle')}
       action={
         <div className="flex items-center gap-2">
           <button
@@ -150,7 +152,7 @@ const ComplaintSettingsSection = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            <span>{saving ? 'Saving...' : 'Save Settings'}</span>
+            <span>{saving ? t('settings.saving') : t('settings.saveBtn')}</span>
           </button>
         </div>
       }
@@ -161,13 +163,13 @@ const ComplaintSettingsSection = () => {
         className="space-y-4 text-xs"
       >
         {loading ? (
-          <Loader size="md" text="Loading complaint settings..." />
+          <Loader size="md" text={t('settings.complaints.loading')} />
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
               <div>
                 <label className="block font-medium text-slate-700 mb-1">
-                  Reopen Window (Days) <span className="text-red-500">*</span>
+                  {t('settings.complaints.reopenWindowLabel')} <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -191,25 +193,25 @@ const ComplaintSettingsSection = () => {
 
               <div className="rounded-lg bg-slate-50 border border-slate-200/70 px-3.5 py-2.5 flex items-center justify-between gap-2 sm:mt-5">
                 <div>
-                  <span className="font-semibold text-slate-800 block">Auto-Escalate on SLA Breach</span>
-                  <span className="text-[11px] text-slate-500">Controlled by backend policy</span>
+                  <span className="font-semibold text-slate-800 block">{t('settings.complaints.autoEscalateTitle')}</span>
+                  <span className="text-[11px] text-slate-500">{t('settings.complaints.autoEscalateNote')}</span>
                 </div>
                 <StatusBadge
                   status={complaintsCfg.auto_escalate_on_sla_breach ? 'Active' : 'Inactive'}
-                  label={complaintsCfg.auto_escalate_on_sla_breach ? 'Enabled' : 'Disabled'}
+                  label={complaintsCfg.auto_escalate_on_sla_breach ? t('settings.complaints.enabled') : t('settings.complaints.disabled')}
                 />
               </div>
             </div>
 
             <div className="pt-3 border-t border-slate-100 space-y-2.5">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                SLA Response Targets (Hours)
+                {t('settings.complaints.slaTitle')}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {PRIORITY_FIELDS.map((item) => (
                   <div key={item.key}>
                     <label className="block font-medium text-slate-700 mb-1">
-                      {item.label} <span className="text-red-500">*</span>
+                      {t(`settings.complaints.priorities.${item.key}`, item.label)} <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="number"

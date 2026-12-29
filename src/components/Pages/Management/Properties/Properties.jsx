@@ -19,6 +19,7 @@ import StatusBadge from '../../../UI/StatusBadge';
 import { getAddresses } from '../../../Redux/Services/addressServices';
 import { updateCustomerAddressStatus } from '../../../Redux/Services/customerServices';
 import ViewProperty from './ViewProperty';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const capitalize = (val, fallback = 'Active') => {
   if (!val) return fallback;
@@ -93,6 +94,7 @@ const mapApiAddress = (item) => {
 };
 
 const Properties = () => {
+  const { t } = useTranslation();
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -164,7 +166,7 @@ const Properties = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load properties.';
+        const msg = err.response?.data?.message || err.message || t('properties.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -176,7 +178,7 @@ const Properties = () => {
 
     fetchAddressesList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey, t]);
 
   const selectedProperty = useMemo(
     () => properties.find((p) => p.id === viewState.propertyId) || null,
@@ -220,11 +222,11 @@ const Properties = () => {
             : p
         )
       );
-      toast.success(res?.message || `Property status updated to ${nextStatus}.`);
+      toast.success(res?.message || `${t('properties.statusUpdatedPrefix')} ${nextStatus}.`);
       setConfirmState({ isOpen: false, property: null });
       setRefreshKey((prev) => prev + 1);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update property status.';
+      const msg = err.response?.data?.message || err.message || t('properties.statusUpdateFailed');
       toast.error(msg);
     } finally {
       setStatusUpdating(false);
@@ -280,12 +282,12 @@ const Properties = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Property ID',
+      header: t('properties.colPropertyId'),
       className: 'font-semibold text-slate-700 whitespace-nowrap',
     },
     {
       key: 'siteName',
-      header: 'Property Name',
+      header: t('properties.colPropertyName'),
       render: (row) => (
         <div className="min-w-[175px]">
           <div className="font-semibold text-slate-800">{row.siteName}</div>
@@ -297,7 +299,7 @@ const Properties = () => {
             )}
             {row.isDefault && (
               <span className="text-[10px] font-semibold text-[#00397F] bg-blue-50 px-1.5 py-0.5 rounded">
-                Default
+                {t('properties.defaultBadge')}
               </span>
             )}
           </div>
@@ -306,7 +308,7 @@ const Properties = () => {
     },
     {
       key: 'customerName',
-      header: 'Customer Name',
+      header: t('properties.colCustomerName'),
       render: (row) => (
         <div className="min-w-[140px]">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -319,7 +321,7 @@ const Properties = () => {
     },
     {
       key: 'serviceZone',
-      header: 'Service Zone',
+      header: t('properties.colServiceZone'),
       render: (row) => (
         <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap bg-sky-50 text-sky-700">
           {row.serviceZone || row.locality || '—'}
@@ -328,12 +330,12 @@ const Properties = () => {
     },
     {
       key: 'city',
-      header: 'City',
+      header: t('properties.colCity'),
       className: 'text-slate-600 whitespace-nowrap',
     },
     {
       key: 'address',
-      header: 'Address',
+      header: t('properties.colAddress'),
       render: (row) => (
         <div className="min-w-[200px] max-w-[260px]">
           <div className="text-xs text-slate-700 truncate">{row.address || '—'}</div>
@@ -347,7 +349,7 @@ const Properties = () => {
     },
     {
       key: 'installations',
-      header: 'Installations',
+      header: t('properties.colInstallations'),
       align: 'center',
       render: (row) => (
         <button
@@ -357,28 +359,28 @@ const Properties = () => {
             setViewState({ propertyId: row.id, initialTab: 'installations' });
           }}
           className="inline-flex items-center gap-1 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#00397F] px-2.5 py-0.5 text-xs font-semibold transition-colors cursor-pointer"
-          title="View Linked Installations"
+          title={t('properties.viewLinkedTitle')}
         >
           <Layers className="w-3 h-3" />
-          <span>{row.hasEmbeddedInstallations ? row.installations.length : 'View'}</span>
+          <span>{row.hasEmbeddedInstallations ? row.installations.length : t('properties.viewBtn')}</span>
         </button>
       ),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('properties.colStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.siteName}`}
+          label={`${t('common.actions')} - ${row.siteName}`}
           items={[
             {
-              label: 'View Property',
+              label: t('properties.viewProperty'),
               icon: Eye,
               tone: 'success',
               onClick: () =>
@@ -388,13 +390,13 @@ const Properties = () => {
                 }),
             },
             {
-              label: 'View Map Location',
+              label: t('properties.viewMapLocation'),
               icon: Compass,
               tone: 'warning',
               onClick: () => openMap(row),
             },
             {
-              label: row.status === 'Inactive' ? 'Activate Property' : 'Deactivate Property',
+              label: row.status === 'Inactive' ? t('properties.activateProperty') : t('properties.deactivateProperty'),
               icon: row.status === 'Inactive' ? UserCheck : UserX,
               tone: row.status === 'Inactive' ? 'success' : 'danger',
               divider: true,
@@ -416,12 +418,12 @@ const Properties = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Property Management"
-        subtitle="Manage customer homes, buildings, offices & industrial service locations"
+        title={t('properties.title')}
+        subtitle={t('properties.subtitle')}
         actions={
           <div
             role="tablist"
-            aria-label="Switch between Properties and Sites"
+            aria-label={t('properties.switchAria')}
             className="inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1 gap-1"
           >
             <Link
@@ -430,7 +432,7 @@ const Properties = () => {
               aria-selected="true"
               className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors bg-[#00397F] text-white shadow-xs"
             >
-              Properties
+              {t('properties.tabProperties')}
             </Link>
             <Link
               to="/installations"
@@ -438,7 +440,7 @@ const Properties = () => {
               aria-selected="false"
               className="px-3.5 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-colors text-slate-600 hover:text-slate-900 hover:bg-white/80"
             >
-              Solar Installations
+              {t('properties.tabInstallations')}
             </Link>
           </div>
         }
@@ -455,22 +457,22 @@ const Properties = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Properties"
+          title={t('properties.totalProperties')}
           value={stats.total}
           icon={Building2}
         />
         <StatCard
-          title="Active Properties"
+          title={t('properties.activeProperties')}
           value={stats.active}
           icon={ShieldCheck}
         />
         <StatCard
-          title="Default Addresses"
+          title={t('properties.defaultAddresses')}
           value={stats.defaultAddresses}
           icon={Home}
         />
         <StatCard
-          title="Service Zones"
+          title={t('properties.serviceZones')}
           value={stats.uniqueZones}
           icon={MapPin}
         />
@@ -480,9 +482,9 @@ const Properties = () => {
         columns={columns}
         data={properties}
         loading={loading}
-        loadingText="Loading properties..."
+        loadingText={t('properties.loadingList')}
         minTableWidth="min-w-[1060px]"
-        emptyMessage="No properties match your search or filter."
+        emptyMessage={t('properties.emptyMessage')}
         onRowClick={(row) =>
           setViewState({
             propertyId: row.id,
@@ -500,14 +502,14 @@ const Properties = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by property name, customer, city, or address..."
+                placeholder={t('properties.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
               <select
-                aria-label="Filter by status"
+                aria-label={t('properties.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -515,9 +517,9 @@ const Properties = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Status</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
+                <option value="All">{t('properties.allStatus')}</option>
+                <option value="Active">{t('common.active')}</option>
+                <option value="Inactive">{t('common.inactive')}</option>
               </select>
 
               <button
@@ -526,7 +528,7 @@ const Properties = () => {
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#00397F]" />
-                <span>Export</span>
+                <span>{t('common.export')}</span>
               </button>
             </div>
           </div>
@@ -570,18 +572,18 @@ const Properties = () => {
           onConfirm={handleConfirmStatus}
           loading={statusUpdating}
           variant={isReactivate ? 'success' : 'warning'}
-          title={isReactivate ? 'Activate Property' : 'Deactivate Property'}
+          title={isReactivate ? t('properties.activateProperty') : t('properties.deactivateProperty')}
           description={
             confirmTarget
               ? isReactivate
-                ? `Restore active service location status for ${confirmTarget.siteName} (${confirmTarget.id}).`
-                : `Deactivate ${confirmTarget.siteName} (${confirmTarget.id}). Linked solar installation records will be preserved.`
+                ? `${t('properties.activateDescPrefix')} ${confirmTarget.siteName} (${confirmTarget.id}).`
+                : `${t('properties.deactivateDescPrefix')} ${confirmTarget.siteName} (${confirmTarget.id}). ${t('properties.deactivateDescSuffix')}`
               : ''
           }
-          confirmLabel={isReactivate ? 'Activate' : 'Deactivate'}
+          confirmLabel={isReactivate ? t('properties.activate') : t('properties.deactivate')}
           showReasonInput
-          reasonLabel="Audit Reason"
-          reasonPlaceholder="e.g. Property renovation in progress"
+          reasonLabel={t('properties.auditReason')}
+          reasonPlaceholder={t('properties.reasonPlaceholder')}
         />
       )}
     </div>

@@ -8,6 +8,7 @@ import {
   COMPLAINT_PRIORITY_OPTIONS,
   COMPLAINT_STATUS_OPTIONS,
 } from './complaintHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = () =>
   `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15}`;
@@ -19,6 +20,7 @@ const ManageComplaint = ({
   submitting = false,
   onSave
 }) => {
+  const { t } = useTranslation();
   const admin = useSelector((state) => state.auth.admin);
   const [technicians, setTechnicians] = useState([]);
 
@@ -62,10 +64,10 @@ const ManageComplaint = ({
     const nextErrors = {};
 
     if (formState.status === 'resolved' && !formState.resolution_reason.trim()) {
-      nextErrors.resolution_reason = 'Resolution reason is required when marking Resolved.';
+      nextErrors.resolution_reason = t('complaints.manageModal.errResolutionReason');
     }
     if (formState.status === 'resolved' && !formState.resolution_notes.trim()) {
-      nextErrors.resolution_notes = 'Resolution notes are required when marking Resolved.';
+      nextErrors.resolution_notes = t('complaints.manageModal.errResolutionNotes');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -96,8 +98,8 @@ const ManageComplaint = ({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={MessageSquareWarning}
-      title={`Update Ticket (${complaint.id})`}
-      subtitle={`${complaint.customerName} · ${complaint.category}`}
+      title={`${t('complaints.manageModal.title')} (${complaint.id})`}
+      subtitle={`${complaint.customerName} · ${t(`complaints.categoryOptions.${complaint.categoryRaw}`, complaint.category)}`}
       size="lg"
     >
       <form
@@ -108,7 +110,7 @@ const ManageComplaint = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Assign To
+              {t('complaints.manageModal.assignTo')}
             </label>
             <select
               value={formState.assigned_to}
@@ -118,10 +120,10 @@ const ManageComplaint = ({
               }))}
               className={`${inputCls(false)} bg-white`}
             >
-              <option value="">Unassigned</option>
+              <option value="">{t('complaints.manageModal.unassigned')}</option>
               {admin?.id && (
                 <option value={String(admin.id)}>
-                  {admin.name || 'Super Admin'} (Admin #{admin.id})
+                  {admin.name || t('complaints.manageModal.adminFallback')} (Admin #{admin.id})
                 </option>
               )}
               {technicians
@@ -134,7 +136,9 @@ const ManageComplaint = ({
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Priority</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">
+              {t('complaints.manageModal.priority')}
+            </label>
             <select
               value={formState.priority}
               onChange={(e) => setFormState((s) => ({
@@ -145,14 +149,14 @@ const ManageComplaint = ({
             >
               {COMPLAINT_PRIORITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`complaints.priorityOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Complaint Status
+              {t('complaints.manageModal.complaintStatus')}
             </label>
             <select
               value={formState.status}
@@ -168,7 +172,7 @@ const ManageComplaint = ({
             >
               {COMPLAINT_STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {t(`complaints.statusOptions.${opt.value}`, opt.label)}
                 </option>
               ))}
             </select>
@@ -177,7 +181,7 @@ const ManageComplaint = ({
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Support Response (Visible to Customer)
+            {t('complaints.manageModal.supportResponseLabel')}
           </label>
           <textarea
             rows={2}
@@ -186,14 +190,14 @@ const ManageComplaint = ({
               ...s,
               support_response: e.target.value
             }))}
-            placeholder="Write an update or response visible to the customer..."
+            placeholder={t('complaints.manageModal.supportResponsePlaceholder')}
             className={inputCls(false)}
           />
         </div>
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Internal Staff Notes (Hidden from Customer)
+            {t('complaints.manageModal.internalNotesLabel')}
           </label>
           <input
             type="text"
@@ -202,7 +206,7 @@ const ManageComplaint = ({
               ...s,
               internal_notes: e.target.value
             }))}
-            placeholder="e.g. Assigned senior team for follow-up."
+            placeholder={t('complaints.manageModal.internalNotesPlaceholder')}
             className={inputCls(false)}
           />
         </div>
@@ -210,7 +214,7 @@ const ManageComplaint = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Resolution Reason {formState.status === 'resolved' && <span className="text-red-500">*</span>}
+              {t('complaints.manageModal.resolutionReasonLabel')} {formState.status === 'resolved' && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
@@ -222,7 +226,7 @@ const ManageComplaint = ({
                 }));
                 clearError('resolution_reason');
               }}
-              placeholder="e.g. Service quality corrected"
+              placeholder={t('complaints.manageModal.resolutionReasonPlaceholder')}
               className={inputCls(errors.resolution_reason)}
             />
             {errors.resolution_reason && (
@@ -231,7 +235,7 @@ const ManageComplaint = ({
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Resolution Notes {formState.status === 'resolved' && <span className="text-red-500">*</span>}
+              {t('complaints.manageModal.resolutionNotesLabel')} {formState.status === 'resolved' && <span className="text-red-500">*</span>}
             </label>
             <input
               type="text"
@@ -243,7 +247,7 @@ const ManageComplaint = ({
                 }));
                 clearError('resolution_notes');
               }}
-              placeholder="e.g. Panels re-cleaned and dried properly."
+              placeholder={t('complaints.manageModal.resolutionNotesPlaceholder')}
               className={inputCls(errors.resolution_notes)}
             />
             {errors.resolution_notes && (
@@ -259,7 +263,7 @@ const ManageComplaint = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('complaints.manageModal.cancel')}
           </button>
           <button
             type="submit"
@@ -267,7 +271,7 @@ const ManageComplaint = ({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? 'Saving...' : 'Save Ticket Update'}</span>
+            <span>{submitting ? t('complaints.manageModal.saving') : t('complaints.manageModal.saveBtn')}</span>
           </button>
         </div>
       </form>

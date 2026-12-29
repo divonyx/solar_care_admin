@@ -5,6 +5,7 @@ import {
   formatCurrency,
   PAYMENT_METHOD_OPTIONS,
 } from './paymentHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = () => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none border-slate-200 focus:border-[#00397F]`;
 
@@ -16,6 +17,7 @@ const RefundAdjustmentModal = ({
   submitting = false,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
   const isRefund = mode === 'refund';
 
   const [formState, setFormState] = useState(() => ({
@@ -33,15 +35,15 @@ const RefundAdjustmentModal = ({
 
     const amt = Number(formState.amount);
     if (!amt || Number.isNaN(amt) || amt <= 0) {
-      nextErrors.amount = 'Amount must be greater than ₹0.';
+      nextErrors.amount = t('payments.refundModal.errAmountPositive');
     } else if (isRefund && amt > Number(payment.amount || 0)) {
-      nextErrors.amount = `Refund cannot exceed paid amount of ${formatCurrency(payment.amount)}.`;
+      nextErrors.amount = `${t('payments.refundModal.errAmountExceeds')} ${formatCurrency(payment.amount)}.`;
     }
     if (!formState.reason.trim()) {
-      nextErrors.reason = 'Reason is required.';
+      nextErrors.reason = t('payments.refundModal.errReasonRequired');
     }
     if (!formState.payment_method) {
-      nextErrors.payment_method = 'Payment method is required.';
+      nextErrors.payment_method = t('payments.refundModal.errMethodRequired');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -69,10 +71,10 @@ const RefundAdjustmentModal = ({
       headerIcon={isRefund ? RotateCcw : SlidersHorizontal}
       title={
         isRefund
-          ? `Process Refund (${payment.invoiceNumber})`
-          : `Record Adjustment (${payment.invoiceNumber})`
+          ? `${t('payments.refundModal.refundTitle')} (${payment.invoiceNumber})`
+          : `${t('payments.refundModal.adjustmentTitle')} (${payment.invoiceNumber})`
       }
-      subtitle={`${payment.customerName} · ${payment.subscriptionId} · Paid ${formatCurrency(payment.amount)}`}
+      subtitle={`${payment.customerName} · ${payment.subscriptionId} · ${t('payments.refundModal.paidLabel')} ${formatCurrency(payment.amount)}`}
       size="md"
     >
       <form
@@ -81,12 +83,12 @@ const RefundAdjustmentModal = ({
         className="space-y-3.5 text-xs"
       >
         <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-amber-900">
-          Permission-controlled finance action. Entry is recorded in the payment ledger &amp; audit log.
+          {t('payments.refundModal.warningBanner')}
         </div>
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            {isRefund ? 'Refund Amount (₹)' : 'Adjustment Amount (₹)'}{' '}
+            {isRefund ? t('payments.refundModal.refundAmount') : t('payments.refundModal.adjustmentAmount')}{' '}
             <span className="text-red-500">*</span>
           </label>
           <input
@@ -113,7 +115,7 @@ const RefundAdjustmentModal = ({
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Payment Method <span className="text-red-500">*</span>
+            {t('payments.refundModal.paymentMethod')} <span className="text-red-500">*</span>
           </label>
           <select
             value={formState.payment_method}
@@ -132,7 +134,7 @@ const RefundAdjustmentModal = ({
           >
             {PAYMENT_METHOD_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(`subscriptions.paymentMethodOptions.${opt.value}`, opt.label)}
               </option>
             ))}
           </select>
@@ -143,7 +145,7 @@ const RefundAdjustmentModal = ({
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Reason <span className="text-red-500">*</span>
+            {t('payments.refundModal.reason')} <span className="text-red-500">*</span>
           </label>
           <textarea
             rows={2}
@@ -161,8 +163,8 @@ const RefundAdjustmentModal = ({
             }}
             placeholder={
               isRefund
-                ? 'e.g. Partial service cancellation adjustment'
-                : 'e.g. Bank charges or manual settlement adjustment'
+                ? t('payments.refundModal.refundReasonPlaceholder')
+                : t('payments.refundModal.adjustmentReasonPlaceholder')
             }
             className={inputCls(errors.reason)}
           />
@@ -176,7 +178,7 @@ const RefundAdjustmentModal = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -186,10 +188,10 @@ const RefundAdjustmentModal = ({
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>
               {submitting
-                ? 'Processing...'
+                ? t('payments.refundModal.processing')
                 : isRefund
-                  ? 'Confirm Refund'
-                  : 'Save Adjustment'}
+                  ? t('payments.refundModal.confirmRefund')
+                  : t('payments.refundModal.saveAdjustment')}
             </span>
           </button>
         </div>

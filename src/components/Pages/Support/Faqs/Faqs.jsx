@@ -22,6 +22,7 @@ import {
 } from '../../../Redux/Services/faqServices';
 import AddEditFaqModal from './AddEditFaqModal';
 import ViewFaq from './ViewFaq';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const formatDate = (iso) => {
   if (!iso) return '—';
@@ -35,6 +36,7 @@ const formatDate = (iso) => {
 };
 
 const Faqs = () => {
+  const { t } = useTranslation();
   const [faqs, setFaqs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -99,7 +101,7 @@ const Faqs = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load FAQs.';
+        const msg = err.response?.data?.message || err.message || t('faqs.toasts.errLoad');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -111,7 +113,7 @@ const Faqs = () => {
 
     loadFaqs();
     return () => controller.abort();
-  }, [currentPage, pageSize, refreshKey]);
+  }, [currentPage, pageSize, refreshKey, t]);
 
   const filteredFaqs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -146,15 +148,15 @@ const Faqs = () => {
     try {
       if (id) {
         const res = await updateFaq(id, payload);
-        toast.success(res?.message || 'FAQ updated successfully.');
+        toast.success(res?.message || t('faqs.toasts.msgUpdated'));
       } else {
         const res = await createFaq(payload);
-        toast.success(res?.message || 'FAQ created successfully.');
+        toast.success(res?.message || t('faqs.toasts.msgCreated'));
       }
       setModalState({ isOpen: false, faq: null });
       refreshFaqs();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to save FAQ.';
+      const msg = err.response?.data?.message || err.message || t('faqs.toasts.errSave');
       toast.error(msg);
       throw err;
     } finally {
@@ -170,18 +172,19 @@ const Faqs = () => {
     try {
       if (type === 'delete') {
         const res = await deleteFaq(faq.id);
-        toast.success(res?.message || 'FAQ deleted permanently.');
+        toast.success(res?.message || t('faqs.toasts.msgDeleted'));
         if (selectedFaqId === faq.id) setSelectedFaqId(null);
       } else if (type === 'status') {
         const nextActive = !faq.is_active;
         const res = await updateFaqStatus(faq.id, nextActive);
         toast.success(
-          res?.message || `FAQ marked as ${nextActive ? 'active' : 'inactive'}.`
+          res?.message ||
+            (nextActive ? t('faqs.toasts.msgMarkedActive') : t('faqs.toasts.msgMarkedInactive'))
         );
       }
       refreshFaqs();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Action failed.';
+      const msg = err.response?.data?.message || err.message || t('faqs.toasts.errAction');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -192,14 +195,14 @@ const Faqs = () => {
   const columns = [
     {
       key: 'id',
-      header: 'ID',
+      header: t('faqs.columns.id'),
       render: (row) => (
         <span className="font-bold text-slate-700 whitespace-nowrap">FAQ-{row.id}</span>
       ),
     },
     {
       key: 'question',
-      header: 'Question',
+      header: t('faqs.columns.question'),
       render: (row) => (
         <div className="min-w-[220px] max-w-[340px] font-semibold text-slate-800">
           {row.question}
@@ -208,7 +211,7 @@ const Faqs = () => {
     },
     {
       key: 'answer',
-      header: 'Answer',
+      header: t('faqs.columns.answer'),
       render: (row) => (
         <div className="min-w-[240px] max-w-[420px] text-xs text-slate-600 line-clamp-2">
           {row.answer}
@@ -217,7 +220,7 @@ const Faqs = () => {
     },
     {
       key: 'updated_at',
-      header: 'Updated',
+      header: t('faqs.columns.updated'),
       render: (row) => (
         <span className="text-xs text-slate-500 whitespace-nowrap">
           {formatDate(row.updated_at || row.created_at)}
@@ -226,26 +229,26 @@ const Faqs = () => {
     },
     {
       key: 'is_active',
-      header: 'Status',
+      header: t('faqs.columns.status'),
       render: (row) => <StatusBadge status={row.is_active ? 'Active' : 'Inactive'} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('faqs.columns.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for FAQ ${row.id}`}
+          label={`${t('faqs.actions.actionsFor')} ${row.id}`}
           menuWidthClass="min-w-[190px]"
           items={[
             {
-              label: 'View FAQ',
+              label: t('faqs.actions.view'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedFaqId(row.id),
             },
             {
-              label: 'Edit FAQ',
+              label: t('faqs.actions.edit'),
               icon: Edit3,
               tone: 'info',
               onClick: () => setModalState({
@@ -254,7 +257,7 @@ const Faqs = () => {
               }),
             },
             {
-              label: row.is_active ? 'Mark Inactive' : 'Mark Active',
+              label: row.is_active ? t('faqs.actions.markInactive') : t('faqs.actions.markActive'),
               icon: row.is_active ? XCircle : CheckCircle2,
               tone: row.is_active ? 'warning' : 'success',
               divider: true,
@@ -266,7 +269,7 @@ const Faqs = () => {
                 }),
             },
             {
-              label: 'Delete FAQ',
+              label: t('faqs.actions.delete'),
               icon: Trash2,
               tone: 'danger',
               onClick: () =>
@@ -287,8 +290,8 @@ const Faqs = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="FAQs"
-        subtitle="Manage frequently asked questions displayed in the Solar Care Customer App"
+        title={t('faqs.title')}
+        subtitle={t('faqs.subtitle')}
         actions={
           <button
             type="button"
@@ -299,7 +302,7 @@ const Faqs = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Add FAQ</span>
+            <span>{t('faqs.addFaq')}</span>
           </button>
         }
       />
@@ -315,17 +318,17 @@ const Faqs = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
-          title="Total FAQs"
+          title={t('faqs.stats.total')}
           value={stats.total}
           icon={HelpCircle}
         />
         <StatCard
-          title="Active FAQs"
+          title={t('faqs.stats.active')}
           value={stats.active}
           icon={CheckCircle2}
         />
         <StatCard
-          title="Inactive FAQs"
+          title={t('faqs.stats.inactive')}
           value={stats.inactive}
           icon={XCircle}
         />
@@ -335,9 +338,9 @@ const Faqs = () => {
         columns={columns}
         data={filteredFaqs}
         loading={loading}
-        loadingText="Loading FAQs..."
+        loadingText={t('faqs.loading')}
         minTableWidth="min-w-[920px]"
-        emptyMessage="No FAQs match your search or filter."
+        emptyMessage={t('faqs.empty')}
         onRowClick={(row) => setSelectedFaqId(row.id)}
         toolbar={
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -347,7 +350,7 @@ const Faqs = () => {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by question or answer..."
+                placeholder={t('faqs.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
@@ -362,7 +365,7 @@ const Faqs = () => {
                     ? 'bg-[#00397F] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'}`}
                 >
-                  {filter}
+                  {t(`faqs.filters.${filter}`, filter)}
                 </button>
               ))}
             </div>
@@ -372,7 +375,7 @@ const Faqs = () => {
           currentPage,
           pageSize,
           totalItems: pagination.total,
-          itemLabel: 'FAQs',
+          itemLabel: t('faqs.itemLabel'),
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
             setPageSize(nextSize);
@@ -440,24 +443,29 @@ const Faqs = () => {
           }
           title={
             isDelete
-              ? 'Delete FAQ'
+              ? t('faqs.confirm.deleteTitle')
               : confirmState.faq?.is_active
-                ? 'Mark FAQ Inactive'
-                : 'Mark FAQ Active'
+                ? t('faqs.confirm.markInactiveTitle')
+                : t('faqs.confirm.markActiveTitle')
           }
           description={
             confirmState.faq
               ? isDelete
-                ? `Are you sure you want to permanently delete FAQ #${confirmState.faq.id}: "${confirmState.faq.question}"?`
-                : `${confirmState.faq.is_active ? 'Hide' : 'Show'} FAQ #${confirmState.faq.id} in the Customer App.`
+                ? t('faqs.confirm.deleteDesc')
+                  .replace('{id}', confirmState.faq.id)
+                  .replace('{question}', confirmState.faq.question)
+                : (confirmState.faq.is_active
+                  ? t('faqs.confirm.hideDesc')
+                  : t('faqs.confirm.showDesc')
+                ).replace('{id}', confirmState.faq.id)
               : ''
           }
           confirmLabel={
             isDelete
-              ? 'Delete'
+              ? t('faqs.confirm.deleteBtn')
               : confirmState.faq?.is_active
-                ? 'Mark Inactive'
-                : 'Mark Active'
+                ? t('faqs.confirm.markInactiveBtn')
+                : t('faqs.confirm.markActiveBtn')
           }
         />
       )}

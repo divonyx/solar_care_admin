@@ -18,6 +18,7 @@ import {
 } from '../../../Redux/Services/customerServices';
 import ViewCustomer from './ViewCustomer';
 import { LANGUAGE_LABELS, resolveProfileImageUrl } from '../../../../utils/auth';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const capitalize = (val, fallback = 'Active') => {
   if (!val) return fallback;
@@ -119,6 +120,7 @@ function CustomerAvatar({ name = 'C', avatarUrl, tone = 'bg-blue-100 text-[#0039
 }
 
 const Customers = () => {
+  const { t } = useTranslation();
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -193,7 +195,7 @@ const Customers = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load customers.';
+        const msg = err.response?.data?.message || err.message || t('customers.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -205,7 +207,7 @@ const Customers = () => {
 
     fetchCustomersList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, segmentFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, segmentFilter, refreshKey, t]);
 
   const displayedCustomers = useMemo(() => {
     if (segmentFilter === 'New Customers') {
@@ -259,11 +261,11 @@ const Customers = () => {
             : c
         )
       );
-      toast.success(res?.message || `Customer status updated to ${updatedStatus}.`);
+      toast.success(res?.message || `${t('customers.statusUpdatedPrefix')} ${updatedStatus}.`);
       setConfirmState({ isOpen: false, customer: null, targetStatus: null });
       setRefreshKey((prev) => prev + 1);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update customer status.';
+      const msg = err.response?.data?.message || err.message || t('customers.statusUpdateFailed');
       toast.error(msg);
     } finally {
       setStatusUpdating(false);
@@ -310,12 +312,12 @@ const Customers = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Customer ID',
+      header: t('customers.colCustomerId'),
       className: 'font-semibold text-slate-700 whitespace-nowrap',
     },
     {
       key: 'name',
-      header: 'Customer Name',
+      header: t('customers.colCustomerName'),
       render: (row) => (
         <div className="flex items-center gap-2.5 min-w-[185px]">
           <CustomerAvatar
@@ -337,71 +339,71 @@ const Customers = () => {
     },
     {
       key: 'mobile',
-      header: 'Mobile Number',
+      header: t('customers.colMobile'),
       className: 'text-slate-600 whitespace-nowrap',
     },
     {
       key: 'email',
-      header: 'Email',
+      header: t('customers.colEmail'),
       render: (row) => (
         <span className="text-slate-600 whitespace-nowrap">{row.email || '—'}</span>
       ),
     },
     {
       key: 'registrationDate',
-      header: 'Registration Date',
+      header: t('customers.colRegistrationDate'),
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'totalSites',
-      header: 'Properties',
+      header: t('customers.colProperties'),
       align: 'center',
       render: (row) => (
         <div className="text-center">
           <span className="font-semibold text-slate-800">{row.totalSites}</span>
           <span className="block text-[10.5px] text-slate-400">
-            {row.activeSites} active
+            {row.activeSites} {t('customers.activeCount')}
           </span>
         </div>
       ),
     },
     {
       key: 'totalInstallations',
-      header: 'Installations & Panels',
+      header: t('customers.colInstallationsPanels'),
       align: 'center',
       render: (row) => (
         <div className="text-center whitespace-nowrap">
           <span className="font-semibold text-slate-800">
-            {row.totalInstallations} {row.totalInstallations === 1 ? 'site' : 'sites'}
+            {row.totalInstallations} {row.totalInstallations === 1 ? t('customers.site') : t('customers.sites')}
           </span>
           <span className="block text-[10.5px] text-[#00397F] font-medium">
-            {row.panels} active panels
+            {row.panels} {t('customers.activePanelsCount')}
           </span>
         </div>
       ),
     },
     {
       key: 'status',
-      header: 'Account Status',
+      header: t('customers.colAccountStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.name}`}
+          label={`${t('common.actions')} - ${row.name}`}
           items={[
             {
-              label: 'View Customer',
+              label: t('customers.viewCustomer'),
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedCustomerId(row.id),
             },
             ...(row.status !== 'Active'
               ? [{
-                label: 'Activate Customer',
+                label: t('customers.activateCustomer'),
                 icon: UserCheck,
                 tone: 'success',
                 divider: true,
@@ -415,7 +417,7 @@ const Customers = () => {
               : []),
             ...(row.status !== 'Inactive'
               ? [{
-                label: 'Deactivate Customer',
+                label: t('customers.deactivateCustomer'),
                 icon: UserX,
                 tone: 'warning',
                 divider: row.status === 'Active',
@@ -429,7 +431,7 @@ const Customers = () => {
               : []),
             ...(row.status !== 'Blocked'
               ? [{
-                label: 'Block Customer',
+                label: t('customers.blockCustomer'),
                 icon: Ban,
                 tone: 'danger',
                 divider: false,
@@ -453,35 +455,35 @@ const Customers = () => {
     targetStatus === 'active'
       ? {
         variant: 'success',
-        title: 'Activate Customer',
-        label: 'Activate',
+        title: t('customers.activateCustomer'),
+        label: t('customers.activate'),
         description: confirmTarget
-          ? `Activate ${confirmTarget.name} (${confirmTarget.id}) account.`
+          ? `${t('customers.activate')} ${confirmTarget.name} (${confirmTarget.id}) ${t('customers.activateDesc')}`
           : '',
       }
       : targetStatus === 'blocked'
         ? {
           variant: 'danger',
-          title: 'Block Customer',
-          label: 'Block',
+          title: t('customers.blockCustomer'),
+          label: t('customers.block'),
           description: confirmTarget
-            ? `Block ${confirmTarget.name} (${confirmTarget.id}). The customer will be restricted from accessing their account while records remain preserved.`
+            ? `${t('customers.block')} ${confirmTarget.name} (${confirmTarget.id}). ${t('customers.blockDesc')}`
             : '',
         }
         : {
           variant: 'warning',
-          title: 'Deactivate Customer',
-          label: 'Deactivate',
+          title: t('customers.deactivateCustomer'),
+          label: t('customers.deactivate'),
           description: confirmTarget
-            ? `Deactivate ${confirmTarget.name} (${confirmTarget.id}). All financial, booking, and complaint records will be preserved.`
+            ? `${t('customers.deactivate')} ${confirmTarget.name} (${confirmTarget.id}). ${t('customers.deactivateDesc')}`
             : '',
         };
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Customer Management"
-        subtitle={`Total ${stats.total} customers registered via Customer App · manage personal profiles & account status`}
+        title={t('customers.title')}
+        subtitle={`${t('customers.subtitlePrefix')} ${stats.total} ${t('customers.subtitleSuffix')}`}
       />
 
       {errorMsg && (
@@ -495,22 +497,22 @@ const Customers = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Total Customers"
+          title={t('customers.totalCustomers')}
           value={stats.total}
           icon={Users}
         />
         <StatCard
-          title="Active Customers"
+          title={t('customers.activeCustomers')}
           value={stats.active}
           icon={ShieldCheck}
         />
         <StatCard
-          title="Inactive Customers"
+          title={t('customers.inactiveCustomers')}
           value={stats.inactive}
           icon={UserX}
         />
         <StatCard
-          title="Blocked Customers"
+          title={t('customers.blockedCustomers')}
           value={stats.blocked}
           icon={Ban}
         />
@@ -520,9 +522,9 @@ const Customers = () => {
         columns={columns}
         data={displayedCustomers}
         loading={loading}
-        loadingText="Loading customers..."
+        loadingText={t('customers.loadingList')}
         minTableWidth="min-w-[1040px]"
-        emptyMessage="No customers match your search or filter."
+        emptyMessage={t('customers.emptyMessage')}
         onRowClick={(row) => setSelectedCustomerId(row.id)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -535,26 +537,31 @@ const Customers = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by customer name, mobile number, or email..."
+                placeholder={t('customers.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="inline-flex flex-wrap p-1 rounded-lg bg-slate-100 gap-1">
-                {['All', 'Active', 'Inactive', 'Blocked'].map((filter) => (
+                {[
+                  { key: 'All', label: t('common.all') },
+                  { key: 'Active', label: t('common.active') },
+                  { key: 'Inactive', label: t('common.inactive') },
+                  { key: 'Blocked', label: t('common.blocked') },
+                ].map((filter) => (
                   <button
-                    key={filter}
+                    key={filter.key}
                     type="button"
                     onClick={() => {
-                      setSegmentFilter(filter);
+                      setSegmentFilter(filter.key);
                       setCurrentPage(1);
                     }}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${segmentFilter === filter
+                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${segmentFilter === filter.key
                       ? 'bg-[#00397F] text-white shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'}`}
                   >
-                    {filter}
+                    {filter.label}
                   </button>
                 ))}
               </div>
@@ -565,7 +572,7 @@ const Customers = () => {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#00397F]" />
-                <span>Export</span>
+                <span>{t('common.export')}</span>
               </button>
             </div>
           </div>
@@ -608,8 +615,8 @@ const Customers = () => {
           description={confirmMeta.description}
           confirmLabel={confirmMeta.label}
           showReasonInput
-          reasonLabel="Audit Reason"
-          reasonPlaceholder="e.g. Customer requested account deactivation"
+          reasonLabel={t('customers.auditReason')}
+          reasonPlaceholder={t('customers.reasonPlaceholder')}
         />
       )}
     </div>

@@ -5,6 +5,7 @@ import Loader from '../../../UI/Loader';
 import Model from '../../../UI/Model';
 import { getServices } from '../../../Redux/Services/bookingServices';
 import { mapApiService, TIME_SLOT_OPTIONS } from '../Booking/serviceHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = () => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15}`;
 
@@ -15,6 +16,7 @@ const AssignJobsModal = ({
   onClose,
   onSubmit
 }) => {
+  const { t } = useTranslation();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -69,13 +71,13 @@ const AssignJobsModal = ({
     const nextErrors = {};
 
     if (selectedIds.length === 0) {
-      nextErrors.service_ids = 'Select at least one service visit to assign.';
+      nextErrors.service_ids = t('technicians.assignModal.errVisitsRequired');
     }
     if (!scheduledDate) {
-      nextErrors.scheduled_date = 'Please select a scheduled date.';
+      nextErrors.scheduled_date = t('technicians.assignModal.errDateRequired');
     }
     if (!scheduledSlot) {
-      nextErrors.scheduled_slot = 'Please select a time slot.';
+      nextErrors.scheduled_slot = t('technicians.assignModal.errSlotRequired');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -102,8 +104,8 @@ const AssignJobsModal = ({
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={CalendarCheck}
-      title={`Assign Jobs to ${technician.name}`}
-      subtitle={`${technician.id} · Zones: ${technician.serviceZones?.join(', ') || 'All'} · Capacity: ${technician.dailyCapacity}/day`}
+      title={`${t('technicians.assignModal.titlePrefix')} ${technician.name}`}
+      subtitle={`${technician.id} · ${t('technicians.assignModal.zonesLabel')}: ${technician.serviceZones?.join(', ') || t('technicians.assignModal.allLabel')} · ${t('technicians.assignModal.capacityLabel')}: ${technician.dailyCapacity}${t('technicians.assignModal.perDay')}`}
       size="lg"
     >
       <form
@@ -113,18 +115,18 @@ const AssignJobsModal = ({
       >
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1.5">
-            Select Service Visits ({selectedIds.length} selected) *
+            {t('technicians.assignModal.selectVisits')} ({selectedIds.length} {t('technicians.assignModal.selectedSuffix')}) *
           </label>
           <div
             className={`max-h-56 overflow-y-auto rounded-xl border divide-y divide-slate-100 bg-white ${errors.service_ids ? 'border-red-500' : 'border-slate-200'}`}
           >
             {loading ? (
               <div className="p-4">
-                <Loader variant="inline" size="sm" text="Loading assignable service visits..." />
+                <Loader variant="inline" size="sm" text={t('technicians.assignModal.loadingVisits')} />
               </div>
             ) : services.length === 0 ? (
               <p className="p-4 text-xs text-slate-400 text-center">
-                No assignable service visits found.
+                {t('technicians.assignModal.noVisits')}
               </p>
             ) : (
               services.map((svc) => {
@@ -143,7 +145,7 @@ const AssignJobsModal = ({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-slate-800">
-                          {svc.id} · Month {svc.monthIndex}/12
+                          {svc.id} · {t('technicians.assignModal.monthLabel')} {svc.monthIndex}/12
                         </span>
                         <span className="text-[10.5px] font-semibold text-slate-500">
                           {svc.status}
@@ -153,9 +155,9 @@ const AssignJobsModal = ({
                         {svc.customerName} · {svc.siteName} ({svc.zone})
                       </p>
                       <p className="text-[11px] text-slate-400">
-                        Due: {svc.dueWindowStart || '—'} → {svc.dueWindowEnd || '—'}
+                        {t('technicians.assignModal.dueLabel')}: {svc.dueWindowStart || '—'} → {svc.dueWindowEnd || '—'}
                         {svc.technicianName !== 'Unassigned'
-                          ? ` · Currently: ${svc.technicianName}`
+                          ? ` · ${t('technicians.assignModal.currentlyLabel')}: ${svc.technicianName}`
                           : ''}
                       </p>
                     </div>
@@ -172,7 +174,7 @@ const AssignJobsModal = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Scheduled Date *
+              {t('technicians.assignModal.scheduledDate')}
             </label>
             <input
               type="date"
@@ -192,7 +194,7 @@ const AssignJobsModal = ({
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Time Slot *</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('technicians.assignModal.timeSlot')}</label>
             <select
               value={scheduledSlot}
               onChange={(e) => {
@@ -219,13 +221,13 @@ const AssignJobsModal = ({
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Travel / Attendance Notes
+            {t('technicians.assignModal.travelNotes')}
           </label>
           <input
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="e.g. Morning route batch"
+            placeholder={t('technicians.assignModal.travelNotesPlaceholder')}
             className={inputCls(false)}
           />
         </div>
@@ -237,7 +239,7 @@ const AssignJobsModal = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -245,7 +247,7 @@ const AssignJobsModal = ({
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? 'Assigning...' : `Assign Jobs (${selectedIds.length})`}</span>
+            <span>{submitting ? t('technicians.assignModal.assigning') : `${t('technicians.assignModal.assignJobsBtn')} (${selectedIds.length})`}</span>
           </button>
         </div>
       </form>

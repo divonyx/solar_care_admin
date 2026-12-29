@@ -4,6 +4,7 @@ import { Loader2, UserCog } from 'lucide-react';
 import Model from '../../../UI/Model';
 import { getTechnicians } from '../../../Redux/Services/technicianServices';
 import { TIME_SLOT_OPTIONS } from './serviceHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = (hasError) =>
   `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 ${hasError
@@ -19,6 +20,7 @@ const AssignServiceModal = ({
   onClose,
   onSubmit,
 }) => {
+  const { t } = useTranslation();
   const isBulk = !service && selectedServices.length > 0;
   const targets = service ? [service] : selectedServices;
 
@@ -63,13 +65,13 @@ const AssignServiceModal = ({
     const nextErrors = {};
 
     if (!formState.technician_id) {
-      nextErrors.technician_id = 'Please select a technician.';
+      nextErrors.technician_id = t('bookings.assignModal.errTechRequired');
     }
     if (!formState.scheduled_date) {
-      nextErrors.scheduled_date = 'Please select a scheduled date.';
+      nextErrors.scheduled_date = t('bookings.assignModal.errDateRequired');
     }
     if (!formState.scheduled_slot) {
-      nextErrors.scheduled_slot = 'Please select a time slot.';
+      nextErrors.scheduled_slot = t('bookings.assignModal.errSlotRequired');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -102,13 +104,13 @@ const AssignServiceModal = ({
       headerIcon={UserCog}
       title={
         isBulk
-          ? `Assign ${targets.length} Service Visit${targets.length === 1 ? '' : 's'}`
-          : `Assign / Schedule (${service?.id || ''})`
+          ? `${t('bookings.assignModal.bulkTitlePrefix')} ${targets.length} ${targets.length === 1 ? t('bookings.assignModal.bulkTitleSingular') : t('bookings.assignModal.bulkTitlePlural')}`
+          : `${t('bookings.assignModal.singleTitle')} (${service?.id || ''})`
       }
       subtitle={
         isBulk
-          ? 'Bulk assign selected visits to a technician via /technician/assign'
-          : `${service?.customerName || ''} · ${service?.siteName || ''} · Month ${service?.monthIndex || 1}/12`
+          ? t('bookings.assignModal.bulkSubtitle')
+          : `${service?.customerName || ''} · ${service?.siteName || ''} · ${t('bookings.monthLabel')} ${service?.monthIndex || 1}/12`
       }
       size="md"
     >
@@ -120,7 +122,7 @@ const AssignServiceModal = ({
         {isBulk && (
           <div className="rounded-xl bg-blue-50/70 border border-blue-200/80 p-3 text-xs text-slate-700">
             <span className="font-semibold text-[#00397F] block mb-1">
-              Selected Service Visits ({targets.length})
+              {t('bookings.assignModal.selectedVisits')} ({targets.length})
             </span>
             <div className="flex flex-wrap gap-1.5">
               {targets.map((s) => (
@@ -137,7 +139,7 @@ const AssignServiceModal = ({
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Assign Technician *
+            {t('bookings.assignModal.assignTechnician')}
           </label>
           <select
             value={formState.technician_id}
@@ -156,12 +158,12 @@ const AssignServiceModal = ({
             className={`${inputCls(errors.technician_id)} bg-white disabled:bg-slate-50`}
           >
             <option value="">
-              {techLoading ? 'Loading technicians...' : 'Select technician'}
+              {techLoading ? t('bookings.assignModal.loadingTechnicians') : t('bookings.assignModal.selectTechnician')}
             </option>
             {technicians.map((tech) => (
               <option key={tech.id} value={tech.id}>
                 {tech.name} ({tech.technician_code || `TECH-${tech.id}`}) —{' '}
-                {Array.isArray(tech.service_zones) ? tech.service_zones.join(', ') : 'All Zones'}
+                {Array.isArray(tech.service_zones) ? tech.service_zones.join(', ') : t('bookings.assignModal.allZones')}
               </option>
             ))}
           </select>
@@ -173,7 +175,7 @@ const AssignServiceModal = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Scheduled Date *
+              {t('bookings.assignModal.scheduledDate')}
             </label>
             <input
               type="date"
@@ -197,7 +199,7 @@ const AssignServiceModal = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Time Slot *</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('bookings.assignModal.timeSlot')}</label>
             <select
               value={formState.scheduled_slot}
               onChange={(e) => {
@@ -228,7 +230,7 @@ const AssignServiceModal = ({
         {isBulk && (
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Travel / Attendance Notes
+              {t('bookings.assignModal.travelNotes')}
             </label>
             <input
               type="text"
@@ -239,7 +241,7 @@ const AssignServiceModal = ({
                   travel_attendance_notes: e.target.value
                 }))
               }
-              placeholder="e.g. Morning route batch"
+              placeholder={t('bookings.assignModal.travelNotesPlaceholder')}
               className={inputCls(false)}
             />
           </div>
@@ -252,7 +254,7 @@ const AssignServiceModal = ({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -261,7 +263,7 @@ const AssignServiceModal = ({
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>
-              {submitting ? 'Saving...' : isBulk ? `Assign (${targets.length})` : 'Save Assignment'}
+              {submitting ? t('bookings.assignModal.saving') : isBulk ? `${t('bookings.assignModal.assignBtnPrefix')} (${targets.length})` : t('bookings.assignModal.saveAssignment')}
             </span>
           </button>
         </div>

@@ -19,6 +19,7 @@ import {
 } from '../../../Redux/Services/complaintServices';
 import ComplaintChat from './ComplaintChat';
 import { mapApiComplaint } from './complaintHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const ViewComplaint = ({
   complaint,
@@ -28,6 +29,7 @@ const ViewComplaint = ({
   onQuickAction,
   onPostMessage,
 }) => {
+  const { t } = useTranslation();
   const [drawerTab, setDrawerTab] = useState('details');
   const [freshComplaint, setFreshComplaint] = useState(complaint);
   const [chatMessages, setChatMessages] = useState(null);
@@ -84,7 +86,7 @@ const ViewComplaint = ({
   const handleSendMessage = async (event) => {
     event.preventDefault();
     if (!messageText.trim()) {
-      setMessageError('Please enter a message before posting.');
+      setMessageError(t('complaints.view.errEmptyMessage'));
       return;
     }
     setMessageError('');
@@ -113,13 +115,13 @@ const ViewComplaint = ({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base sm:text-lg font-bold text-slate-900 truncate">
-                {active.id} · {active.category}
+                {active.id} · {t(`complaints.categoryOptions.${active.categoryRaw}`, active.category)}
               </h2>
               <StatusBadge status={active.priority} />
               <StatusBadge status={active.status} />
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {active.customerName} · {active.subscriptionId} · Submitted {active.submittedAt}
+              {active.customerName} · {active.subscriptionId} · {t('complaints.view.submitted')} {active.submittedAt}
             </p>
           </div>
         </div>
@@ -130,11 +132,11 @@ const ViewComplaint = ({
           {[
             {
               key: 'details',
-              label: 'Ticket Details & Evidence',
+              label: t('complaints.view.tabDetails'),
             },
             {
               key: 'chat',
-              label: `Chat (${Array.isArray(chatMessages) ? chatMessages.length : 0})`,
+              label: `${t('complaints.view.tabChat')} (${Array.isArray(chatMessages) ? chatMessages.length : 0})`,
               badge: chatUnreadCount,
             }
           ].map((tab) => (
@@ -159,7 +161,7 @@ const ViewComplaint = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-[#F8FAFC]">
           {loading && (
             <div className="bg-white rounded-xl border border-slate-200/80 px-3.5 py-2.5">
-              <Loader variant="inline" size="sm" text="Refreshing complaint details..." />
+              <Loader variant="inline" size="sm" text={t('complaints.view.refreshing')} />
             </div>
           )}
 
@@ -173,7 +175,7 @@ const ViewComplaint = ({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Acknowledge</span>
+                    <span>{t('complaints.view.acknowledge')}</span>
                   </button>
                 )}
                 {active.statusRaw !== 'resolved' && active.statusRaw !== 'rejected' && (
@@ -183,7 +185,7 @@ const ViewComplaint = ({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Resolve</span>
+                    <span>{t('complaints.view.resolve')}</span>
                   </button>
                 )}
                 {active.statusRaw === 'resolved' && (
@@ -193,7 +195,7 @@ const ViewComplaint = ({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Reopen</span>
+                    <span>{t('complaints.view.reopen')}</span>
                   </button>
                 )}
                 <button
@@ -202,7 +204,7 @@ const ViewComplaint = ({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete</span>
+                  <span>{t('complaints.view.delete')}</span>
                 </button>
               </div>
 
@@ -210,7 +212,7 @@ const ViewComplaint = ({
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2 text-xs">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-[#00397F]" />
-                    Customer Information
+                    {t('complaints.view.customerInfo')}
                   </h3>
                   <p className="font-bold text-slate-900 text-sm">{active.customerName}</p>
                   <p className="text-slate-600 inline-flex items-center gap-1.5">
@@ -218,7 +220,7 @@ const ViewComplaint = ({
                     {active.customerMobile}
                   </p>
                   <p className="text-slate-500">
-                    Preferred Contact:{' '}
+                    {t('complaints.view.preferredContact')}{' '}
                     <strong className="text-slate-700">{active.preferredContactTime}</strong>
                   </p>
                 </div>
@@ -226,18 +228,22 @@ const ViewComplaint = ({
                 <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2 text-xs">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-sky-600" />
-                    Related Property &amp; Subscription
+                    {t('complaints.view.propertySubscription')}
                   </h3>
                   <p className="font-bold text-slate-900 text-sm">{active.propertyName}</p>
                   <p className="text-slate-600">
-                    Installation: <strong>{active.installationName || active.installationId}</strong>
+                    {t('complaints.view.installation')}{' '}
+                    <strong>{active.installationName || active.installationId}</strong>
                   </p>
                   <p className="text-slate-600">
-                    Subscription: <strong>{active.subscriptionId}</strong>
+                    {t('complaints.view.subscription')} <strong>{active.subscriptionId}</strong>
                     {active.planName ? ` · ${active.planName}` : ''}
                   </p>
                   <p className="text-slate-500">
-                    Assigned To: <strong className="text-slate-800">{active.assignedStaff}</strong>
+                    {t('complaints.view.assignedTo')}{' '}
+                    <strong className="text-slate-800">
+                      {active.assignedTo ? active.assignedStaff : t('complaints.unassigned')}
+                    </strong>
                   </p>
                 </div>
               </div>
@@ -247,16 +253,16 @@ const ViewComplaint = ({
                   {active.subject}
                 </h3>
                 <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-                  {active.description || 'No description provided.'}
+                  {active.description || t('complaints.view.noDescription')}
                 </p>
               </div>
 
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-2.5 text-xs">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Uploaded Attachments ({active.attachments.length})
+                  {t('complaints.view.uploadedAttachments')} ({active.attachments.length})
                 </h3>
                 {active.attachments.length === 0 ? (
-                  <p className="text-slate-400">No photos or videos attached by the customer.</p>
+                  <p className="text-slate-400">{t('complaints.view.noAttachments')}</p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {active.attachments.map((att, idx) => (
@@ -286,7 +292,9 @@ const ViewComplaint = ({
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-800 truncate">{att.name}</p>
                             <p className="text-[11px] text-slate-400 capitalize">
-                              {att.kind} attachment
+                              {att.kind === 'video'
+                                ? t('complaints.view.videoAttachment')
+                                : t('complaints.view.photoAttachment')}
                             </p>
                           </div>
                           {att.url && <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
@@ -301,7 +309,9 @@ const ViewComplaint = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   {active.supportResponse && (
                     <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-1">
-                      <p className="font-bold text-[#00224D]">Support Response (Customer)</p>
+                      <p className="font-bold text-[#00224D]">
+                        {t('complaints.view.supportResponseCustomer')}
+                      </p>
                       <p className="text-[#00397F]">{active.supportResponse}</p>
                     </div>
                   )}
@@ -309,7 +319,7 @@ const ViewComplaint = ({
                     <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-1">
                       <p className="font-bold text-amber-900 inline-flex items-center gap-1">
                         <Lock className="w-3 h-3" />
-                        Internal Notes
+                        {t('complaints.view.internalNotes')}
                       </p>
                       <p className="text-amber-800">{active.internalNotes}</p>
                     </div>
@@ -320,13 +330,16 @@ const ViewComplaint = ({
               {(active.resolutionReason || active.resolutionNotes) && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-1 text-xs">
                   <p className="font-bold text-emerald-900">
-                    Resolution{active.resolutionReason ? `: ${active.resolutionReason}` : ''}
+                    {t('complaints.view.resolution')}
+                    {active.resolutionReason ? `: ${active.resolutionReason}` : ''}
                   </p>
                   {active.resolutionNotes && (
                     <p className="text-emerald-800">{active.resolutionNotes}</p>
                   )}
                   {active.resolvedAt && (
-                    <p className="text-[11px] text-emerald-700/80">Resolved on {active.resolvedAt}</p>
+                    <p className="text-[11px] text-emerald-700/80">
+                      {t('complaints.view.resolvedOn')} {active.resolvedAt}
+                    </p>
                   )}
                 </div>
               )}
@@ -349,10 +362,10 @@ const ViewComplaint = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-[#00397F]" />
-                  Complaint Status Timeline
+                  {t('complaints.view.timelineTitle')}
                 </h3>
                 {active.timeline.length === 0 ? (
-                  <p className="text-xs text-slate-400">No timeline events recorded yet.</p>
+                  <p className="text-xs text-slate-400">{t('complaints.view.noTimelineEvents')}</p>
                 ) : (
                   <ol className="relative border-l-2 border-blue-200 ml-2.5 space-y-3.5 pl-5">
                     {active.timeline.map((step, idx) => (
@@ -367,7 +380,7 @@ const ViewComplaint = ({
                         )}
                         {(step.byName || step.byRole) && (
                           <p className="text-[11px] text-slate-400 mt-0.5">
-                            By {step.byName || step.byRole}
+                            {t('complaints.view.by')} {step.byName || step.byRole}
                             {step.byName && step.byRole ? ` (${step.byRole})` : ''}
                           </p>
                         )}
@@ -380,7 +393,7 @@ const ViewComplaint = ({
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <MessageSquare className="w-3.5 h-3.5 text-sky-600" />
-                  Post Response or Internal Note
+                  {t('complaints.view.postResponseTitle')}
                 </h3>
 
                 <form
@@ -396,7 +409,7 @@ const ViewComplaint = ({
                         ? 'bg-[#00397F] text-white'
                         : 'bg-slate-100 text-slate-600'}`}
                     >
-                      Support Response (Customer)
+                      {t('complaints.view.btnSupportResponse')}
                     </button>
                     <button
                       type="button"
@@ -405,7 +418,7 @@ const ViewComplaint = ({
                         ? 'bg-amber-600 text-white'
                         : 'bg-slate-100 text-slate-600'}`}
                     >
-                      Internal Staff Note
+                      {t('complaints.view.btnInternalNote')}
                     </button>
                   </div>
                   <div className="flex items-center gap-2">
@@ -418,8 +431,8 @@ const ViewComplaint = ({
                       }}
                       placeholder={
                         messageType === 'internal'
-                          ? 'Add internal note (only visible to staff)...'
-                          : 'Reply to customer...'
+                          ? t('complaints.view.placeholderInternal')
+                          : t('complaints.view.placeholderReply')
                       }
                       className={`flex-1 min-w-0 rounded-lg border px-3 py-2 text-xs sm:text-sm focus:outline-none ${messageError
                         ? 'border-red-500 focus:border-red-500'
@@ -435,7 +448,7 @@ const ViewComplaint = ({
                       ) : (
                         <Send className="w-3.5 h-3.5" />
                       )}
-                      <span>Post</span>
+                      <span>{t('complaints.view.btnPost')}</span>
                     </button>
                   </div>
                   {messageError && <p className="text-xs text-red-600">{messageError}</p>}

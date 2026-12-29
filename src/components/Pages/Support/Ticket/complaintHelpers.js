@@ -1,31 +1,88 @@
 import { resolveMediaUrl } from '../../../../utils/auth';
 
 export const COMPLAINT_STATUS_OPTIONS = [
-  { value: 'submitted', label: 'Submitted' },
-  { value: 'acknowledged', label: 'Acknowledged' },
-  { value: 'under_review', label: 'Under Review' },
-  { value: 'technician_visit_required', label: 'Technician Visit Required' },
-  { value: 'resolved', label: 'Resolved' },
-  { value: 'rejected', label: 'Rejected' },
-  { value: 'reopened', label: 'Reopened' },
+  {
+    value: 'submitted',
+    label: 'Submitted'
+  },
+  {
+    value: 'acknowledged',
+    label: 'Acknowledged'
+  },
+  {
+    value: 'under_review',
+    label: 'Under Review'
+  },
+  {
+    value: 'technician_visit_required',
+    label: 'Technician Visit Required'
+  },
+  {
+    value: 'resolved',
+    label: 'Resolved'
+  },
+  {
+    value: 'rejected',
+    label: 'Rejected'
+  },
+  {
+    value: 'reopened',
+    label: 'Reopened'
+  },
 ];
 
 export const COMPLAINT_PRIORITY_OPTIONS = [
-  { value: 'urgent', label: 'Urgent' },
-  { value: 'high', label: 'High' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'low', label: 'Low' },
+  {
+    value: 'urgent',
+    label: 'Urgent'
+  },
+  {
+    value: 'high',
+    label: 'High'
+  },
+  {
+    value: 'medium',
+    label: 'Medium'
+  },
+  {
+    value: 'low',
+    label: 'Low'
+  },
 ];
 
 export const COMPLAINT_CATEGORY_OPTIONS = [
-  { value: 'cleaning_quality', label: 'Cleaning Quality' },
-  { value: 'missed_visit', label: 'Missed Visit' },
-  { value: 'technician_conduct', label: 'Technician Conduct' },
-  { value: 'panel_damage', label: 'Panel Damage Concern' },
-  { value: 'inverter_issue', label: 'Inverter / System Concern' },
-  { value: 'billing_payment', label: 'Billing / Payment' },
-  { value: 'scheduling', label: 'Scheduling' },
-  { value: 'other', label: 'Other' },
+  {
+    value: 'cleaning_quality',
+    label: 'Cleaning Quality'
+  },
+  {
+    value: 'missed_visit',
+    label: 'Missed Visit'
+  },
+  {
+    value: 'technician_conduct',
+    label: 'Technician Conduct'
+  },
+  {
+    value: 'panel_damage',
+    label: 'Panel Damage Concern'
+  },
+  {
+    value: 'inverter_issue',
+    label: 'Inverter / System Concern'
+  },
+  {
+    value: 'billing_payment',
+    label: 'Billing / Payment'
+  },
+  {
+    value: 'scheduling',
+    label: 'Scheduling'
+  },
+  {
+    value: 'other',
+    label: 'Other'
+  },
 ];
 
 const formatEnum = (val, options, fallback = '—') => {

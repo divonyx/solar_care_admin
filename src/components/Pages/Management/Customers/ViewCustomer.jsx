@@ -19,6 +19,7 @@ import {
   getCustomerInstallations,
 } from '../../../Redux/Services/customerServices';
 import { LANGUAGE_LABELS, resolveProfileImageUrl } from '../../../../utils/auth';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const capitalize = (val, fallback = 'Active') => {
   if (!val) return fallback;
@@ -38,6 +39,7 @@ const formatDate = (iso) => {
 };
 
 const ViewCustomer = ({ customer, onClose }) => {
+  const { t } = useTranslation();
   const [drawerTab, setDrawerTab] = useState('personal');
   const [detailData, setDetailData] = useState(null);
   const [addresses, setAddresses] = useState([]);
@@ -179,12 +181,12 @@ const ViewCustomer = ({ customer, onClose }) => {
               {displayPhoneVerified && (
                 <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">
                   <CheckCircle2 className="w-3 h-3" />
-                  Phone Verified
+                  {t('customers.view.phoneVerified')}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {customer.id} · Registered {displayRegDate}
+              {customer.id} · {t('customers.view.registered')} {displayRegDate}
             </p>
           </div>
         </div>
@@ -195,20 +197,20 @@ const ViewCustomer = ({ customer, onClose }) => {
           {[
             {
               key: 'personal',
-              label: 'Personal Info',
+              label: t('customers.view.tabPersonal'),
             },
             {
               key: 'properties',
-              label: `Properties & Solar (${displayAddresses.length + installations.length})`,
+              label: `${t('customers.view.tabProperties')} (${displayAddresses.length + installations.length})`,
             },
-            {
-              key: 'subscriptions',
-              label: `Subscriptions & Payments (${contracts.length})`,
-            },
-            {
-              key: 'activity',
-              label: `Service & Complaints (${visits.length + complaints.length})`,
-            },
+            // {
+            //   key: 'subscriptions',
+            //   label: `${t('customers.view.tabSubscriptions')} (${contracts.length})`,
+            // },
+            // {
+            //   key: 'activity',
+            //   label: `${t('customers.view.tabActivity')} (${visits.length + complaints.length})`,
+            // },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -216,8 +218,7 @@ const ViewCustomer = ({ customer, onClose }) => {
               onClick={() => setDrawerTab(tab.key)}
               className={`py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${drawerTab === tab.key
                 ? 'border-[#00397F] text-[#00397F]'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
+                : 'border-transparent text-slate-500 hover:text-slate-800'}`}
             >
               {tab.label}
             </button>
@@ -230,7 +231,7 @@ const ViewCustomer = ({ customer, onClose }) => {
               <Loader
                 variant="inline"
                 size="sm"
-                text="Loading latest customer details, addresses & installations..."
+                text={t('customers.view.loadingDetails')}
               />
             </div>
           )}
@@ -239,21 +240,21 @@ const ViewCustomer = ({ customer, onClose }) => {
             <div className="space-y-4">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">Total Properties</span>
+                  <span className="text-[11px] text-slate-400 block">{t('customers.view.totalProperties')}</span>
                   <span className="text-base font-bold text-slate-900">{totalAddressesCount}</span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">Total Installations</span>
+                  <span className="text-[11px] text-slate-400 block">{t('customers.view.totalInstallations')}</span>
                   <span className="text-base font-bold text-slate-900">
                     {totalInstallationsCount}
                   </span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">Active Panels</span>
+                  <span className="text-[11px] text-slate-400 block">{t('customers.view.activePanels')}</span>
                   <span className="text-base font-bold text-[#00397F]">{totalPanels}</span>
                 </div>
                 <div className="bg-white rounded-xl border border-slate-200/80 p-3">
-                  <span className="text-[11px] text-slate-400 block">Res / Ind Panels</span>
+                  <span className="text-[11px] text-slate-400 block">{t('customers.view.resIndPanels')}</span>
                   <span className="text-sm font-bold text-slate-800 block mt-0.5">
                     {residentialPanels} / {industrialPanels}
                   </span>
@@ -263,60 +264,59 @@ const ViewCustomer = ({ customer, onClose }) => {
               <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-[#00397F]" />
-                  Personal Information
+                  {t('customers.view.personalInfo')}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
                   <div>
-                    <span className="text-slate-400 block">Full Name</span>
+                    <span className="text-slate-400 block">{t('customers.view.fullName')}</span>
                     <span className="font-semibold text-slate-800">{displayName}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Mobile Number</span>
+                    <span className="text-slate-400 block">{t('customers.view.mobileNumber')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
                       <Phone className="w-3.5 h-3.5 text-[#00397F]" />
                       {displayPhone}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Email</span>
+                    <span className="text-slate-400 block">{t('customers.view.email')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-sky-600" />
-                      {displayEmail || 'Not provided'}
+                      {displayEmail || t('customers.view.notProvided')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Preferred Language</span>
+                    <span className="text-slate-400 block">{t('customers.view.preferredLanguage')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
                       <Globe className="w-3.5 h-3.5 text-slate-400" />
                       {displayLang}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Registration Date</span>
+                    <span className="text-slate-400 block">{t('customers.view.registrationDate')}</span>
                     <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
                       <CalendarDays className="w-3.5 h-3.5 text-slate-400" />
                       {displayRegDate} · {customer.registrationSource || 'Customer App'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Account Status</span>
+                    <span className="text-slate-400 block">{t('customers.view.accountStatus')}</span>
                     <div className="mt-0.5">
                       <StatusBadge status={displayStatus} />
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Phone Verification</span>
+                    <span className="text-slate-400 block">{t('customers.view.phoneVerification')}</span>
                     <span
-                      className={`font-semibold ${displayPhoneVerified ? 'text-emerald-600' : 'text-amber-600'
-                        }`}
+                      className={`font-semibold ${displayPhoneVerified ? 'text-emerald-600' : 'text-amber-600'}`}
                     >
-                      {displayPhoneVerified ? 'Verified' : 'Not Verified'}
+                      {displayPhoneVerified ? t('customers.view.verified') : t('customers.view.notVerified')}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block">Role</span>
+                    <span className="text-slate-400 block">{t('customers.view.role')}</span>
                     <span className="font-semibold text-slate-800">
-                      {detailData?.role?.name || customer.role?.name || 'Customer'}
+                      {detailData?.role?.name || customer.role?.name || t('customers.view.customerRole')}
                     </span>
                   </div>
                 </div>
@@ -326,23 +326,15 @@ const ViewCustomer = ({ customer, onClose }) => {
 
           {drawerTab === 'properties' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-slate-200/80 bg-slate-100/70 px-3.5 py-2.5 flex items-start gap-2 text-xs text-slate-600">
-                <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
-                <span>
-                  Read-only customer overview fetched live from the backend. Detailed property and
-                  solar technical management is in <strong className="text-slate-800">Properties</strong>{' '}
-                  and <strong className="text-slate-800">Solar Installations</strong>.
-                </span>
-              </div>
 
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-[#00397F]" />
-                  Customer Properties / Addresses ({displayAddresses.length})
+                  {t('customers.view.customerProperties')} ({displayAddresses.length})
                 </h3>
                 {displayAddresses.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No properties registered for this customer yet.
+                    {t('customers.view.noProperties')}
                   </p>
                 ) : (
                   displayAddresses.map((addr) => (
@@ -358,7 +350,7 @@ const ViewCustomer = ({ customer, onClose }) => {
                           </h4>
                           {addr.is_default && (
                             <span className="text-[10px] font-semibold bg-blue-50 text-[#00397F] border border-blue-200 px-1.5 py-0.5 rounded-full">
-                              Default
+                              {t('customers.view.defaultBadge')}
                             </span>
                           )}
                         </div>
@@ -378,18 +370,18 @@ const ViewCustomer = ({ customer, onClose }) => {
                         {addr.pincode ? ` - ${addr.pincode}` : ''}
                       </p>
                       <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-slate-500">
-                        {addr.service_zone && <span>Zone: {addr.service_zone}</span>}
+                        {addr.service_zone && <span>{t('customers.view.zone')}: {addr.service_zone}</span>}
                         {addr.contact_person && (
                           <span>
-                            Contact: {addr.contact_person}
+                            {t('customers.view.contact')}: {addr.contact_person}
                             {addr.site_contact_number ? ` (${addr.site_contact_number})` : ''}
                           </span>
                         )}
-                        {addr.landmark && <span>Landmark: {addr.landmark}</span>}
+                        {addr.landmark && <span>{t('customers.view.landmark')}: {addr.landmark}</span>}
                       </div>
                       {addr.access_instructions && (
                         <p className="text-[11.5px] text-slate-500 pt-1 border-t border-slate-100">
-                          <strong className="text-slate-600">Access:</strong>{' '}
+                          <strong className="text-slate-600">{t('customers.view.access')}:</strong>{' '}
                           {addr.access_instructions}
                         </p>
                       )}
@@ -401,11 +393,11 @@ const ViewCustomer = ({ customer, onClose }) => {
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Sun className="w-3.5 h-3.5 text-amber-500" />
-                  Solar Installations ({installations.length})
+                  {t('customers.view.solarInstallations')} ({installations.length})
                 </h3>
                 {installations.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No solar installations linked to this customer yet.
+                    {t('customers.view.noInstallations')}
                   </p>
                 ) : (
                   installations.map((inst) => (
@@ -428,7 +420,7 @@ const ViewCustomer = ({ customer, onClose }) => {
                         </div>
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-semibold text-[#00397F] bg-blue-50 border border-blue-200/70 px-2.5 py-1 rounded-lg">
-                            {inst.panel_count} Panels
+                            {inst.panel_count} {t('customers.view.panels')}
                           </span>
                           <span className="font-semibold text-sky-700 bg-sky-50 border border-sky-200/70 px-2.5 py-1 rounded-lg">
                             {inst.capacity_kw} kW
@@ -437,19 +429,19 @@ const ViewCustomer = ({ customer, onClose }) => {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-[11.5px] text-slate-600">
                         <div>
-                          <span className="text-slate-400 block">Panel Make / Model</span>
+                          <span className="text-slate-400 block">{t('customers.view.panelMakeModel')}</span>
                           <span className="font-medium text-slate-700">
                             {inst.panel_make_model || '—'}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block">Inverter Make / Model</span>
+                          <span className="text-slate-400 block">{t('customers.view.inverterMakeModel')}</span>
                           <span className="font-medium text-slate-700">
                             {inst.inverter_make_model || '—'}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block">Est. Pricing</span>
+                          <span className="text-slate-400 block">{t('customers.view.estPricing')}</span>
                           <span className="font-medium text-[#00397F]">
                             {inst.estimated_pricing
                               ? `₹${inst.estimated_pricing.estimated_monthly_amount}/mo (₹${inst.estimated_pricing.estimated_annual_amount}/yr)`
@@ -464,16 +456,16 @@ const ViewCustomer = ({ customer, onClose }) => {
             </div>
           )}
 
-          {drawerTab === 'subscriptions' && (
+          {/* {drawerTab === 'subscriptions' && (
             <div className="space-y-4">
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#00397F]" />
-                  Subscription History ({contracts.length})
+                  {t('customers.view.subscriptionHistory')} ({contracts.length})
                 </h3>
                 {contracts.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No subscriptions recorded for this customer yet.
+                    {t('customers.view.noSubscriptions')}
                   </p>
                 ) : (
                   contracts.map((sub) => (
@@ -484,23 +476,23 @@ const ViewCustomer = ({ customer, onClose }) => {
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <p className="text-sm font-bold text-slate-800">{sub.planName}</p>
-                          <p className="text-xs text-slate-500">Subscription #{sub.id}</p>
+                          <p className="text-xs text-slate-500">{t('customers.view.subscriptionNo')} #{sub.id}</p>
                         </div>
                         <StatusBadge status={sub.status} />
                       </div>
                       <div className="pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                         <div>
-                          <span className="text-slate-400 block">Start Date</span>
+                          <span className="text-slate-400 block">{t('customers.view.startDate')}</span>
                           <span className="font-semibold text-slate-700">{sub.startDate}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block">Expiry Date</span>
+                          <span className="text-slate-400 block">{t('customers.view.expiryDate')}</span>
                           <span className="font-semibold text-slate-700">{sub.renewalDate}</span>
                         </div>
                         <div>
-                          <span className="text-slate-400 block">Panels / Visits</span>
+                          <span className="text-slate-400 block">{t('customers.view.panelsVisits')}</span>
                           <span className="font-semibold text-slate-700">
-                            {sub.panels} panels · {sub.visitsUsed}
+                            {sub.panels} {t('customers.view.panels')} · {sub.visitsUsed}
                           </span>
                         </div>
                       </div>
@@ -512,11 +504,11 @@ const ViewCustomer = ({ customer, onClose }) => {
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <CreditCard className="w-3.5 h-3.5 text-sky-600" />
-                  Payment & Invoice History ({payments.length})
+                  {t('customers.view.paymentInvoiceHistory')} ({payments.length})
                 </h3>
                 {payments.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No payments recorded yet.
+                    {t('customers.view.noPayments')}
                   </p>
                 ) : (
                   payments.map((pay) => (
@@ -532,7 +524,7 @@ const ViewCustomer = ({ customer, onClose }) => {
                         {pay.invoiceId && (
                           <p className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700">
                             <FileText className="w-3 h-3" />
-                            <span>Invoice: {pay.invoiceId}</span>
+                            <span>{t('customers.view.invoice')}: {pay.invoiceId}</span>
                           </p>
                         )}
                       </div>
@@ -554,29 +546,29 @@ const ViewCustomer = ({ customer, onClose }) => {
               <div className="space-y-2.5">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <Wrench className="w-3.5 h-3.5 text-[#00397F]" />
-                  Service History ({visits.length})
+                  {t('customers.view.serviceHistory')} ({visits.length})
                 </h3>
 
                 <div className="grid grid-cols-3 gap-2">
                   <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 text-center">
-                    <span className="text-[11px] text-slate-400 block">Upcoming</span>
+                    <span className="text-[11px] text-slate-400 block">{t('customers.view.upcoming')}</span>
                     <span className="text-sm font-bold text-sky-700">{upcomingVisits.length}</span>
                   </div>
                   <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 text-center">
-                    <span className="text-[11px] text-slate-400 block">Completed</span>
+                    <span className="text-[11px] text-slate-400 block">{t('customers.view.completed')}</span>
                     <span className="text-sm font-bold text-[#00397F]">
                       {completedVisits.length}
                     </span>
                   </div>
                   <div className="bg-white rounded-xl border border-slate-200/80 p-2.5 text-center">
-                    <span className="text-[11px] text-slate-400 block">Missed</span>
+                    <span className="text-[11px] text-slate-400 block">{t('customers.view.missed')}</span>
                     <span className="text-sm font-bold text-rose-600">{missedVisits.length}</span>
                   </div>
                 </div>
 
                 {visits.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No service visits recorded yet.
+                    {t('customers.view.noVisits')}
                   </p>
                 ) : (
                   visits.map((v) => (
@@ -588,7 +580,7 @@ const ViewCustomer = ({ customer, onClose }) => {
                         <p className="font-bold text-slate-800">
                           {v.id} · {v.date} ({v.slot})
                         </p>
-                        <p className="text-slate-500">Technician: {v.technician}</p>
+                        <p className="text-slate-500">{t('customers.view.technician')}: {v.technician}</p>
                       </div>
                       <StatusBadge status={v.status} />
                     </div>
@@ -599,11 +591,11 @@ const ViewCustomer = ({ customer, onClose }) => {
               <div className="space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <MessageSquareWarning className="w-3.5 h-3.5 text-rose-500" />
-                  Complaint History ({complaints.length})
+                  {t('customers.view.complaintHistory')} ({complaints.length})
                 </h3>
                 {complaints.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No complaints submitted by this customer.
+                    {t('customers.view.noComplaints')}
                   </p>
                 ) : (
                   complaints.map((cmp) => (
@@ -616,13 +608,13 @@ const ViewCustomer = ({ customer, onClose }) => {
                           <p className="font-bold text-slate-800">
                             {cmp.ticket} · {cmp.category}
                           </p>
-                          <p className="text-slate-500">Priority: {cmp.priority}</p>
+                          <p className="text-slate-500">{t('customers.view.priority')}: {cmp.priority}</p>
                         </div>
                         <StatusBadge status={cmp.status} />
                       </div>
                       {cmp.resolution && (
                         <div className="pt-2 border-t border-slate-100 text-slate-600">
-                          <strong className="text-slate-700">Resolution:</strong> {cmp.resolution}
+                          <strong className="text-slate-700">{t('customers.view.resolution')}:</strong> {cmp.resolution}
                         </div>
                       )}
                     </div>
@@ -633,11 +625,11 @@ const ViewCustomer = ({ customer, onClose }) => {
               <div className="space-y-2">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5" />
-                  Account Audit Trail
+                  {t('customers.view.auditTrail')}
                 </h3>
                 {auditLog.length === 0 ? (
                   <p className="text-xs text-slate-500 bg-white rounded-xl border border-slate-200/80 p-4">
-                    No recent admin edits recorded.
+                    {t('customers.view.noAuditLogs')}
                   </p>
                 ) : (
                   auditLog.map((log, idx) => (
@@ -655,7 +647,7 @@ const ViewCustomer = ({ customer, onClose }) => {
                 )}
               </div>
             </div>
-          )}
+          )} */}
         </div>
       </div>
     </SideModel>

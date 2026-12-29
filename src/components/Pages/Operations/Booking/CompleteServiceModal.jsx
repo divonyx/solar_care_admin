@@ -5,11 +5,13 @@ import {
 } from 'lucide-react';
 import Model from '../../../UI/Model';
 import { DEFAULT_CHECKLIST_ITEMS } from './serviceHelpers';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const inputCls = (hasError) =>
   `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15}`;
 
 const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, onSubmit }) => {
+  const { t } = useTranslation();
   const [checklist, setChecklist] = useState(() =>
     DEFAULT_CHECKLIST_ITEMS.map((c) => ({ item: c.item, status: c.status, options: c.options }))
   );
@@ -39,7 +41,7 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
     const nextErrors = {};
 
     if (!inspectionNotes.trim()) {
-      nextErrors.inspection_notes = 'Inspection notes are required to complete the visit.';
+      nextErrors.inspection_notes = t('bookings.completeModal.errNotesRequired');
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -72,8 +74,8 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
       isOpen={isOpen}
       onClose={onClose}
       headerIcon={CheckCircle2}
-      title={`Complete Service (${service.id})`}
-      subtitle={`${service.customerName} · ${service.siteName} · ${service.panels} panels`}
+      title={`${t('bookings.completeModal.title')} (${service.id})`}
+      subtitle={`${service.customerName} · ${service.siteName} · ${service.panels} ${t('bookings.panelsShort')}`}
       size="lg"
     >
       <form
@@ -83,7 +85,7 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
       >
         <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-2.5">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-            Service Checklist
+            {t('bookings.completeModal.serviceChecklist')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {checklist.map((entry, idx) => (
@@ -115,7 +117,7 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
 
         <div>
           <label className="block text-xs font-medium text-slate-700 mb-1">
-            Inspection Notes *
+            {t('bookings.completeModal.inspectionNotes')}
           </label>
           <textarea
             rows={2}
@@ -129,7 +131,7 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
                 }));
               }
             }}
-            placeholder="All 15 panels cleaned properly; inverter showing normal output."
+            placeholder={t('bookings.completeModal.inspectionNotesPlaceholder')}
             className={inputCls(errors.inspection_notes)}
           />
           {errors.inspection_notes && (
@@ -139,22 +141,22 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Recommendations</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('bookings.completeModal.recommendations')}</label>
             <input
               type="text"
               value={recommendations}
               onChange={(e) => setRecommendations(e.target.value)}
-              placeholder="e.g. Trim tree branch on east corner"
+              placeholder={t('bookings.completeModal.recommendationsPlaceholder')}
               className={inputCls(false)}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">Parts Required</label>
+            <label className="block text-xs font-medium text-slate-700 mb-1">{t('bookings.completeModal.partsRequired')}</label>
             <input
               type="text"
               value={partsRequired}
               onChange={(e) => setPartsRequired(e.target.value)}
-              placeholder="Optional (leave empty if none)"
+              placeholder={t('bookings.completeModal.partsPlaceholder')}
               className={inputCls(false)}
             />
           </div>
@@ -168,18 +170,18 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
             className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
           />
           <ShieldAlert className="w-4 h-4 text-rose-500" />
-          <span>Flag a safety issue for supervisor review</span>
+          <span>{t('bookings.completeModal.safetyFlagLabel')}</span>
         </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             {
-              label: 'Before Photos',
+              label: t('bookings.completeModal.beforePhotos'),
               files: beforePhotos,
               setter: setBeforePhotos
             },
             {
-              label: 'After Photos',
+              label: t('bookings.completeModal.afterPhotos'),
               files: afterPhotos,
               setter: setAfterPhotos
             },
@@ -194,7 +196,7 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
                 </span>
                 <label className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-[#00397F] cursor-pointer">
                   <Camera className="w-3.5 h-3.5" />
-                  <span>Add</span>
+                  <span>{t('bookings.completeModal.add')}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -235,7 +237,7 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 text-xs sm:text-sm font-medium text-slate-700 cursor-pointer"
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             type="submit"
@@ -243,7 +245,7 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] disabled:opacity-60 px-4 py-2 text-xs sm:text-sm font-semibold text-white cursor-pointer"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>{submitting ? 'Submitting...' : 'Mark Service Completed'}</span>
+            <span>{submitting ? t('bookings.completeModal.submitting') : t('bookings.completeModal.markCompleted')}</span>
           </button>
         </div>
       </form>

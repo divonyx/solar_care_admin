@@ -25,8 +25,10 @@ import {
 } from './subscriptionHelpers';
 import UpdateSubscriptionStatusModal from './UpdateSubscriptionStatusModal';
 import ViewSubscription from './ViewSubscription';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const Subscriptions = () => {
+  const { t } = useTranslation();
   const [subscriptions, setSubscriptions] = useState([]);
   const [summary, setSummary] = useState({
     total: 0,
@@ -127,7 +129,7 @@ const Subscriptions = () => {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
           return;
         }
-        const msg = err.response?.data?.message || err.message || 'Failed to load subscriptions.';
+        const msg = err.response?.data?.message || err.message || t('subscriptions.loadFailed');
         setErrorMsg(msg);
         toast.error(msg);
       } finally {
@@ -139,7 +141,7 @@ const Subscriptions = () => {
 
     fetchSubscriptionsList();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey]);
+  }, [currentPage, pageSize, debouncedSearch, statusFilter, refreshKey, t]);
 
   const selectedSubscription = useMemo(
     () => subscriptions.find((s) => s.rawId === viewState.subId) || null,
@@ -150,11 +152,11 @@ const Subscriptions = () => {
     setSubmitting(true);
     try {
       const res = await updateSubscriptionStatus(rawId, payload);
-      toast.success(res?.message || 'Subscription status updated successfully.');
+      toast.success(res?.message || t('subscriptions.statusUpdatedSuccess'));
       setStatusModalState({ isOpen: false, subscription: null, initialStatus: null });
       refreshSubscriptions();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update subscription status.';
+      const msg = err.response?.data?.message || err.message || t('subscriptions.statusUpdateFailed');
       toast.error(msg);
       throw err;
     } finally {
@@ -169,13 +171,13 @@ const Subscriptions = () => {
     setSubmitting(true);
     try {
       const res = await deleteSubscription(sub.rawId);
-      toast.success(res?.message || 'Subscription deleted successfully.');
+      toast.success(res?.message || t('subscriptions.deletedSuccess'));
       if (viewState.subId === sub.rawId) {
         setViewState({ subId: null, initialTab: 'contract' });
       }
       refreshSubscriptions();
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || 'Failed to delete subscription.';
+      const msg = err.response?.data?.message || err.message || t('subscriptions.deleteFailed');
       toast.error(msg);
     } finally {
       setSubmitting(false);
@@ -223,19 +225,19 @@ const Subscriptions = () => {
   const columns = [
     {
       key: 'id',
-      header: 'Subscription ID',
+      header: t('subscriptions.colSubscriptionId'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-bold text-slate-800">{row.id}</div>
           <div className="text-[11px] text-slate-400">
-            {row.visitsCompleted}/{row.visitsTotal} visits
+            {row.visitsCompleted}/{row.visitsTotal} {t('subscriptions.visitsShort')}
           </div>
         </div>
       ),
     },
     {
       key: 'customerName',
-      header: 'Customer Name',
+      header: t('subscriptions.colCustomerName'),
       render: (row) => (
         <div className="min-w-[140px]">
           <div className="font-medium text-slate-800">{row.customerName}</div>
@@ -248,7 +250,7 @@ const Subscriptions = () => {
     },
     {
       key: 'siteName',
-      header: 'Property',
+      header: t('subscriptions.colProperty'),
       render: (row) => (
         <div className="min-w-[160px] max-w-[210px]">
           <div className="text-xs font-medium text-slate-800 truncate">{row.siteName}</div>
@@ -258,7 +260,7 @@ const Subscriptions = () => {
     },
     {
       key: 'installationId',
-      header: 'Installation',
+      header: t('subscriptions.colInstallation'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="text-xs font-semibold text-slate-700">{row.installationId}</div>
@@ -268,19 +270,19 @@ const Subscriptions = () => {
     },
     {
       key: 'planName',
-      header: 'Plan Name',
+      header: t('subscriptions.colPlanName'),
       render: (row) => (
         <div className="min-w-[160px]">
           <div className="text-xs font-medium text-slate-800">{row.planName}</div>
           <div className="text-[11px] text-slate-400">
-            {row.panels} panels @ ₹{row.ratePerPanel}
+            {row.panels} {t('subscriptions.panelsShort')} @ ₹{row.ratePerPanel}
           </div>
         </div>
       ),
     },
     {
       key: 'amount',
-      header: 'Amount',
+      header: t('subscriptions.colAmount'),
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="font-bold text-slate-900">
@@ -294,30 +296,30 @@ const Subscriptions = () => {
     },
     {
       key: 'startDate',
-      header: 'Start / End Date',
+      header: t('subscriptions.colStartEndDate'),
       render: (row) => (
         <div className="text-xs whitespace-nowrap">
           <div className="text-slate-700">{row.startDate}</div>
-          <div className="text-[11px] text-slate-400">to {row.endDate}</div>
+          <div className="text-[11px] text-slate-400">{t('subscriptions.toLabel')} {row.endDate}</div>
         </div>
       ),
     },
     {
       key: 'status',
-      header: 'Status',
+      header: t('subscriptions.colStatus'),
       render: (row) => <StatusBadge status={row.status} />,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('common.actions'),
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
+          label={`${t('common.actions')} - ${row.id}`}
           menuWidthClass="min-w-[215px]"
           items={[
             {
-              label: 'View Subscription',
+              label: t('subscriptions.viewSubscription'),
               icon: Eye,
               tone: 'success',
               onClick: () =>
@@ -327,7 +329,7 @@ const Subscriptions = () => {
                 }),
             },
             {
-              label: 'Update Status / Payment',
+              label: t('subscriptions.updateStatusPayment'),
               icon: CreditCard,
               tone: 'info',
               onClick: () =>
@@ -338,7 +340,7 @@ const Subscriptions = () => {
                 }),
             },
             {
-              label: 'Delete Subscription',
+              label: t('subscriptions.deleteSubscription'),
               icon: Trash2,
               tone: 'danger',
               onClick: () =>
@@ -358,8 +360,8 @@ const Subscriptions = () => {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Subscription Management"
-        subtitle="Manage customer-purchased plans, payment verification, visit entitlements & lifecycle status"
+        title={t('subscriptions.title')}
+        subtitle={t('subscriptions.subtitle')}
       />
 
       {errorMsg && (
@@ -373,22 +375,22 @@ const Subscriptions = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
-          title="Active Subscriptions"
+          title={t('subscriptions.activeSubscriptions')}
           value={summary.active}
           icon={CheckCircle2}
         />
         <StatCard
-          title="Pending Payment"
+          title={t('subscriptions.pendingPayment')}
           value={summary.pending_payment}
           icon={ShieldAlert}
         />
         <StatCard
-          title="Expiring in 30 Days"
+          title={t('subscriptions.expiringSoon')}
           value={summary.expiring_in_30_days}
           icon={RefreshCw}
         />
         <StatCard
-          title="Expired / Cancelled"
+          title={t('subscriptions.expiredCancelled')}
           value={summary.expired + summary.cancelled}
           icon={Ban}
         />
@@ -398,9 +400,9 @@ const Subscriptions = () => {
         columns={columns}
         data={subscriptions}
         loading={loading}
-        loadingText="Loading subscriptions..."
+        loadingText={t('subscriptions.loadingList')}
         minTableWidth="min-w-[1180px]"
-        emptyMessage="No subscriptions match the current filters."
+        emptyMessage={t('subscriptions.emptyMessage')}
         onRowClick={(row) =>
           setViewState({
             subId: row.rawId,
@@ -418,14 +420,14 @@ const Subscriptions = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by subscription ID, customer, property, or plan..."
+                placeholder={t('subscriptions.searchPlaceholder')}
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2">
               <select
-                aria-label="Filter by subscription status"
+                aria-label={t('subscriptions.filterByStatus')}
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -433,10 +435,10 @@ const Subscriptions = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Statuses</option>
+                <option value="All">{t('subscriptions.allStatuses')}</option>
                 {SUBSCRIPTION_STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
-                    {opt.label}
+                    {t(`subscriptions.statusOptions.${opt.value}`, opt.label)}
                   </option>
                 ))}
               </select>
@@ -447,7 +449,7 @@ const Subscriptions = () => {
                 className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-slate-700 transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4 text-[#00397F]" />
-                <span>Export</span>
+                <span>{t('common.export')}</span>
               </button>
             </div>
           </div>
@@ -517,13 +519,13 @@ const Subscriptions = () => {
           })}
           onConfirm={handleConfirmDelete}
           variant="danger"
-          title="Delete Subscription"
+          title={t('subscriptions.confirmDeleteTitle')}
           description={
             deleteTarget
-              ? `Are you sure you want to permanently delete subscription ${deleteTarget.id} (${deleteTarget.customerName})?`
+              ? `${t('subscriptions.deleteDescPrefix')} ${deleteTarget.id} (${deleteTarget.customerName})?`
               : ''
           }
-          confirmLabel="Delete"
+          confirmLabel={t('subscriptions.delete')}
         />
       )}
     </div>

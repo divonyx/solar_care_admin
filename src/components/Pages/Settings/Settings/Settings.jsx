@@ -16,6 +16,7 @@ import InvoiceSettingsSection from './InvoiceSettingsSection';
 import NotificationSettingsSection from './NotificationSettingsSection';
 import SupportInfoSection from './SupportInfoSection';
 import LegalPoliciesSection from './LegalPoliciesSection';
+import { useTranslation } from '../../../../i18n/languageContextValue';
 
 const SETTINGS_SECTIONS = [
   {
@@ -69,6 +70,7 @@ const SETTINGS_SECTIONS = [
 ];
 
 const Settings = () => {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSection = searchParams.get('section');
   const activeItem =
@@ -79,8 +81,8 @@ const Settings = () => {
     <div className="space-y-5">
       <PageHeader
         icon={SettingsIcon}
-        title="Settings & System Configuration"
-        subtitle="Manage platform profile, service areas, booking rules, default rates, notifications, security & policies"
+        title={t('settings.title')}
+        subtitle={t('settings.subtitle')}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -98,7 +100,7 @@ const Settings = () => {
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{sec.label}</span>
+                <span className="truncate">{t(`settings.nav.${sec.key}`, sec.label)}</span>
               </button>
             );
           })}

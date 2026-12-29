@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronDown, Menu } from 'lucide-react';
-import { LANGUAGE_LABELS } from '../../utils/auth';
-
-const LANGUAGES = ['English', 'Hindi', 'Gujarati'];
+import { useTranslation } from '../../i18n/languageContextValue';
+import { SUPPORTED_LANGUAGES } from '../../i18n/translations';
 
 function AdminAvatar({ name = 'Admin', avatarUrl }) {
     const [imgFailed, setImgFailed] = useState(false);
@@ -66,15 +65,12 @@ const Header = ({
     onProfileAction,
     onLanguageChange,
 }) => {
-    const [language, setLanguage] = useState(() => LANGUAGE_LABELS[user?.preferredLanguage] || 'English');
+    const { lang, setLanguage, t } = useTranslation();
     const [openMenu, setOpenMenu] = useState(null);
     const rightControlsRef = useRef(null);
 
-    useEffect(() => {
-        if (user?.preferredLanguage && LANGUAGE_LABELS[user.preferredLanguage]) {
-            setLanguage(LANGUAGE_LABELS[user.preferredLanguage]);
-        }
-    }, [user?.preferredLanguage]);
+    const activeLanguage =
+        SUPPORTED_LANGUAGES.find((item) => item.code === lang) || SUPPORTED_LANGUAGES[0];
 
     useEffect(() => {
         const handleOutsideClick = (event) => {
@@ -98,7 +94,7 @@ const Header = ({
                     <button
                         type="button"
                         onClick={onToggleSidebar}
-                        aria-label="Toggle sidebar"
+                        aria-label={t('header.toggleSidebar')}
                         className="p-2 -ml-1 rounded-lg text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
                     >
                         <Menu className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
@@ -109,7 +105,7 @@ const Header = ({
                     <div className="relative">
                         <button
                             type="button"
-                            aria-label="Notifications"
+                            aria-label={t('header.notifications')}
                             onClick={() => {
                                 toggleMenu('notifications');
                                 onNotificationClick?.();
@@ -127,14 +123,14 @@ const Header = ({
                         {openMenu === 'notifications' && (
                             <div className="max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-[68px] sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-xl bg-white border border-slate-200 shadow-lg py-2 z-30">
                                 <div className="px-3.5 py-1.5 border-b border-slate-100 flex items-center justify-between">
-                                    <span className="text-[13px] font-semibold text-slate-800">Notifications</span>
+                                    <span className="text-[13px] font-semibold text-slate-800">{t('header.notifications')}</span>
                                     <span className="text-[11px] font-medium text-[#00397F]">
-                                        {notificationCount} total
+                                        {notificationCount} {t('header.total')}
                                     </span>
                                 </div>
                                 {notifications.length === 0 ? (
                                     <div className="px-3.5 py-5 text-center text-xs text-slate-400">
-                                        No notifications yet
+                                        {t('header.noNotifications')}
                                     </div>
                                 ) : (
                                     <div className="divide-y divide-slate-100 text-[12.5px] max-h-72 overflow-y-auto">
@@ -172,7 +168,7 @@ const Header = ({
                                             }}
                                             className="w-full py-1.5 text-center text-xs font-semibold text-[#00397F] hover:underline cursor-pointer"
                                         >
-                                            View all notifications →
+                                            {t('header.viewAllNotifications')}
                                         </button>
                                     </div>
                                 )}
@@ -186,7 +182,7 @@ const Header = ({
                             onClick={() => toggleMenu('lang')}
                             className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-slate-200/90 bg-white hover:bg-slate-50 px-2.5 sm:px-3.5 py-1.5 text-[12px] sm:text-[13px] font-medium text-slate-700 transition-colors cursor-pointer"
                         >
-                            <span>{language}</span>
+                            <span>{activeLanguage.label}</span>
                             <ChevronDown
                                 className={`w-3.5 h-3.5 text-slate-500 transition-transform ${openMenu === 'lang' ? 'rotate-180' : ''}`}
                                 strokeWidth={2}
@@ -196,18 +192,19 @@ const Header = ({
 
                         {openMenu === 'lang' && (
                             <div className="absolute right-0 mt-2 w-36 max-w-[calc(100vw-1.5rem)] rounded-xl bg-white border border-slate-200 shadow-lg py-1 z-30">
-                                {LANGUAGES.map((lang) => (
+                                {SUPPORTED_LANGUAGES.map((item) => (
                                     <button
-                                        key={lang}
+                                        key={item.code}
                                         type="button"
                                         onClick={() => {
-                                            setLanguage(lang);
+                                            setLanguage(item.code);
                                             setOpenMenu(null);
-                                            onLanguageChange?.(lang);
+                                            onLanguageChange?.(item.label);
                                         }}
-                                        className={`w-full text-left px-3.5 py-1.5 text-[13px] hover:bg-slate-50 cursor-pointer ${language === lang ? 'text-[#00397F] font-semibold' : 'text-slate-700'}`}
+                                        className={`w-full text-left px-3.5 py-1.5 text-[13px] hover:bg-slate-50 cursor-pointer flex items-center justify-between ${lang === item.code ? 'text-[#00397F] font-semibold' : 'text-slate-700'}`}
                                     >
-                                        {lang}
+                                        <span>{item.label}</span>
+                                        <span className="text-[11px] text-slate-400">{item.shortLabel}</span>
                                     </button>
                                 ))}
                             </div>
@@ -241,17 +238,21 @@ const Header = ({
                                     <p className="text-[13px] font-semibold text-slate-800">{user?.name || 'Admin'}</p>
                                     <p className="text-[11.5px] text-slate-500">{user?.role || 'Super Admin'}</p>
                                 </div>
-                                {['Profile', 'Settings', 'Logout'].map((action) => (
+                                {[
+                                    { key: 'profile', label: t('header.profile') },
+                                    { key: 'settings', label: t('header.settings') },
+                                    { key: 'logout', label: t('header.logout') },
+                                ].map((item) => (
                                     <button
-                                        key={action}
+                                        key={item.key}
                                         type="button"
                                         onClick={() => {
                                             setOpenMenu(null);
-                                            onProfileAction?.(action.toLowerCase());
+                                            onProfileAction?.(item.key);
                                         }}
-                                        className={`w-full text-left px-3.5 py-1.5 text-[13px] hover:bg-slate-50 cursor-pointer ${action === 'Logout' ? 'text-rose-600' : 'text-slate-700'}`}
+                                        className={`w-full text-left px-3.5 py-1.5 text-[13px] hover:bg-slate-50 cursor-pointer ${item.key === 'logout' ? 'text-rose-600' : 'text-slate-700'}`}
                                     >
-                                        {action}
+                                        {item.label}
                                     </button>
                                 ))}
                             </div>
