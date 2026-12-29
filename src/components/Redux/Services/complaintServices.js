@@ -48,3 +48,33 @@ export const deleteComplaint = async (id) => {
     );
     return response.data;
 };
+
+export const getComplaintMessages = async (complaintId, signal) => {
+    const response = await apiClient.get(
+        `/complaint/${complaintId}/messages`,
+        { signal }
+    );
+    return response.data;
+};
+
+export const sendComplaintMessage = async (complaintId, formData) => {
+    const response = await apiClient.post(
+        `/complaint/${complaintId}/messages`,
+        formData
+    );
+    return response.data;
+};
+
+export const markComplaintMessagesRead = async (complaintId) => {
+    const response = await apiClient.patch(
+        `/complaint/${complaintId}/messages/read`
+    );
+    return response.data;
+};
+
+export const deleteComplaintMessage = async (complaintId, messageId) => {
+    const response = await apiClient.delete(
+        `/complaint/${complaintId}/messages/${messageId}`
+    );
+    return response.data;
+};

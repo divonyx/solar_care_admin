@@ -6,8 +6,7 @@ import Model from '../../../UI/Model';
 import { getServices } from '../../../Redux/Services/bookingServices';
 import { mapApiService, TIME_SLOT_OPTIONS } from '../Booking/serviceHelpers';
 
-const inputCls = () =>
-  `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15}`;
+const inputCls = () => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 border-slate-200 focus:border-[#00397F] focus:ring-[#00397F]/15}`;
 
 const AssignJobsModal = ({
   isOpen,
@@ -180,7 +179,11 @@ const AssignJobsModal = ({
               value={scheduledDate}
               onChange={(e) => {
                 setScheduledDate(e.target.value);
-                if (errors.scheduled_date) setErrors((prev) => ({ ...prev, scheduled_date: '' }));
+                if (errors.scheduled_date)
+                  setErrors((prev) => ({
+                    ...prev,
+                    scheduled_date: ''
+                  }));
               }}
               className={inputCls(errors.scheduled_date)}
             />
@@ -194,7 +197,11 @@ const AssignJobsModal = ({
               value={scheduledSlot}
               onChange={(e) => {
                 setScheduledSlot(e.target.value);
-                if (errors.scheduled_slot) setErrors((prev) => ({ ...prev, scheduled_slot: '' }));
+                if (errors.scheduled_slot)
+                  setErrors((prev) => ({
+                    ...prev,
+                    scheduled_slot: ''
+                  }));
               }}
               className={`${inputCls(errors.scheduled_slot)} bg-white`}
             >

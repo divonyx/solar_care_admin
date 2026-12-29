@@ -1,46 +1,65 @@
 import { useState } from 'react';
-import { RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Loader2, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import Model from '../../../UI/Model';
+import {
+  formatCurrency,
+  PAYMENT_METHOD_OPTIONS,
+} from './paymentHelpers';
 
-const RefundAdjustmentModal = ({ isOpen, onClose, payment, mode = 'refund', onSubmit }) => {
+const inputCls = () => `w-full rounded-lg border px-3 py-2 text-sm focus:outline-none border-slate-200 focus:border-[#00397F]`;
+
+const RefundAdjustmentModal = ({
+  isOpen,
+  onClose,
+  payment,
+  mode = 'refund',
+  submitting = false,
+  onSubmit,
+}) => {
   const isRefund = mode === 'refund';
 
-  const remainingRefundable = Math.max(0, (payment?.amount ?? 0) - (payment?.refundedAmount ?? 0));
-
   const [formState, setFormState] = useState(() => ({
-    amount: isRefund ? remainingRefundable : payment?.amount ?? 0,
+    amount: isRefund ? payment?.amount ?? '' : '',
     reason: '',
-    gatewayNote: '',
+    payment_method: payment?.paymentMethodRaw || 'upi',
   }));
-  const [formError, setFormError] = useState('');
+  const [errors, setErrors] = useState({});
 
   if (!payment) return null;
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setFormError('');
+    const nextErrors = {};
 
     const amt = Number(formState.amount);
-    if (!amt || amt <= 0) {
-      setFormError('Amount must be greater than ₹0.');
-      return;
-    }
-    if (isRefund && amt > remainingRefundable) {
-      setFormError(`Refund cannot exceed remaining refundable balance of ₹${remainingRefundable.toLocaleString('en-IN')}.`);
-      return;
+    if (!amt || Number.isNaN(amt) || amt <= 0) {
+      nextErrors.amount = 'Amount must be greater than ₹0.';
+    } else if (isRefund && amt > Number(payment.amount || 0)) {
+      nextErrors.amount = `Refund cannot exceed paid amount of ${formatCurrency(payment.amount)}.`;
     }
     if (!formState.reason.trim()) {
-      setFormError('Audit reason is mandatory.');
+      nextErrors.reason = 'Reason is required.';
+    }
+    if (!formState.payment_method) {
+      nextErrors.payment_method = 'Payment method is required.';
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
-    onSubmit?.(payment.id, {
-      mode,
-      amount: amt,
-      reason: formState.reason.trim(),
-      gatewayNote: formState.gatewayNote.trim(),
-    });
-    onClose?.();
+    setErrors({});
+    try {
+      await onSubmit?.(payment.rawId, {
+        type: isRefund ? 'refund' : 'adjustment',
+        amount: amt,
+        reason: formState.reason.trim(),
+        payment_method: formState.payment_method,
+      });
+    } catch {
+      // Toast handled by parent
+    }
   };
 
   return (
@@ -50,81 +69,110 @@ const RefundAdjustmentModal = ({ isOpen, onClose, payment, mode = 'refund', onSu
       headerIcon={isRefund ? RotateCcw : SlidersHorizontal}
       title={
         isRefund
-          ? `Process Refund (${payment.id})`
-          : `Record Payment Adjustment (${payment.id})`
+          ? `Process Refund (${payment.invoiceNumber})`
+          : `Record Adjustment (${payment.invoiceNumber})`
       }
-      subtitle={`${payment.customerName} · ${payment.subscriptionId} · Paid ₹${payment.amount.toLocaleString('en-IN')}`}
+      subtitle={`${payment.customerName} · ${payment.subscriptionId} · Paid ${formatCurrency(payment.amount)}`}
       size="md"
     >
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="space-y-3.5 text-xs"
       >
-        {formError && (
-          <div className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-rose-700">
-            {formError}
-          </div>
-        )}
-
         <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-amber-900">
-          Permission-controlled finance action. Entry is recorded in the immutable payment audit ledger.
+          Permission-controlled finance action. Entry is recorded in the payment ledger &amp; audit log.
         </div>
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            {isRefund ? 'Refund Amount (₹) *' : 'Adjustment Delta / Revised Amount (₹) *'}
+            {isRefund ? 'Refund Amount (₹)' : 'Adjustment Amount (₹)'}{' '}
+            <span className="text-red-500">*</span>
           </label>
           <input
             type="number"
             min={1}
+            step="0.01"
             value={formState.amount}
-            onChange={(e) => setFormState((s) => ({
-              ...s,
-              amount: e.target.value
-            }))}
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#00397F] focus:outline-none"
+            onChange={(e) => {
+              setFormState((s) => ({
+                ...s,
+                amount: e.target.value
+              }));
+              if (errors.amount)
+                setErrors((prev) => ({
+                  ...prev,
+                  amount: ''
+                }));
+            }}
+            placeholder="e.g. 500"
+            className={inputCls(errors.amount)}
           />
+          {errors.amount && <p className="text-xs text-red-600 mt-1">{errors.amount}</p>}
         </div>
 
         <div>
           <label className="block font-medium text-slate-700 mb-1">
-            Reason & Authorization Note *
+            Payment Method <span className="text-red-500">*</span>
           </label>
-          <input
-            type="text"
+          <select
+            value={formState.payment_method}
+            onChange={(e) => {
+              setFormState((s) => ({
+                ...s,
+                payment_method: e.target.value
+              }));
+              if (errors.payment_method)
+                setErrors((prev) => ({
+                  ...prev,
+                  payment_method: ''
+                }));
+            }}
+            className={inputCls(errors.payment_method)}
+          >
+            {PAYMENT_METHOD_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+          {errors.payment_method && (
+            <p className="text-xs text-red-600 mt-1">{errors.payment_method}</p>
+          )}
+        </div>
+
+        <div>
+          <label className="block font-medium text-slate-700 mb-1">
+            Reason <span className="text-red-500">*</span>
+          </label>
+          <textarea
+            rows={2}
             value={formState.reason}
-            onChange={(e) => setFormState((s) => ({
-              ...s,
-              reason: e.target.value
-            }))}
+            onChange={(e) => {
+              setFormState((s) => ({
+                ...s,
+                reason: e.target.value
+              }));
+              if (errors.reason)
+                setErrors((prev) => ({
+                  ...prev,
+                  reason: ''
+                }));
+            }}
             placeholder={
               isRefund
-                ? 'e.g. Prorated cancellation refund approved by Finance Lead'
-                : 'e.g. Bank charges or TDS adjustment on NEFT settlement'
+                ? 'e.g. Partial service cancellation adjustment'
+                : 'e.g. Bank charges or manual settlement adjustment'
             }
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#00397F] focus:outline-none"
+            className={inputCls(errors.reason)}
           />
-        </div>
-
-        <div>
-          <label className="block font-medium text-slate-700 mb-1">
-            Gateway / Bank Reference Note
-          </label>
-          <input
-            type="text"
-            value={formState.gatewayNote}
-            onChange={(e) => setFormState((s) => ({
-              ...s,
-              gatewayNote: e.target.value
-            }))}
-            placeholder="e.g. rfnd_Rzp99812 or UTR reference"
-            className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-[#00397F] focus:outline-none"
-          />
+          {errors.reason && <p className="text-xs text-red-600 mt-1">{errors.reason}</p>}
         </div>
 
         <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
           <button
             type="button"
+            disabled={submitting}
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-4 py-2 font-medium text-slate-700 cursor-pointer"
           >
@@ -132,9 +180,17 @@ const RefundAdjustmentModal = ({ isOpen, onClose, payment, mode = 'refund', onSu
           </button>
           <button
             type="submit"
-            className={`rounded-lg px-4 py-2 font-semibold text-white cursor-pointer ${isRefund ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#00397F] hover:bg-[#002B61]'}`}
+            disabled={submitting}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-semibold text-white disabled:opacity-60 cursor-pointer ${isRefund ? 'bg-rose-600 hover:bg-rose-700' : 'bg-[#00397F] hover:bg-[#002B61]'}`}
           >
-            {isRefund ? 'Confirm Refund' : 'Save Adjustment'}
+            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            <span>
+              {submitting
+                ? 'Processing...'
+                : isRefund
+                  ? 'Confirm Refund'
+                  : 'Save Adjustment'}
+            </span>
           </button>
         </div>
       </form>

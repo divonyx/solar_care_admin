@@ -123,7 +123,10 @@ const CompleteServiceModal = ({ isOpen, service, submitting = false, onClose, on
             onChange={(e) => {
               setInspectionNotes(e.target.value);
               if (errors.inspection_notes) {
-                setErrors((prev) => ({ ...prev, inspection_notes: '' }));
+                setErrors((prev) => ({
+                  ...prev,
+                  inspection_notes: ''
+                }));
               }
             }}
             placeholder="All 15 panels cleaned properly; inverter showing normal output."

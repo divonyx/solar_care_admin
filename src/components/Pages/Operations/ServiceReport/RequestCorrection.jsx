@@ -83,8 +83,7 @@ const RequestCorrection = ({ isOpen, onClose, report, onSubmit }) => {
             }))}
             className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${formState.mode === 'admin_override'
               ? 'bg-blue-50 border-blue-300 text-[#00224D]'
-              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
+              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
           >
             <p className="text-xs font-bold">Admin Audited Correction</p>
             <p className="text-[11px] opacity-80 mt-0.5">

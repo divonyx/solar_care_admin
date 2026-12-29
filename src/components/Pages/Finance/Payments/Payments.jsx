@@ -1,314 +1,204 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import {
-  AlertTriangle,
   CheckCircle2,
-  Clock,
-  Download,
-  Eye,
-  History,
-  IndianRupee,
-  RotateCcw,
-  Search,
-  ShieldCheck,
+  Clock, Download,
+  Eye, IndianRupee,
+  RotateCcw, Search,
+  ShieldCheck, TrendingUp,
   SlidersHorizontal,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
-import ConfirmModel from '../../../UI/ConfirmModel';
 import DataTable from '../../../UI/DataTable';
 import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
+import {
+  getPayments,
+  reconcilePayment,
+  refundPayment,
+} from '../../../Redux/Services/paymentServices';
+import {
+  formatCurrency,
+  mapApiPayment,
+  PAYMENT_STATUS_OPTIONS,
+} from './paymentHelpers';
+import ReconcilePaymentModal from './ReconcilePaymentModal';
 import RefundAdjustmentModal from './RefundAdjustmentModal';
 import ViewPayment from './ViewPayment';
 
-const INITIAL_PAYMENTS = [
-  {
-    id: 'PAY-901',
-    transactionId: 'TXN-88412',
-    customerId: 'CUST-001',
-    customerName: 'Priya Sharma',
-    customerMobile: '+91 98765 43210',
-    subscriptionId: 'SUB-1001',
-    planName: 'Annual Residential Care',
-    panels: 20,
-    paymentDate: '2026-01-01',
-    paymentMethod: 'UPI · Razorpay',
-    baseAmount: 12000,
-    discountAmount: 0,
-    taxAmount: 2160,
-    amount: 14160,
-    refundedAmount: 0,
-    gatewayRef: 'pay_Rzp88412AA',
-    status: 'Successful',
-    webhookVerified: true,
-    reconciliationStatus: 'Reconciled',
-    history: [
-      { at: '01 Jan 2026 · 10:15 AM', actor: 'Gateway Webhook', note: 'payment.captured verified via Razorpay signature.' },
-      { at: '02 Jan 2026 · 09:00 AM', actor: 'Settlement Sync', note: 'Bank settlement T+1 matched (Reconciled).' },
-    ],
-  },
-  {
-    id: 'PAY-902',
-    transactionId: 'TXN-90221',
-    customerId: 'CUST-008',
-    customerName: 'Apex Textile Mills',
-    customerMobile: '+91 97777 67676',
-    subscriptionId: 'SUB-1064',
-    planName: 'Annual Industrial Care',
-    panels: 185,
-    paymentDate: '2026-04-01',
-    paymentMethod: 'NEFT · Offline Ref',
-    baseAmount: 66600,
-    discountAmount: 3330,
-    taxAmount: 11389,
-    amount: 74659,
-    refundedAmount: 0,
-    gatewayRef: 'UTR-HDFC9022188',
-    status: 'Successful',
-    webhookVerified: true,
-    reconciliationStatus: 'Reconciled',
-    history: [
-      { at: '01 Apr 2026 · 02:40 PM', actor: 'Finance Admin', note: 'Verified bank UTR-HDFC9022188 offline receipt.' },
-    ],
-  },
-  {
-    id: 'PAY-903',
-    transactionId: 'TXN-90518',
-    customerId: 'CUST-004',
-    customerName: 'Neha Mehta',
-    customerMobile: '+91 90123 45678',
-    subscriptionId: 'SUB-1051',
-    planName: 'Annual Residential Care',
-    panels: 12,
-    paymentDate: '2026-12-17',
-    paymentMethod: 'NetBanking · Razorpay',
-    baseAmount: 7200,
-    discountAmount: 0,
-    taxAmount: 1296,
-    amount: 8496,
-    refundedAmount: 0,
-    gatewayRef: 'ord_Rzp90518WAIT',
-    status: 'Pending',
-    webhookVerified: false,
-    reconciliationStatus: 'Unreconciled',
-    history: [
-      { at: '17 Dec 2026 · 08:45 AM', actor: 'Checkout Session', note: 'Customer initiated bank redirect; awaiting webhook confirmation.' },
-    ],
-  },
-  {
-    id: 'PAY-904',
-    transactionId: 'ERR-77210',
-    customerId: 'CUST-009',
-    customerName: 'Rahul Patel',
-    customerMobile: '+91 98250 11223',
-    subscriptionId: 'SUB-1068',
-    planName: 'Annual Residential Care',
-    panels: 15,
-    paymentDate: '2026-12-16',
-    paymentMethod: 'UPI · Razorpay',
-    baseAmount: 9000,
-    discountAmount: 0,
-    taxAmount: 1620,
-    amount: 10620,
-    refundedAmount: 0,
-    gatewayRef: 'pay_RzpERR77210',
-    status: 'Failed',
-    webhookVerified: true,
-    reconciliationStatus: 'Unreconciled',
-    history: [
-      { at: '16 Dec 2026 · 06:14 PM', actor: 'Gateway Webhook', note: 'payment.failed — NPCI UPI bank timeout.' },
-    ],
-  },
-  {
-    id: 'PAY-905',
-    transactionId: 'TXN-90450',
-    customerId: 'CUST-007',
-    customerName: 'Rohan Kulkarni',
-    customerMobile: '+91 98989 89898',
-    subscriptionId: 'SUB-1069',
-    planName: 'Annual Residential Care',
-    panels: 14,
-    paymentDate: '2026-12-17',
-    paymentMethod: 'Card · Razorpay',
-    baseAmount: 8400,
-    discountAmount: 0,
-    taxAmount: 1512,
-    amount: 9912,
-    refundedAmount: 0,
-    gatewayRef: 'pay_Rzp90450CARD',
-    status: 'Successful',
-    webhookVerified: true,
-    reconciliationStatus: 'Reconciled',
-    history: [
-      { at: '17 Dec 2026 · 11:02 AM', actor: 'Gateway Webhook', note: 'Card payment captured & verified.' },
-    ],
-  },
-  {
-    id: 'PAY-906',
-    transactionId: 'TXN-85120',
-    customerId: 'CUST-006',
-    customerName: 'Amit Shah',
-    customerMobile: '+91 91717 71717',
-    subscriptionId: 'SUB-0982',
-    planName: 'Industrial Pilot (2025)',
-    panels: 80,
-    paymentDate: '2026-10-05',
-    paymentMethod: 'NEFT · Bank Transfer',
-    baseAmount: 28800,
-    discountAmount: 0,
-    taxAmount: 5184,
-    amount: 33984,
-    refundedAmount: 5664,
-    gatewayRef: 'rfnd_Rzp85120PR',
-    status: 'Refunded',
-    webhookVerified: true,
-    reconciliationStatus: 'Reconciled',
-    history: [
-      { at: '05 Oct 2026 · 04:00 PM', actor: 'Finance Admin', note: 'Processed prorated refund of ₹5,664 for unused 2 months.' },
-    ],
-  },
-];
-
-
 const Payments = () => {
-  const [payments, setPayments] = useState(INITIAL_PAYMENTS);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [methodFilter, setMethodFilter] = useState('All');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [payments, setPayments] = useState([]);
+  const [summary, setSummary] = useState({
+    total_records: 0,
+    total_collected: 0,
+    total_refunded: 0,
+    net_revenue: 0,
+    pending_reconciliation: 0,
+    reconciled_count: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  const [viewState, setViewState] = useState({ paymentId: null, initialTab: 'details' });
-  const [adjustModal, setAdjustModal] = useState({ isOpen: false, mode: 'refund', payment: null });
-  const [verifyTarget, setVerifyTarget] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 20,
+    total_pages: 1,
+  });
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [selectedRawId, setSelectedRawId] = useState(null);
+  const [reconcileTarget, setReconcileTarget] = useState(null);
+  const [adjustModal, setAdjustModal] = useState({
+    isOpen: false,
+    mode: 'refund',
+    payment: null,
+  });
+
+  const refreshPayments = useCallback(() => {
+    setRefreshKey((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadPayments = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const res = await getPayments(
+          {
+            page: currentPage,
+            limit: pageSize,
+            status: statusFilter,
+            search: debouncedSearch,
+          },
+          controller.signal
+        );
+
+        const rows = Array.isArray(res?.data) ? res.data.map(mapApiPayment) : [];
+        setPayments(rows);
+
+        if (res?.summary) {
+          setSummary({
+            total_records: Number(res.summary.total_records ?? rows.length),
+            total_collected: Number(res.summary.total_collected ?? 0),
+            total_refunded: Number(res.summary.total_refunded ?? 0),
+            net_revenue: Number(res.summary.net_revenue ?? 0),
+            pending_reconciliation: Number(res.summary.pending_reconciliation ?? 0),
+            reconciled_count: Number(res.summary.reconciled_count ?? 0),
+          });
+        }
+
+        if (res?.pagination) {
+          setPagination({
+            total: Number(res.pagination.total ?? rows.length),
+            page: Number(res.pagination.page ?? currentPage),
+            limit: Number(res.pagination.limit ?? pageSize),
+            total_pages: Number(res.pagination.total_pages ?? 1),
+          });
+        } else {
+          setPagination({
+            total: rows.length,
+            page: currentPage,
+            limit: pageSize,
+            total_pages: 1,
+          });
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        const msg = err.response?.data?.message || err.message || 'Failed to load payments.';
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadPayments();
+    return () => controller.abort();
+  }, [currentPage, pageSize, statusFilter, debouncedSearch, refreshKey]);
 
   const selectedPayment = useMemo(
-    () => payments.find((p) => p.id === viewState.paymentId) || null,
-    [payments, viewState.paymentId]
+    () => payments.find((p) => p.rawId === selectedRawId) || null,
+    [payments, selectedRawId]
   );
 
-  const filteredPayments = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return payments.filter((p) => {
-      if (q) {
-        const matches =
-          p.id.toLowerCase().includes(q) ||
-          p.transactionId.toLowerCase().includes(q) ||
-          p.customerName.toLowerCase().includes(q) ||
-          p.subscriptionId.toLowerCase().includes(q) ||
-          p.gatewayRef.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
-      if (statusFilter !== 'All' && p.status !== statusFilter) return false;
-      if (methodFilter !== 'All' && !p.paymentMethod.includes(methodFilter)) return false;
-      return true;
-    });
-  }, [payments, searchQuery, statusFilter, methodFilter]);
-
-  const paginatedPayments = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredPayments.slice(start, start + pageSize);
-  }, [filteredPayments, currentPage, pageSize]);
-
-  const stats = useMemo(() => {
-    const successfulList = payments.filter((p) => p.status === 'Successful');
-    const totalCollections = successfulList.reduce((sum, p) => sum + p.amount, 0);
-    const successfulCount = successfulList.length;
-    const pendingCount = payments.filter((p) => p.status === 'Pending').length;
-    const failedCount = payments.filter((p) => p.status === 'Failed').length;
-    const refundedTotal = payments.reduce((sum, p) => sum + (p.refundedAmount || 0), 0);
-    return { totalCollections, successfulCount, pendingCount, failedCount, refundedTotal };
-  }, [payments]);
-
-  const handleVerifyConfirm = (reason) => {
-    if (!verifyTarget) return;
-    setPayments((prev) =>
-      prev.map((p) =>
-        p.id === verifyTarget.id
-          ? {
-            ...p,
-            status: 'Successful',
-            webhookVerified: true,
-            reconciliationStatus: 'Reconciled',
-            history: [
-              {
-                at: '17 Dec 2026 · Now',
-                actor: 'Gateway Webhook Sync',
-                note: reason
-                  ? `Verified via gateway webhook: ${reason}`
-                  : `Verified payment capture (${p.gatewayRef}).`,
-              },
-              ...p.history,
-            ],
-          }
-          : p
-      )
-    );
-    setVerifyTarget(null);
+  const handleReconcileSubmit = async (rawId, payload) => {
+    setSubmitting(true);
+    try {
+      const res = await reconcilePayment(rawId, payload);
+      toast.success(res?.message || 'Payment reconciliation updated.');
+      setReconcileTarget(null);
+      refreshPayments();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to reconcile payment.';
+      toast.error(msg);
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleRefundOrAdjustment = (paymentId, payload) => {
-    setPayments((prev) =>
-      prev.map((p) => {
-        if (p.id !== paymentId) return p;
-        if (payload.mode === 'refund') {
-          const nextRefunded = (p.refundedAmount || 0) + payload.amount;
-          const isFullRefund = nextRefunded >= p.amount;
-          return {
-            ...p,
-            refundedAmount: nextRefunded,
-            status: isFullRefund ? 'Refunded' : 'Partially Refunded',
-            history: [
-              {
-                at: '17 Dec 2026 · Now',
-                actor: 'Finance Admin',
-                note: `Processed ${isFullRefund ? 'full' : 'partial'} refund of ₹${payload.amount.toLocaleString('en-IN')} (Total refunded: ₹${nextRefunded.toLocaleString('en-IN')}) — ${payload.reason}${payload.gatewayNote ? ` · Ref: ${payload.gatewayNote}` : ''
-                  }`,
-              },
-              ...p.history,
-            ],
-          };
-        }
-        return {
-          ...p,
-          originalAmount: p.originalAmount ?? p.amount,
-          amount: payload.amount,
-          reconciliationStatus: 'Reconciled',
-          history: [
-            {
-              at: '17 Dec 2026 · Now',
-              actor: 'Finance Admin',
-              note: `Recorded adjustment (Original: ₹${(p.originalAmount ?? p.amount).toLocaleString('en-IN')} → Adjusted: ₹${payload.amount.toLocaleString('en-IN')}): ${payload.reason}`,
-            },
-            ...p.history,
-          ],
-        };
-      })
-    );
+  const handleRefundSubmit = async (rawId, payload) => {
+    setSubmitting(true);
+    try {
+      const res = await refundPayment(rawId, payload);
+      toast.success(res?.message || 'Refund / adjustment processed successfully.');
+      setAdjustModal({ isOpen: false, mode: 'refund', payment: null });
+      refreshPayments();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to process refund.';
+      toast.error(msg);
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleExportCsv = () => {
     const headers = [
-      'Payment ID',
+      'Invoice Number',
       'Transaction ID',
+      'Type',
       'Customer Name',
       'Subscription ID',
       'Payment Date',
       'Payment Method',
       'Amount',
-      'Gateway Reference',
+      'Reconciliation',
       'Status',
     ];
-    const rows = filteredPayments.map((p) => [
-      p.id,
+    const rows = payments.map((p) => [
+      p.invoiceNumber,
       p.transactionId,
+      p.paymentType,
       `"${p.customerName}"`,
       p.subscriptionId,
       p.paymentDate,
       `"${p.paymentMethod}"`,
       p.amount,
-      p.gatewayRef,
+      p.reconciliationStatus,
       p.status,
     ]);
     const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
@@ -323,24 +213,39 @@ const Payments = () => {
 
   const columns = [
     {
-      key: 'id',
-      header: 'Payment ID',
-      className: 'font-bold text-slate-800 whitespace-nowrap',
+      key: 'invoiceNumber',
+      header: 'Invoice #',
+      render: (row) => (
+        <div className="whitespace-nowrap">
+          <div className="font-bold text-slate-800">{row.invoiceNumber}</div>
+          <div className="text-[10.5px] text-slate-400">{row.paymentType}</div>
+        </div>
+      ),
     },
     {
       key: 'transactionId',
       header: 'Transaction ID',
-      className: 'text-xs font-semibold text-slate-700 whitespace-nowrap',
+      className: 'text-xs font-mono font-semibold text-slate-700 whitespace-nowrap',
     },
     {
       key: 'customerName',
-      header: 'Customer Name',
-      className: 'font-medium text-slate-800 whitespace-nowrap',
+      header: 'Customer',
+      render: (row) => (
+        <div className="whitespace-nowrap">
+          <div className="font-medium text-slate-800">{row.customerName}</div>
+          <div className="text-[11px] text-slate-400">{row.customerMobile}</div>
+        </div>
+      ),
     },
     {
       key: 'subscriptionId',
-      header: 'Subscription ID',
-      className: 'text-xs font-semibold text-slate-700 whitespace-nowrap',
+      header: 'Subscription',
+      render: (row) => (
+        <div className="whitespace-nowrap">
+          <div className="text-xs font-semibold text-slate-700">{row.subscriptionId}</div>
+          <div className="text-[11px] text-slate-400 truncate max-w-[160px]">{row.planName}</div>
+        </div>
+      ),
     },
     {
       key: 'paymentDate',
@@ -349,22 +254,25 @@ const Payments = () => {
     },
     {
       key: 'paymentMethod',
-      header: 'Payment Method',
+      header: 'Method',
       className: 'text-xs text-slate-600 whitespace-nowrap',
     },
     {
       key: 'amount',
       header: 'Amount',
       render: (row) => (
-        <span className="font-bold text-slate-900 whitespace-nowrap">
-          ₹{row.amount.toLocaleString('en-IN')}
-        </span>
+        <div className="whitespace-nowrap">
+          <span className="font-bold text-slate-900">{formatCurrency(row.amount)}</span>
+          <span className="block text-[10.5px] text-slate-400">
+            Tax {formatCurrency(row.taxAmount)}
+          </span>
+        </div>
       ),
     },
     {
-      key: 'gatewayRef',
-      header: 'Gateway Reference',
-      className: 'text-xs font-mono text-slate-500 whitespace-nowrap',
+      key: 'reconciliationStatus',
+      header: 'Reconciliation',
+      render: (row) => <StatusBadge status={row.reconciliationStatus} />,
     },
     {
       key: 'status',
@@ -377,54 +285,47 @@ const Payments = () => {
       align: 'center',
       render: (row) => (
         <ActionMenu
-          label={`Actions for ${row.id}`}
-          menuWidthClass="min-w-[200px]"
+          label={`Actions for ${row.invoiceNumber}`}
+          menuWidthClass="min-w-[205px]"
           items={[
             {
               label: 'View Payment',
               icon: Eye,
               tone: 'success',
-              onClick: () => setViewState({
-                paymentId: row.id,
-                initialTab: 'details'
-              }),
+              onClick: () => setSelectedRawId(row.rawId),
             },
             {
-              label: 'View Payment History',
-              icon: History,
-              onClick: () => setViewState({
-                paymentId: row.id,
-                initialTab: 'history'
-              }),
-            },
-            {
-              label: 'Verify Gateway Status',
+              label:
+                row.reconciliationStatusRaw === 'reconciled'
+                  ? 'Update Reconciliation'
+                  : 'Reconcile Payment',
               icon: ShieldCheck,
               tone: 'success',
-              hidden: row.status !== 'Pending',
-              onClick: () => setVerifyTarget(row),
+              divider: true,
+              onClick: () => setReconcileTarget(row),
             },
             {
               label: 'Record Adjustment',
               icon: SlidersHorizontal,
               tone: 'info',
-              onClick: () => setAdjustModal({
-                isOpen: true,
-                mode: 'adjustment',
-                payment: row
-              }),
+              onClick: () =>
+                setAdjustModal({
+                  isOpen: true,
+                  mode: 'adjustment',
+                  payment: row,
+                }),
             },
             {
               label: 'Process Refund',
               icon: RotateCcw,
               tone: 'danger',
-              divider: true,
-              hidden: row.status !== 'Successful' && row.status !== 'Partially Refunded',
-              onClick: () => setAdjustModal({
-                isOpen: true,
-                mode: 'refund',
-                payment: row
-              }),
+              hidden: row.statusRaw !== 'paid' || row.paymentTypeRaw !== 'payment',
+              onClick: () =>
+                setAdjustModal({
+                  isOpen: true,
+                  mode: 'refund',
+                  payment: row,
+                }),
             },
           ]}
         />
@@ -436,7 +337,7 @@ const Payments = () => {
     <div className="space-y-5">
       <PageHeader
         title="Payment Management"
-        subtitle="Subscription payment ledger, gateway webhook verification, reconciliations & refunds"
+        subtitle="Subscription payment ledger, bank reconciliations & refund adjustments"
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div
@@ -473,82 +374,67 @@ const Payments = () => {
         }
       />
 
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs sm:text-sm text-rose-700"
+        >
+          {errorMsg}
+        </div>
+      )}
+
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
         <StatCard
           variant="compact"
-          title="Total Collections"
-          value={`₹${stats.totalCollections.toLocaleString('en-IN')}`}
+          title="Total Collected"
+          value={formatCurrency(summary.total_collected)}
+          subtitle={`${summary.total_records} record(s)`}
           icon={IndianRupee}
           color="emerald"
         />
         <StatCard
           variant="compact"
-          title="Successful Payments"
-          value={stats.successfulCount}
-          subtitle="Settled transactions"
-          icon={CheckCircle2}
+          title="Net Revenue"
+          value={formatCurrency(summary.net_revenue)}
+          subtitle="After refunds"
+          icon={TrendingUp}
           color="sky"
         />
         <StatCard
           variant="compact"
-          title="Pending Payments"
-          value={stats.pendingCount}
-          subtitle="Awaiting webhook"
+          title="Total Refunded"
+          value={formatCurrency(summary.total_refunded)}
+          subtitle="Processed refunds"
+          icon={RotateCcw}
+          color="violet"
+        />
+        <StatCard
+          variant="compact"
+          title="Pending Reconciliation"
+          value={summary.pending_reconciliation}
+          subtitle="Needs verification"
           icon={Clock}
           color="amber"
         />
         <StatCard
           variant="compact"
-          title="Failed Payments"
-          value={stats.failedCount}
-          subtitle="Review & retry"
-          icon={AlertTriangle}
-          color="rose"
-        />
-        <StatCard
-          variant="compact"
-          title="Refunded Amount"
-          value={`₹${stats.refundedTotal.toLocaleString('en-IN')}`}
-          subtitle="Audit-logged refunds"
-          icon={RotateCcw}
-          color="violet"
+          title="Reconciled"
+          value={summary.reconciled_count}
+          subtitle="Verified settlements"
+          icon={CheckCircle2}
+          color="emerald"
           className="col-span-2 sm:col-span-1"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {[
-          { key: 'All', label: `All Transactions (${payments.length})` },
-          { key: 'Pending', label: `Review Pending (${stats.pendingCount})` },
-          { key: 'Failed', label: `Review Failed (${stats.failedCount})` },
-          { key: 'Refunded', label: 'Refunded' },
-          { key: 'Partially Refunded', label: 'Partially Refunded' },
-        ].map((pill) => (
-          <button
-            key={pill.key}
-            type="button"
-            onClick={() => {
-              setStatusFilter(pill.key);
-              setCurrentPage(1);
-            }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${statusFilter === pill.key
-              ? 'bg-[#00397F] text-white border-[#00397F]'
-              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
-          >
-            {pill.label}
-          </button>
-        ))}
-      </div>
-
       <DataTable
         columns={columns}
-        data={paginatedPayments}
+        data={payments}
+        loading={loading}
+        loadingText="Loading payments..."
         minTableWidth="min-w-[1180px]"
         emptyMessage="No payment records match your search or filter."
-        onRowClick={(row) => setViewState({
-          paymentId: row.id,
-          initialTab: 'details'
-        })}
+        onRowClick={(row) => setSelectedRawId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div className="relative flex items-center flex-1 min-w-0">
@@ -560,28 +446,12 @@ const Payments = () => {
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                placeholder="Search by payment ID, transaction ID, customer, subscription or gateway ref..."
+                placeholder="Search by invoice #, transaction ID, customer or subscription..."
                 className="w-full min-w-0 rounded-lg border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs sm:text-[13px] text-slate-700 placeholder:text-slate-400 focus:bg-white focus:border-[#00397F] focus:outline-none"
               />
             </div>
 
-            <div className="grid grid-cols-2 lg:flex items-center gap-2">
-              <select
-                aria-label="Filter by payment method"
-                value={methodFilter}
-                onChange={(e) => {
-                  setMethodFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-              >
-                <option value="All">All Methods</option>
-                <option value="UPI">UPI</option>
-                <option value="NEFT">NEFT / Bank</option>
-                <option value="Card">Card</option>
-                <option value="NetBanking">NetBanking</option>
-              </select>
-
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex items-center gap-2">
               <select
                 aria-label="Filter by status"
                 value={statusFilter}
@@ -591,12 +461,12 @@ const Payments = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Statuses</option>
-                <option value="Successful">Successful</option>
-                <option value="Pending">Pending</option>
-                <option value="Failed">Failed</option>
-                <option value="Partially Refunded">Partially Refunded</option>
-                <option value="Refunded">Refunded</option>
+                <option value="all">All Statuses</option>
+                {PAYMENT_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -604,7 +474,7 @@ const Payments = () => {
         pagination={{
           currentPage,
           pageSize,
-          totalItems: filteredPayments.length,
+          totalItems: pagination.total,
           itemLabel: 'payments',
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
@@ -616,49 +486,46 @@ const Payments = () => {
 
       {selectedPayment && (
         <ViewPayment
-          key={`${selectedPayment.id}-${viewState.initialTab}`}
+          key={`${selectedPayment.rawId}-${refreshKey}`}
           payment={selectedPayment}
-          initialTab={viewState.initialTab}
-          onClose={() => setViewState({
-            paymentId: null,
-            initialTab: 'details'
-          })}
-          onVerifyWebhook={(p) => setVerifyTarget(p)}
-          onOpenModal={(mode, p) => setAdjustModal({
-            isOpen: true,
-            mode,
-            payment: p
-          })}
+          onClose={() => setSelectedRawId(null)}
+          onReconcile={(p) => setReconcileTarget(p)}
+          onOpenModal={(mode, p) =>
+            setAdjustModal({
+              isOpen: true,
+              mode,
+              payment: p,
+            })
+          }
+        />
+      )}
+
+      {reconcileTarget && (
+        <ReconcilePaymentModal
+          key={reconcileTarget.rawId}
+          isOpen={Boolean(reconcileTarget)}
+          payment={reconcileTarget}
+          submitting={submitting}
+          onClose={() => setReconcileTarget(null)}
+          onSubmit={handleReconcileSubmit}
         />
       )}
 
       {adjustModal.isOpen && (
         <RefundAdjustmentModal
-          key={`${adjustModal.payment?.id}-${adjustModal.mode}`}
+          key={`${adjustModal.payment?.rawId}-${adjustModal.mode}`}
           isOpen={adjustModal.isOpen}
           mode={adjustModal.mode}
           payment={adjustModal.payment}
-          onClose={() => setAdjustModal({
-            isOpen: false,
-            mode: 'refund',
-            payment: null
-          })}
-          onSubmit={handleRefundOrAdjustment}
-        />
-      )}
-
-      {verifyTarget && (
-        <ConfirmModel
-          isOpen={Boolean(verifyTarget)}
-          onClose={() => setVerifyTarget(null)}
-          onConfirm={handleVerifyConfirm}
-          variant="success"
-          title="Verify Gateway Payment Status"
-          description={`Confirm backend gateway webhook verification for ${verifyTarget.id} (${verifyTarget.transactionId} · ${verifyTarget.gatewayRef}) before marking as Successful.`}
-          confirmLabel="Confirm Webhook Verified"
-          showReasonInput
-          reasonLabel="Webhook / Settlement Reference (Optional)"
-          reasonPlaceholder="e.g. Razorpay webhook event payment.captured verified"
+          submitting={submitting}
+          onClose={() =>
+            setAdjustModal({
+              isOpen: false,
+              mode: 'refund',
+              payment: null,
+            })
+          }
+          onSubmit={handleRefundSubmit}
         />
       )}
     </div>

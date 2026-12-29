@@ -6,6 +6,7 @@ import {
     CalendarClock,
     ClipboardCheck,
     CreditCard,
+    HelpCircle,
     History,
     Home,
     MessageSquareWarning,
@@ -102,6 +103,13 @@ export const MENU_ITEMS = [
         roles: ['Administrator', 'Operations Manager', 'Finance / Support', 'Supervisor'],
     },
     {
+        key: 'faqs',
+        label: 'FAQs',
+        path: '/faqs',
+        icon: HelpCircle,
+        roles: ['Administrator', 'Operations Manager', 'Finance / Support'],
+    },
+    {
         key: 'notifications',
         label: 'Notification Management',
         path: '/notifications',
@@ -116,13 +124,13 @@ export const MENU_ITEMS = [
         icon: BarChart3,
         roles: ['Administrator', 'Operations Manager', 'Finance / Support'],
     },
-    {
-        key: 'staff',
-        label: 'Staff & Roles',
-        path: '/staff',
-        icon: UsersRound,
-        roles: ['Administrator'],
-    },
+    // {
+    //     key: 'staff',
+    //     label: 'Staff & Roles',
+    //     path: '/staff',
+    //     icon: UsersRound,
+    //     roles: ['Administrator'],
+    // },
     {
         key: 'settings',
         label: 'Settings',

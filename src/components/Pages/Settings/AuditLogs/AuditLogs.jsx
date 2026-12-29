@@ -4,15 +4,16 @@ import { toast } from 'react-hot-toast';
 import {
   Clock, Eye,
   History, Search,
-  ShieldCheck,
+  ShieldCheck, Trash2,
   UsersRound,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
+import ConfirmModel from '../../../UI/ConfirmModel';
 import DataTable from '../../../UI/DataTable';
 import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
-import { getAuditLogs } from '../../../Redux/Services/auditlogServices';
+import { deleteAuditLog, getAuditLogs } from '../../../Redux/Services/auditlogServices';
 import { formatAuditLabel, mapApiAuditLog } from './auditLogHelpers';
 import ViewAuditLog from './ViewAuditLog';
 
@@ -39,6 +40,9 @@ const AuditLogs = () => {
     total_pages: 1,
   });
   const [selectedLogId, setSelectedLogId] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -108,7 +112,26 @@ const AuditLogs = () => {
 
     loadAuditLogs();
     return () => controller.abort();
-  }, [currentPage, pageSize, debouncedSearch, entityFilter, roleTab]);
+  }, [currentPage, pageSize, debouncedSearch, entityFilter, roleTab, refreshKey]);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await deleteAuditLog(deleteTarget.rawId);
+      toast.success(res?.message || 'Audit log deleted permanently.');
+      if (selectedLogId === deleteTarget.rawId) {
+        setSelectedLogId(null);
+      }
+      setRefreshKey((prev) => prev + 1);
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to delete audit log.';
+      toast.error(msg);
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  };
 
   const entityTypes = useMemo(() => {
     const set = new Set([
@@ -142,7 +165,6 @@ const AuditLogs = () => {
       render: (row) => (
         <div className="whitespace-nowrap">
           <div className="text-xs font-semibold text-slate-700">{row.entityType}</div>
-          <div className="text-[11px] text-slate-400">#{row.entityId}</div>
         </div>
       ),
     },
@@ -192,6 +214,13 @@ const AuditLogs = () => {
               icon: Eye,
               tone: 'success',
               onClick: () => setSelectedLogId(row.rawId),
+            },
+            {
+              label: 'Delete Audit Log',
+              icon: Trash2,
+              tone: 'danger',
+              divider: true,
+              onClick: () => setDeleteTarget(row),
             },
           ]}
         />
@@ -301,6 +330,20 @@ const AuditLogs = () => {
           key={selectedLog.rawId}
           log={selectedLog}
           onClose={() => setSelectedLogId(null)}
+          onDelete={(item) => setDeleteTarget(item)}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmModel
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+          loading={deleting}
+          variant="danger"
+          title="Delete Audit Log"
+          description={`Are you sure you want to permanently delete audit log ${deleteTarget.id} (${deleteTarget.actionRaw || deleteTarget.action})?`}
+          confirmLabel="Delete"
         />
       )}
     </div>

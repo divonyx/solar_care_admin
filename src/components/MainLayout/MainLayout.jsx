@@ -5,6 +5,8 @@ import { toast } from 'react-hot-toast';
 import Header from './Header';
 import Sidebar from './Sidebar';
 import { fetchProfile, logout, updateProfile } from '../Redux/Slice/authSlice';
+import { getNotifications } from '../Redux/Services/notificationServices';
+import { mapApiNotification } from '../Pages/Support/Notifications/notificationHelpers';
 import { LANGUAGE_CODES, normalizeRoleName, resolveProfileImageUrl } from '../../utils/auth';
 
 function MainLayoutShell({
@@ -12,7 +14,9 @@ function MainLayoutShell({
     activeKey,
     currentPath,
     onSelectMenu,
-    notificationCount = 3,
+    notificationCount = 0,
+    latestNotifications = [],
+    onViewAllNotifications,
     searchQuery: controlledSearch,
     onSearchChange,
     user,
@@ -62,6 +66,8 @@ function MainLayoutShell({
                     onSearchChange={handleSearchChange}
                     onToggleSidebar={handleToggleSidebar}
                     notificationCount={notificationCount}
+                    notifications={latestNotifications}
+                    onViewAllNotifications={onViewAllNotifications}
                     user={resolvedUser}
                     onProfileAction={onProfileAction}
                     onLanguageChange={onLanguageChange}
@@ -80,12 +86,43 @@ function RouterSyncedMainLayout({ children, onNavigate, onProfileAction, ...prop
     const location = useLocation();
     const navigate = useNavigate();
     const { admin, token } = useSelector((state) => state.auth);
+    const [liveNotificationCount, setLiveNotificationCount] = useState(0);
+    const [latestNotifications, setLatestNotifications] = useState([]);
+    const [notifRefreshKey, setNotifRefreshKey] = useState(0);
 
     useEffect(() => {
         if (token) {
             dispatch(fetchProfile());
         }
     }, [dispatch, token]);
+
+    useEffect(() => {
+        const handleUpdated = () => setNotifRefreshKey((prev) => prev + 1);
+        window.addEventListener('solarcare:notifications-updated', handleUpdated);
+        return () => window.removeEventListener('solarcare:notifications-updated', handleUpdated);
+    }, []);
+
+    useEffect(() => {
+        if (!token) return;
+        const controller = new AbortController();
+
+        const loadNotificationSummary = async () => {
+            try {
+                const res = await getNotifications({ page: 1, limit: 5 }, controller.signal);
+                if (controller.signal.aborted) return;
+                const rows = Array.isArray(res?.data) ? res.data.map(mapApiNotification) : [];
+                setLatestNotifications(rows);
+                setLiveNotificationCount(
+                    Number(res?.summary?.total_notifications ?? res?.pagination?.total ?? rows.length)
+                );
+            } catch {
+                // Non-blocking for layout shell
+            }
+        };
+
+        loadNotificationSummary();
+        return () => controller.abort();
+    }, [token, notifRefreshKey]);
 
     const mappedUser = admin
         ? {
@@ -136,6 +173,9 @@ function RouterSyncedMainLayout({ children, onNavigate, onProfileAction, ...prop
         <MainLayoutShell
             {...props}
             user={props.user || mappedUser}
+            notificationCount={props.notificationCount ?? liveNotificationCount}
+            latestNotifications={latestNotifications}
+            onViewAllNotifications={() => navigate('/notifications')}
             currentPath={location.pathname}
             onSelectMenu={handleSelectMenu}
             onProfileAction={handleProfileAction}

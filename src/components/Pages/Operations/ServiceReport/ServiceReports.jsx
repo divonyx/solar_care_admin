@@ -5,10 +5,8 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Download,
-  Eye,
-  Images,
-  Search,
-  ShieldAlert,
+  Eye, ShieldAlert,
+  Images, Search,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
 import DataTable from '../../../UI/DataTable';
@@ -277,10 +275,26 @@ const ServiceReports = () => {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard title="Completed Reports" value={stats.total} icon={ClipboardCheck} />
-        <StatCard title="Reports With Photos" value={stats.withPhotos} icon={Images} />
-        <StatCard title="Customer Acknowledged" value={stats.acknowledged} icon={CheckCircle2} />
-        <StatCard title="Safety Flagged" value={stats.flagged} icon={ShieldAlert} />
+        <StatCard
+          title="Completed Reports"
+          value={stats.total}
+          icon={ClipboardCheck}
+        />
+        <StatCard
+          title="Reports With Photos"
+          value={stats.withPhotos}
+          icon={Images}
+        />
+        <StatCard
+          title="Customer Acknowledged"
+          value={stats.acknowledged}
+          icon={CheckCircle2}
+        />
+        <StatCard
+          title="Safety Flagged"
+          value={stats.flagged}
+          icon={ShieldAlert}
+        />
       </div>
 
       <DataTable

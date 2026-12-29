@@ -1,18 +1,11 @@
 import { useState } from 'react';
 import {
-  AlertTriangle,
-  Building2,
-  CheckCircle2,
-  ClipboardCheck,
-  FileEdit,
-  FilePlus2,
-  History,
-  Images,
-  Receipt,
-  ShieldAlert,
-  User,
-  UserCog,
-  Wrench,
+  AlertTriangle, Building2,
+  CheckCircle2, ClipboardCheck,
+  FileEdit, FilePlus2,
+  History, Images,
+  Receipt, ShieldAlert,
+  User, UserCog, Wrench,
 } from 'lucide-react';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
@@ -83,9 +76,18 @@ const ViewServiceReport = ({
       <div className="flex flex-col h-full">
         <div className="px-5 pt-2 border-b border-slate-200 flex items-center gap-5 overflow-x-auto bg-white shrink-0">
           {[
-            { key: 'report', label: 'Report & Checklist' },
-            { key: 'photos', label: 'Before & After Photos' },
-            { key: 'audit', label: `Audit & Originals (${(report.auditLog || []).length})` },
+            {
+              key: 'report',
+              label: 'Report & Checklist'
+            },
+            {
+              key: 'photos',
+              label: 'Before & After Photos'
+            },
+            {
+              key: 'audit',
+              label: `Audit & Originals (${(report.auditLog || []).length})`
+            },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -185,11 +187,8 @@ const ViewServiceReport = ({
                       </div>
                       <StatusBadge
                         status={
-                          item.status === 'Pass' || item.status === 'Confirmed'
-                            ? 'Completed'
-                            : item.status === 'Issue'
-                              ? 'Overdue'
-                              : 'Pending'
+                          item.status === 'Pass' || item.status === 'Confirmed' ? 'Completed'
+                            : item.status === 'Issue' ? 'Overdue' : 'Pending'
                         }
                         label={item.status}
                       />
@@ -251,16 +250,11 @@ const ViewServiceReport = ({
                 <StatusBadge
                   status={
                     report.customerAcknowledgement.includes('Pending') ||
-                      report.customerAcknowledgement.includes('Unavailable')
-                      ? 'Scheduled'
-                      : 'Verified'
+                      report.customerAcknowledgement.includes('Unavailable') ? 'Scheduled' : 'Verified'
                   }
                   label={
-                    report.customerAcknowledgement.includes('Pending')
-                      ? 'Pending'
-                      : report.customerAcknowledgement.includes('Unavailable')
-                        ? 'Unavailable'
-                        : 'Confirmed'
+                    report.customerAcknowledgement.includes('Pending') ? 'Pending'
+                      : report.customerAcknowledgement.includes('Unavailable') ? 'Unavailable' : 'Confirmed'
                   }
                 />
               </div>

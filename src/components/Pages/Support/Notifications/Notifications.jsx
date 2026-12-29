@@ -1,195 +1,183 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import {
   AlertTriangle,
   Bell,
   CheckCircle2,
   Clock,
   Eye,
-  RefreshCw,
+  Plus,
   Search,
+  Trash2,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
+import ConfirmModel from '../../../UI/ConfirmModel';
 import DataTable from '../../../UI/DataTable';
 import PageHeader from '../../../UI/PageHeader';
 import StatCard from '../../../UI/StatCard';
 import StatusBadge from '../../../UI/StatusBadge';
+import {
+  deleteNotification,
+  getNotifications,
+  sendNotification,
+} from '../../../Redux/Services/notificationServices';
+import {
+  mapApiNotification,
+  NOTIFICATION_CHANNEL_OPTIONS,
+  NOTIFICATION_STATUS_OPTIONS,
+  NOTIFICATION_TYPE_OPTIONS,
+} from './notificationHelpers';
+import SendNotificationModal from './SendNotificationModal';
 import ViewNotification from './ViewNotification';
 
-
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: 'NTF-501',
-    title: 'Service Completed & Report Ready',
-    type: 'Service Completed',
-    customerName: 'Priya Sharma',
-    recipientTarget: '+91 98765 43210',
-    channel: 'Push',
-    createdDate: '2026-12-17',
-    sentDate: '17 Dec · 10:20 AM',
-    relatedRef: 'SRV-301 · BK-2041',
-    status: 'Sent',
-    message:
-      'Your Month 10 solar panel cleaning at Green Villa Bungalow #12 has been completed by Karan Patel. View your before/after photos and checklist report in the app.',
-    failureReason: '',
-  },
-  {
-    id: 'NTF-502',
-    title: 'Technician En-route to Site',
-    type: 'Technician En-route',
-    customerName: 'Sanjay Kumar',
-    recipientTarget: '+91 90909 90909',
-    channel: 'SMS',
-    createdDate: '2026-12-17',
-    sentDate: '17 Dec · 01:48 PM',
-    relatedRef: 'SRV-306 · BK-2045',
-    status: 'Sent',
-    message:
-      'Technician Karan Patel has started travel for your solar cleaning visit at Shantiniketan Apt Terrace.',
-    failureReason: '',
-  },
-  {
-    id: 'NTF-503',
-    title: 'Payment Attempt Failed',
-    type: 'Payment Failure',
-    customerName: 'Rahul Patel',
-    recipientTarget: 'rahul.patel@email.com',
-    channel: 'Email',
-    createdDate: '2026-12-16',
-    sentDate: '16 Dec · 06:15 PM',
-    relatedRef: 'SUB-1068 · ERR-77210',
-    status: 'Failed',
-    message:
-      'Your payment for Annual Residential Care (SUB-1068) could not be completed due to gateway timeout. Please retry payment from the app.',
-    failureReason: 'SMTP bounce: recipient mailbox temporarily full (452 4.2.2).',
-  },
-  {
-    id: 'NTF-504',
-    title: 'Complaint Status Updated',
-    type: 'Complaint Status Update',
-    customerName: 'Neha Mehta',
-    recipientTarget: '+91 90123 45678',
-    channel: 'WhatsApp',
-    createdDate: '2026-12-17',
-    sentDate: '17 Dec · 10:02 AM',
-    relatedRef: 'CMP-891',
-    status: 'Sent',
-    message:
-      'Ticket CMP-891 updated to Technician Visit Required. Karan Patel is scheduled for your priority revisit today.',
-    failureReason: '',
-  },
-  {
-    id: 'NTF-505',
-    title: 'Subscription Renewal Due in 7 Days',
-    type: 'Subscription Renewal Reminder',
-    customerName: 'Dhaval Patel',
-    recipientTarget: '+91 99099 88777',
-    channel: 'WhatsApp',
-    createdDate: '2026-12-17',
-    sentDate: '18 Dec · 09:00 AM',
-    relatedRef: 'SUB-1042',
-    status: 'Scheduled',
-    message:
-      'Reminder: Your Annual Industrial Care contract SUB-1042 at Patel Precision Plant 1 expires on 24 Dec 2026.',
-    failureReason: '',
-  },
-  {
-    id: 'NTF-506',
-    title: 'Invoice INV-2026-0944 Generated',
-    type: 'Invoice Notification',
-    customerName: 'Rohan Kulkarni',
-    recipientTarget: 'rohan.k@email.com',
-    channel: 'Email',
-    createdDate: '2026-12-17',
-    sentDate: '17 Dec · 11:05 AM',
-    relatedRef: 'TXN-90450 · SUB-1069',
-    status: 'Sent',
-    message:
-      'Thank you for subscribing to Solar Care! Your GST invoice INV-2026-0944 for ₹9,912 (incl. GST) is attached.',
-    failureReason: '',
-  },
-  {
-    id: 'NTF-507',
-    title: 'Upcoming Service Visit Tomorrow',
-    type: 'Upcoming Service Reminder',
-    customerName: 'Dhaval Patel',
-    recipientTarget: 'Device Token (iOS)',
-    channel: 'Push',
-    createdDate: '2026-12-17',
-    sentDate: 'Failed at 08:00 AM',
-    relatedRef: 'BK-2043',
-    status: 'Failed',
-    message:
-      'Reminder: Mahesh Joshi is scheduled to clean your 120 panels at Patel Precision Plant 1 tomorrow at 11:30 AM.',
-    failureReason: 'FCM token expired (NotRegistered); fallback SMS pending.',
-  },
-];
-
-
 const Notifications = () => {
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState([]);
+  const [summary, setSummary] = useState({
+    total_notifications: 0,
+    delivered_sent: 0,
+    failed_deliveries: 0,
+    scheduled_alerts: 0,
+  });
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [channelFilter, setChannelFilter] = useState('All');
-  const [typeFilter, setTypeFilter] = useState('All');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [channelFilter, setChannelFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 10,
+    total_pages: 1,
+  });
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const [selectedId, setSelectedId] = useState(null);
+  const [selectedRawId, setSelectedRawId] = useState(null);
+  const [sendModalOpen, setSendModalOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const refreshData = useCallback(() => {
+    setRefreshKey((prev) => prev + 1);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadNotifications = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const res = await getNotifications(
+          {
+            page: currentPage,
+            limit: pageSize,
+            channel: channelFilter,
+            type: typeFilter,
+            status: statusFilter,
+            search: debouncedSearch,
+          },
+          controller.signal
+        );
+
+        const rows = Array.isArray(res?.data) ? res.data.map(mapApiNotification) : [];
+        setNotifications(rows);
+
+        if (res?.summary) {
+          setSummary({
+            total_notifications: Number(res.summary.total_notifications ?? rows.length),
+            delivered_sent: Number(res.summary.delivered_sent ?? 0),
+            failed_deliveries: Number(res.summary.failed_deliveries ?? 0),
+            scheduled_alerts: Number(res.summary.scheduled_alerts ?? 0),
+          });
+        }
+
+        if (res?.pagination) {
+          setPagination({
+            total: Number(res.pagination.total ?? rows.length),
+            page: Number(res.pagination.page ?? currentPage),
+            limit: Number(res.pagination.limit ?? pageSize),
+            total_pages: Number(res.pagination.total_pages ?? 1),
+          });
+        } else {
+          setPagination({
+            total: rows.length,
+            page: currentPage,
+            limit: pageSize,
+            total_pages: 1,
+          });
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        const msg = err.response?.data?.message || err.message || 'Failed to load notifications.';
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadNotifications();
+    return () => controller.abort();
+  }, [currentPage, pageSize, channelFilter, typeFilter, statusFilter, debouncedSearch, refreshKey]);
 
   const selectedNotification = useMemo(
-    () => notifications.find((n) => n.id === selectedId) || null,
-    [notifications, selectedId]
+    () => notifications.find((n) => n.rawId === selectedRawId) || null,
+    [notifications, selectedRawId]
   );
 
-  const notificationTypes = useMemo(
-    () => ['All', ...Array.from(new Set(notifications.map((n) => n.type)))],
-    [notifications]
-  );
+  const handleSendSubmit = async (payload) => {
+    setSubmitting(true);
+    try {
+      const res = await sendNotification(payload);
+      toast.success(res?.message || 'Notification sent successfully.');
+      setSendModalOpen(false);
+      setCurrentPage(1);
+      window.dispatchEvent(new Event('solarcare:notifications-updated'));
+      refreshData();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to send notification.';
+      toast.error(msg);
+      throw err;
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-  const filteredNotifications = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return notifications.filter((n) => {
-      if (q) {
-        const matches =
-          n.id.toLowerCase().includes(q) ||
-          n.title.toLowerCase().includes(q) ||
-          n.customerName.toLowerCase().includes(q) ||
-          n.relatedRef.toLowerCase().includes(q);
-        if (!matches) return false;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSubmitting(true);
+    try {
+      const res = await deleteNotification(deleteTarget.rawId);
+      toast.success(res?.message || 'Notification deleted successfully.');
+      if (selectedRawId === deleteTarget.rawId) {
+        setSelectedRawId(null);
       }
-      if (statusFilter !== 'All' && n.status !== statusFilter) return false;
-      if (channelFilter !== 'All' && n.channel !== channelFilter) return false;
-      if (typeFilter !== 'All' && n.type !== typeFilter) return false;
-      return true;
-    });
-  }, [notifications, searchQuery, statusFilter, channelFilter, typeFilter]);
-
-  const paginatedNotifications = useMemo(() => {
-    const start = (currentPage - 1) * pageSize;
-    return filteredNotifications.slice(start, start + pageSize);
-  }, [filteredNotifications, currentPage, pageSize]);
-
-  const stats = useMemo(() => {
-    const total = notifications.length;
-    const sent = notifications.filter((n) => n.status === 'Sent').length;
-    const failed = notifications.filter((n) => n.status === 'Failed').length;
-    const scheduled = notifications.filter((n) => n.status === 'Scheduled').length;
-    return { total, sent, failed, scheduled };
-  }, [notifications]);
-
-  const handleRetryNotification = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) =>
-        n.id === id
-          ? {
-            ...n,
-            status: 'Sent',
-            sentDate: '17 Dec · Retried Now',
-            failureReason: '',
-          }
-          : n
-      )
-    );
+      window.dispatchEvent(new Event('solarcare:notifications-updated'));
+      refreshData();
+    } catch (err) {
+      const msg = err.response?.data?.message || err.message || 'Failed to delete notification.';
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
+      setDeleteTarget(null);
+    }
   };
 
   const columns = [
@@ -202,9 +190,9 @@ const Notifications = () => {
       key: 'title',
       header: 'Title',
       render: (row) => (
-        <div className="min-w-[180px] max-w-[240px]">
+        <div className="min-w-[180px] max-w-[260px]">
           <div className="font-semibold text-slate-800 truncate">{row.title}</div>
-          <div className="text-[11px] text-slate-400 truncate">{row.relatedRef}</div>
+          <div className="text-[11px] text-slate-400 truncate">{row.relatedRef || '—'}</div>
         </div>
       ),
     },
@@ -260,15 +248,14 @@ const Notifications = () => {
               label: 'View Notification',
               icon: Eye,
               tone: 'success',
-              onClick: () => setSelectedId(row.id),
+              onClick: () => setSelectedRawId(row.rawId),
             },
             {
-              label: 'Retry Delivery',
-              icon: RefreshCw,
+              label: 'Delete Notification',
+              icon: Trash2,
               tone: 'danger',
               divider: true,
-              hidden: row.status !== 'Failed',
-              onClick: () => handleRetryNotification(row.id),
+              onClick: () => setDeleteTarget(row),
             },
           ]}
         />
@@ -280,38 +267,59 @@ const Notifications = () => {
     <div className="space-y-5">
       <PageHeader
         title="Notifications"
-        subtitle="Monitor customer notification logs, channel delivery status, failed alerts & templates"
+        subtitle="Monitor customer notification logs, channel delivery status & dispatch alerts"
+        actions={
+          <button
+            type="button"
+            onClick={() => setSendModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Send Notification</span>
+          </button>
+        }
       />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs sm:text-sm text-rose-700"
+        >
+          {errorMsg}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           title="Total Notifications"
-          value={stats.total}
+          value={summary.total_notifications}
           icon={Bell}
         />
         <StatCard
           title="Delivered / Sent"
-          value={stats.sent}
+          value={summary.delivered_sent}
           icon={CheckCircle2}
         />
         <StatCard
           title="Failed Deliveries"
-          value={stats.failed}
+          value={summary.failed_deliveries}
           icon={AlertTriangle}
         />
         <StatCard
           title="Scheduled Alerts"
-          value={stats.scheduled}
+          value={summary.scheduled_alerts}
           icon={Clock}
         />
       </div>
 
       <DataTable
         columns={columns}
-        data={paginatedNotifications}
+        data={notifications}
+        loading={loading}
+        loadingText="Loading notifications..."
         minTableWidth="min-w-[1160px]"
         emptyMessage="No notification records match your filters."
-        onRowClick={(row) => setSelectedId(row.id)}
+        onRowClick={(row) => setSelectedRawId(row.rawId)}
         toolbar={
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
             <div className="relative flex items-center flex-1 min-w-0">
@@ -338,11 +346,12 @@ const Notifications = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Channels</option>
-                <option value="Push">Push</option>
-                <option value="SMS">SMS</option>
-                <option value="WhatsApp">WhatsApp</option>
-                <option value="Email">Email</option>
+                <option value="all">All Channels</option>
+                {NOTIFICATION_CHANNEL_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
 
               <select
@@ -354,9 +363,10 @@ const Notifications = () => {
                 }}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                {notificationTypes.map((t) => (
-                  <option key={t} value={t}>
-                    {t === 'All' ? 'All Types' : t}
+                <option value="all">All Types</option>
+                {NOTIFICATION_TYPE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </select>
@@ -370,10 +380,12 @@ const Notifications = () => {
                 }}
                 className="col-span-2 sm:col-span-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-[13px] font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
               >
-                <option value="All">All Delivery Status</option>
-                <option value="Sent">Sent</option>
-                <option value="Failed">Failed</option>
-                <option value="Scheduled">Scheduled</option>
+                <option value="all">All Delivery Status</option>
+                {NOTIFICATION_STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -381,7 +393,7 @@ const Notifications = () => {
         pagination={{
           currentPage,
           pageSize,
-          totalItems: filteredNotifications.length,
+          totalItems: pagination.total,
           itemLabel: 'notifications',
           onPageChange: setCurrentPage,
           onPageSizeChange: (nextSize) => {
@@ -393,13 +405,34 @@ const Notifications = () => {
 
       {selectedNotification && (
         <ViewNotification
-          key={selectedNotification.id}
+          key={`${selectedNotification.rawId}-${refreshKey}`}
           notification={selectedNotification}
-          onClose={() => setSelectedId(null)}
-          onRetry={handleRetryNotification}
+          onClose={() => setSelectedRawId(null)}
+          onDelete={(item) => setDeleteTarget(item)}
         />
       )}
 
+      {sendModalOpen && (
+        <SendNotificationModal
+          isOpen={sendModalOpen}
+          submitting={submitting}
+          onClose={() => setSendModalOpen(false)}
+          onSubmit={handleSendSubmit}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmModel
+          isOpen={Boolean(deleteTarget)}
+          onClose={() => setDeleteTarget(null)}
+          onConfirm={handleConfirmDelete}
+          loading={submitting}
+          variant="danger"
+          title="Delete Notification"
+          description={`Are you sure you want to delete notification ${deleteTarget.id} (${deleteTarget.title})?`}
+          confirmLabel="Delete"
+        />
+      )}
     </div>
   );
 };

@@ -83,7 +83,7 @@ const Sidebar = ({
     currentPath,
     collapsed = false,
     isOpen = false,
-    notificationCount = 3,
+    notificationCount = 0,
     userRole = 'Administrator',
     onCloseMobile,
     onSelectMenu,

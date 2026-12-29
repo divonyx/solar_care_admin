@@ -33,3 +33,10 @@ export const getAuditLogById = async (id, signal) => {
     );
     return response.data;
 };
+
+export const deleteAuditLog = async (id) => {
+    const response = await apiClient.delete(
+        `/audit-log/${id}`
+    );
+    return response.data;
+};

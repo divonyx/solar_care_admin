@@ -58,8 +58,10 @@ function AdminAvatar({ name = 'Admin', avatarUrl }) {
 
 const Header = ({
     onToggleSidebar,
-    notificationCount = 3,
+    notificationCount = 0,
+    notifications = [],
     onNotificationClick,
+    onViewAllNotifications,
     user = { name: 'Admin', role: 'Super Admin' },
     onProfileAction,
     onLanguageChange,
@@ -117,33 +119,63 @@ const Header = ({
                             <Bell className="w-[20px] h-[20px]" strokeWidth={1.9} aria-hidden="true" />
                             {notificationCount > 0 && (
                                 <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-white text-[10px] font-bold flex items-center justify-center leading-none ring-2 ring-white">
-                                    {notificationCount}
+                                    {notificationCount > 99 ? '99+' : notificationCount}
                                 </span>
                             )}
                         </button>
 
                         {openMenu === 'notifications' && (
-                            <div className="max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-[68px] sm:absolute sm:right-0 sm:mt-2 sm:w-72 rounded-xl bg-white border border-slate-200 shadow-lg py-2 z-30">
+                            <div className="max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-[68px] sm:absolute sm:right-0 sm:mt-2 sm:w-80 rounded-xl bg-white border border-slate-200 shadow-lg py-2 z-30">
                                 <div className="px-3.5 py-1.5 border-b border-slate-100 flex items-center justify-between">
                                     <span className="text-[13px] font-semibold text-slate-800">Notifications</span>
                                     <span className="text-[11px] font-medium text-[#00397F]">
-                                        {notificationCount} unread
+                                        {notificationCount} total
                                     </span>
                                 </div>
-                                <div className="divide-y divide-slate-100 text-[12.5px]">
-                                    <div className="px-3.5 py-2.5 hover:bg-slate-50">
-                                        <p className="font-medium text-slate-800">New customer registered</p>
-                                        <p className="text-slate-500 text-[11.5px] mt-0.5">Priya Sharma · Surat, Gujarat</p>
+                                {notifications.length === 0 ? (
+                                    <div className="px-3.5 py-5 text-center text-xs text-slate-400">
+                                        No notifications yet
                                     </div>
-                                    <div className="px-3.5 py-2.5 hover:bg-slate-50">
-                                        <p className="font-medium text-slate-800">Service job completed</p>
-                                        <p className="text-slate-500 text-[11.5px] mt-0.5">Site #104 · 20 panels cleaned</p>
+                                ) : (
+                                    <div className="divide-y divide-slate-100 text-[12.5px] max-h-72 overflow-y-auto">
+                                        {notifications.map((item) => (
+                                            <button
+                                                key={item.rawId || item.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setOpenMenu(null);
+                                                    onViewAllNotifications?.();
+                                                }}
+                                                className="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 cursor-pointer transition-colors"
+                                            >
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <p className="font-medium text-slate-800 truncate">{item.title}</p>
+                                                    <span className="text-[10px] font-semibold text-slate-400 shrink-0">
+                                                        {item.channel}
+                                                    </span>
+                                                </div>
+                                                <p className="text-slate-500 text-[11.5px] mt-0.5 truncate">
+                                                    {item.customerName}
+                                                    {item.createdDate && item.createdDate !== '—' ? ` · ${item.createdDate}` : ''}
+                                                </p>
+                                            </button>
+                                        ))}
                                     </div>
-                                    <div className="px-3.5 py-2.5 hover:bg-slate-50">
-                                        <p className="font-medium text-slate-800">Subscription renewal due</p>
-                                        <p className="text-slate-500 text-[11.5px] mt-0.5">Dhaval Patel · Vadodara</p>
+                                )}
+                                {onViewAllNotifications && (
+                                    <div className="pt-1.5 mt-1 border-t border-slate-100 px-3.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setOpenMenu(null);
+                                                onViewAllNotifications();
+                                            }}
+                                            className="w-full py-1.5 text-center text-xs font-semibold text-[#00397F] hover:underline cursor-pointer"
+                                        >
+                                            View all notifications →
+                                        </button>
                                     </div>
-                                </div>
+                                )}
                             </div>
                         )}
                     </div>

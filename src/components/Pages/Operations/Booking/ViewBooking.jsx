@@ -99,8 +99,7 @@ const ViewBooking = ({
               onClick={() => setDrawerTab(tab.key)}
               className={`py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${drawerTab === tab.key
                 ? 'border-[#00397F] text-[#00397F]'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
+                : 'border-transparent text-slate-500 hover:text-slate-800'}`}
             >
               {tab.label}
             </button>

@@ -15,24 +15,22 @@ const EMPTY_FORM = {
   status: 'Active',
 };
 
-/**
- * Add / Edit Staff & Admin User Modal built on UI/Model.
- */
+
 const AddStaff = ({ isOpen, onClose, staff = null, onSave }) => {
   const isEdit = Boolean(staff);
 
   const [formState, setFormState] = useState(() =>
     staff
       ? {
-          name: staff.name || '',
-          email: staff.email || '',
-          mobile: staff.mobile || '+91 ',
-          role: staff.role || 'Operations Manager',
-          department: staff.department || 'Operations & Dispatch',
-          assignedZone: staff.assignedZone || 'All Zones',
-          twoFactorEnabled: Boolean(staff.twoFactorEnabled),
-          status: staff.status || 'Active',
-        }
+        name: staff.name || '',
+        email: staff.email || '',
+        mobile: staff.mobile || '+91 ',
+        role: staff.role || 'Operations Manager',
+        department: staff.department || 'Operations & Dispatch',
+        assignedZone: staff.assignedZone || 'All Zones',
+        twoFactorEnabled: Boolean(staff.twoFactorEnabled),
+        status: staff.status || 'Active',
+      }
       : EMPTY_FORM
   );
   const [formError, setFormError] = useState('');

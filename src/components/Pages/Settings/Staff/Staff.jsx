@@ -1,16 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
-  CheckCircle2,
-  Download,
-  Edit3,
-  Eye,
-  Lock,
-  Plus,
-  Search,
-  ShieldCheck,
-  UserCheck,
+  CheckCircle2, Edit3,
+  Eye, Lock, Plus,
+  Search, ShieldCheck,
+  UserCheck, UserX,
   UsersRound,
-  UserX,
 } from 'lucide-react';
 import ActionMenu from '../../../UI/ActionMenu';
 import Card from '../../../UI/Card';
@@ -152,14 +146,10 @@ const INITIAL_ROLES = [
   },
 ];
 
-/**
- * 14. Staff & Role Management Module (/staff).
- * Covers All Staff, Add Staff, Roles & Permissions, and Admin Users.
- */
 const Staff = () => {
   const [staffList, setStaffList] = useState(INITIAL_STAFF);
   const [roles, setRoles] = useState(INITIAL_ROLES);
-  const [activeTab, setActiveTab] = useState('staff'); // 'staff' | 'admins' | 'roles'
+  const [activeTab, setActiveTab] = useState('staff');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
@@ -167,8 +157,14 @@ const Staff = () => {
   const [pageSize, setPageSize] = useState(10);
 
   const [selectedStaffId, setSelectedStaffId] = useState(null);
-  const [formModalState, setFormModalState] = useState({ isOpen: false, staff: null });
-  const [confirmState, setConfirmState] = useState({ isOpen: false, staff: null });
+  const [formModalState, setFormModalState] = useState({
+    isOpen: false,
+    staff: null
+  });
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    staff: null
+  });
 
   const selectedStaff = useMemo(
     () => staffList.find((s) => s.id === selectedStaffId) || null,
@@ -245,28 +241,6 @@ const Staff = () => {
     );
   };
 
-  const handleExportCsv = () => {
-    const headers = ['Staff ID', 'Name', 'Email', 'Mobile', 'Role', 'Zone', '2FA', 'Status'];
-    const rows = filteredStaff.map((s) => [
-      s.id,
-      `"${s.name}"`,
-      s.email,
-      `"${s.mobile}"`,
-      `"${s.role}"`,
-      `"${s.assignedZone}"`,
-      s.twoFactorEnabled ? 'Enabled' : 'Disabled',
-      s.status,
-    ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'solar-care-staff.csv';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
-
   const columns = [
     {
       key: 'id',
@@ -293,13 +267,12 @@ const Staff = () => {
       header: 'Role',
       render: (row) => (
         <span
-          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
-            row.role === 'Administrator'
-              ? 'bg-blue-50 text-[#00397F]'
-              : row.role === 'Operations Manager'
+          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${row.role === 'Administrator'
+            ? 'bg-blue-50 text-[#00397F]'
+            : row.role === 'Operations Manager'
               ? 'bg-sky-50 text-sky-700'
               : 'bg-violet-50 text-violet-700'
-          }`}
+            }`}
         >
           {row.role}
         </span>
@@ -316,9 +289,8 @@ const Staff = () => {
       align: 'center',
       render: (row) => (
         <span
-          className={`text-xs font-semibold ${
-            row.twoFactorEnabled ? 'text-[#00397F]' : 'text-amber-600'
-          }`}
+          className={`text-xs font-semibold ${row.twoFactorEnabled ? 'text-[#00397F]' : 'text-amber-600'
+            }`}
         >
           {row.twoFactorEnabled ? 'On' : 'Off'}
         </span>
@@ -379,14 +351,6 @@ const Staff = () => {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer"
-            >
-              <Download className="w-4 h-4 text-[#00397F]" />
-              <span>Export</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setFormModalState({ isOpen: true, staff: null })}
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white shadow-xs cursor-pointer"
             >
@@ -401,38 +365,25 @@ const Staff = () => {
         <StatCard
           title="All Staff"
           value={stats.total}
-          subtitle="Registered portal users"
           icon={UsersRound}
-          color="emerald"
-          sparkline={[3, 4, 4, 5, 5, 5]}
         />
         <StatCard
           title="Active Staff"
           value={stats.active}
-          subtitle="Enabled portal access"
           icon={CheckCircle2}
-          color="sky"
-          sparkline={[3, 3, 4, 4, 4, 4]}
         />
         <StatCard
           title="Admin Users"
           value={stats.admins}
-          subtitle="Full Administrator privilege"
           icon={Lock}
-          color="violet"
-          sparkline={[1, 1, 1, 1, 1, 1]}
         />
         <StatCard
           title="Configured Roles"
           value={stats.rolesCount}
-          subtitle="RBAC permission profiles"
           icon={ShieldCheck}
-          color="amber"
-          sparkline={[4, 4, 4, 4, 4, 4]}
         />
       </div>
 
-      {/* Tabs: All Staff | Admin Users | Roles & Permissions */}
       <div className="bg-white rounded-xl border border-slate-200/80 p-2 flex flex-wrap items-center gap-1.5">
         {[
           { key: 'staff', label: `All Staff (${staffList.length})` },
@@ -446,11 +397,9 @@ const Staff = () => {
               setActiveTab(tab.key);
               setCurrentPage(1);
             }}
-            className={`px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-semibold cursor-pointer ${
-              activeTab === tab.key
-                ? 'bg-[#00397F] text-white'
-                : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            className={`px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-semibold cursor-pointer ${activeTab === tab.key
+              ? 'bg-[#00397F] text-white'
+              : 'text-slate-600 hover:bg-slate-100'}`}
           >
             {tab.label}
           </button>
@@ -530,11 +479,9 @@ const Staff = () => {
                       type="button"
                       disabled={r.role === 'Administrator'}
                       onClick={() => toggleRolePermission(r.role, mod)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 border font-medium transition-colors cursor-pointer disabled:cursor-default ${
-                        enabled
-                          ? 'bg-blue-50 border-blue-200 text-[#00397F]'
-                          : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-600'
-                      }`}
+                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 border font-medium transition-colors cursor-pointer disabled:cursor-default ${enabled
+                        ? 'bg-blue-50 border-blue-200 text-[#00397F]'
+                        : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-slate-600'}`}
                     >
                       <CheckCircle2
                         className={`w-3 h-3 ${enabled ? 'text-[#00397F]' : 'text-slate-300'}`}
@@ -555,7 +502,10 @@ const Staff = () => {
           staff={selectedStaff}
           rolePermissions={roles}
           onClose={() => setSelectedStaffId(null)}
-          onEdit={(s) => setFormModalState({ isOpen: true, staff: s })}
+          onEdit={(s) => setFormModalState({
+            isOpen: true,
+            staff: s
+          })}
         />
       )}
 
@@ -564,7 +514,10 @@ const Staff = () => {
           key={formModalState.staff?.id || 'new-staff'}
           isOpen={formModalState.isOpen}
           staff={formModalState.staff}
-          onClose={() => setFormModalState({ isOpen: false, staff: null })}
+          onClose={() => setFormModalState({
+            isOpen: false,
+            staff: null
+          })}
           onSave={handleSaveStaff}
         />
       )}
@@ -572,7 +525,10 @@ const Staff = () => {
       {confirmState.isOpen && (
         <ConfirmModel
           isOpen={confirmState.isOpen}
-          onClose={() => setConfirmState({ isOpen: false, staff: null })}
+          onClose={() => setConfirmState({
+            isOpen: false,
+            staff: null
+          })}
           onConfirm={handleConfirmToggle}
           variant={isReactivate ? 'success' : 'warning'}
           title={isReactivate ? 'Activate Staff Account' : 'Deactivate Staff Account'}

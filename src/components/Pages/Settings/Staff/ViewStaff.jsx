@@ -1,19 +1,14 @@
 import {
   CheckCircle2,
-  Clock,
-  Edit3,
-  Mail,
-  MapPin,
-  Phone,
+  Clock, Edit3,
+  Mail, MapPin,
+  Phone, User,
   ShieldCheck,
-  User,
 } from 'lucide-react';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
 
-/**
- * Staff Member Details & Permissions Drawer (SideModel).
- */
+
 const ViewStaff = ({ staff, rolePermissions = [], onClose, onEdit }) => {
   if (!staff) return null;
 
@@ -106,11 +101,9 @@ const ViewStaff = ({ staff, rolePermissions = [], onClose, onEdit }) => {
               Role & Module Access ({staff.role})
             </h3>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
-                staff.twoFactorEnabled
-                  ? 'bg-blue-50 text-[#00397F]'
-                  : 'bg-amber-50 text-amber-700'
-              }`}
+              className={`rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${staff.twoFactorEnabled
+                ? 'bg-blue-50 text-[#00397F]'
+                : 'bg-amber-50 text-amber-700'}`}
             >
               {staff.twoFactorEnabled ? '2FA Enabled' : '2FA Off'}
             </span>

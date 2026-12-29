@@ -112,7 +112,11 @@ const AssignServiceModal = ({
       }
       size="md"
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-4"
+      >
         {isBulk && (
           <div className="rounded-xl bg-blue-50/70 border border-blue-200/80 p-3 text-xs text-slate-700">
             <span className="font-semibold text-[#00397F] block mb-1">
@@ -139,8 +143,15 @@ const AssignServiceModal = ({
             value={formState.technician_id}
             disabled={techLoading}
             onChange={(e) => {
-              setFormState((s) => ({ ...s, technician_id: e.target.value }));
-              if (errors.technician_id) setErrors((prev) => ({ ...prev, technician_id: '' }));
+              setFormState((s) => ({
+                ...s,
+                technician_id: e.target.value
+              }));
+              if (errors.technician_id)
+                setErrors((prev) => ({
+                  ...prev,
+                  technician_id: ''
+                }));
             }}
             className={`${inputCls(errors.technician_id)} bg-white disabled:bg-slate-50`}
           >
@@ -168,8 +179,15 @@ const AssignServiceModal = ({
               type="date"
               value={formState.scheduled_date}
               onChange={(e) => {
-                setFormState((s) => ({ ...s, scheduled_date: e.target.value }));
-                if (errors.scheduled_date) setErrors((prev) => ({ ...prev, scheduled_date: '' }));
+                setFormState((s) => ({
+                  ...s,
+                  scheduled_date: e.target.value
+                }));
+                if (errors.scheduled_date)
+                  setErrors((prev) => ({
+                    ...prev,
+                    scheduled_date: ''
+                  }));
               }}
               className={inputCls(errors.scheduled_date)}
             />
@@ -183,8 +201,15 @@ const AssignServiceModal = ({
             <select
               value={formState.scheduled_slot}
               onChange={(e) => {
-                setFormState((s) => ({ ...s, scheduled_slot: e.target.value }));
-                if (errors.scheduled_slot) setErrors((prev) => ({ ...prev, scheduled_slot: '' }));
+                setFormState((s) => ({
+                  ...s,
+                  scheduled_slot: e.target.value
+                }));
+                if (errors.scheduled_slot)
+                  setErrors((prev) => ({
+                    ...prev,
+                    scheduled_slot: ''
+                  }));
               }}
               className={`${inputCls(errors.scheduled_slot)} bg-white`}
             >
@@ -209,7 +234,10 @@ const AssignServiceModal = ({
               type="text"
               value={formState.travel_attendance_notes}
               onChange={(e) =>
-                setFormState((s) => ({ ...s, travel_attendance_notes: e.target.value }))
+                setFormState((s) => ({
+                  ...s,
+                  travel_attendance_notes: e.target.value
+                }))
               }
               placeholder="e.g. Morning route batch"
               className={inputCls(false)}

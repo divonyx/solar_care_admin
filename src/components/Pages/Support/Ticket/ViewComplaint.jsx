@@ -13,7 +13,11 @@ import {
 import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
-import { getComplaintById } from '../../../Redux/Services/complaintServices';
+import {
+  getComplaintById,
+  getComplaintMessages,
+} from '../../../Redux/Services/complaintServices';
+import ComplaintChat from './ComplaintChat';
 import { mapApiComplaint } from './complaintHelpers';
 
 const ViewComplaint = ({
@@ -26,6 +30,8 @@ const ViewComplaint = ({
 }) => {
   const [drawerTab, setDrawerTab] = useState('details');
   const [freshComplaint, setFreshComplaint] = useState(complaint);
+  const [chatMessages, setChatMessages] = useState(null);
+  const [chatUnreadCount, setChatUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [messageType, setMessageType] = useState('response');
   const [messageText, setMessageText] = useState('');
@@ -40,9 +46,21 @@ const ViewComplaint = ({
     const loadDetail = async () => {
       setLoading(true);
       try {
-        const res = await getComplaintById(rawId, controller.signal);
-        if (res?.data) {
-          setFreshComplaint(mapApiComplaint(res.data));
+        const [detailRes, messagesRes] = await Promise.allSettled([
+          getComplaintById(rawId, controller.signal),
+          getComplaintMessages(rawId, controller.signal),
+        ]);
+
+        if (controller.signal.aborted) return;
+
+        if (detailRes.status === 'fulfilled' && detailRes.value?.data) {
+          setFreshComplaint(mapApiComplaint(detailRes.value.data));
+        }
+        if (messagesRes.status === 'fulfilled') {
+          setChatMessages(
+            Array.isArray(messagesRes.value?.data) ? messagesRes.value.data : []
+          );
+          setChatUnreadCount(Number(messagesRes.value?.unread_count ?? 0));
         }
       } catch (err) {
         if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
@@ -112,22 +130,28 @@ const ViewComplaint = ({
           {[
             {
               key: 'details',
-              label: 'Ticket Details & Evidence'
+              label: 'Ticket Details & Evidence',
             },
             {
-              key: 'timeline',
-              label: `Timeline & Response (${active.timeline.length})`
-            },
+              key: 'chat',
+              label: `Chat (${Array.isArray(chatMessages) ? chatMessages.length : 0})`,
+              badge: chatUnreadCount,
+            }
           ].map((tab) => (
             <button
               key={tab.key}
               type="button"
               onClick={() => setDrawerTab(tab.key)}
-              className={`py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 whitespace-nowrap transition-colors cursor-pointer ${drawerTab === tab.key
+              className={`py-2.5 text-xs sm:text-[13px] font-semibold border-b-2 whitespace-nowrap inline-flex items-center gap-1.5 transition-colors cursor-pointer ${drawerTab === tab.key
                 ? 'border-[#00397F] text-[#00397F]'
                 : 'border-transparent text-slate-500 hover:text-slate-800'}`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.badge > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                  {tab.badge}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -307,6 +331,17 @@ const ViewComplaint = ({
                 </div>
               )}
             </>
+          )}
+
+          {drawerTab === 'chat' && (
+            <ComplaintChat
+              key={active.rawId}
+              complaintId={active.rawId}
+              initialMessages={chatMessages}
+              initialUnreadCount={chatUnreadCount}
+              onMessagesChange={setChatMessages}
+              onUnreadChange={setChatUnreadCount}
+            />
           )}
 
           {drawerTab === 'timeline' && (

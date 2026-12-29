@@ -1,5 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import axios from 'axios';
+import { toast } from 'react-hot-toast';
 import {
   ArrowUpRight,
   Building2,
@@ -11,248 +13,264 @@ import {
   Layers,
   MapPin,
   MessageSquareWarning,
+  RefreshCw,
   ShieldCheck,
-  UserPlus,
   Users,
   Wrench,
 } from 'lucide-react';
 import Card from '../../UI/Card';
 import DataTable from '../../UI/DataTable';
+import Loader from '../../UI/Loader';
 import PageHeader from '../../UI/PageHeader';
 import StatCard from '../../UI/StatCard';
 import StatusBadge from '../../UI/StatusBadge';
+import { getDashboard } from '../../Redux/Services/dashboardServices';
 
-const INITIAL_TODAYS_SCHEDULE = [
-  {
-    id: 'JOB-2041',
-    customerName: 'Priya Sharma',
-    location: 'Green Villa Bungalow #12 · Adajan, Surat',
-    zone: 'Adajan',
-    panels: 20,
-    category: 'Residential',
-    technician: 'Karan Patel',
-    date: '2026-12-17',
-    slot: '09:30 AM',
-    status: 'Completed',
-  },
-  {
-    id: 'JOB-2042',
-    customerName: 'Apex Textile Mills',
-    location: 'GIDC Plot 44, Unit B · Sachin, Surat',
-    zone: 'GIDC Sachin',
-    panels: 185,
-    category: 'Industrial',
-    technician: 'Rohan Desai',
-    date: '2026-12-17',
-    slot: '10:30 AM',
-    status: 'In Progress',
-  },
-  {
-    id: 'JOB-2045',
-    customerName: 'Kaveri Packaging',
-    location: 'Katargam Industrial Estate #9 · Surat',
-    zone: 'Katargam',
-    panels: 85,
-    category: 'Industrial',
-    technician: 'Suresh Parmar',
-    date: '2026-12-17',
-    slot: '02:00 PM',
-    status: 'Assigned',
-  },
-  {
-    id: 'JOB-2048',
-    customerName: 'Dhaval Patel',
-    location: 'Shreeji Heights · Vesu, Surat',
-    zone: 'Vesu',
-    panels: 30,
-    category: 'Residential',
-    technician: 'Mahesh Joshi',
-    date: '2026-12-17',
-    slot: '03:30 PM',
-    status: 'Assigned',
-  },
-  {
-    id: 'JOB-2049',
-    customerName: 'Neha Mehta',
-    location: 'Sunview Bungalows 4B · Piplod, Surat',
-    zone: 'Piplod',
-    panels: 12,
-    category: 'Residential',
-    technician: 'Unassigned',
-    date: '2026-12-17',
-    slot: '05:00 PM',
-    status: 'Pending',
-  },
-  {
-    id: 'JOB-2050',
-    customerName: 'Sanjay Kumar',
-    location: 'Shantiniketan Apt · Dumas Rd, Surat',
-    zone: 'Piplod',
-    panels: 10,
-    category: 'Residential',
-    technician: 'Karan Patel',
-    date: '2026-12-17',
-    slot: '11:30 AM',
-    status: 'Cancelled',
-  },
-];
+const formatEnum = (val, fallback = '—') => {
+  if (!val) return fallback;
+  return String(val)
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+};
 
-const WEEKLY_BOOKINGS = [
-  { label: 'Mon', completed: 34, assigned: 8, pending: 4, cancelled: 2 },
-  { label: 'Tue', completed: 38, assigned: 9, pending: 5, cancelled: 1 },
-  { label: 'Wed', completed: 31, assigned: 7, pending: 6, cancelled: 2 },
-  { label: 'Thu', completed: 42, assigned: 11, pending: 5, cancelled: 1 },
-  { label: 'Fri', completed: 39, assigned: 10, pending: 4, cancelled: 2 },
-  { label: 'Sat', completed: 46, assigned: 12, pending: 3, cancelled: 1 },
-  { label: 'Sun', completed: 24, assigned: 6, pending: 2, cancelled: 1 },
-];
+const formatCurrency = (amount) => {
+  const num = Number(amount ?? 0);
+  if (Number.isNaN(num)) return '₹0';
+  return `₹${num.toLocaleString('en-IN')}`;
+};
 
-const MONTHLY_BOOKINGS = [
-  { label: 'Jul', completed: 410, assigned: 38, pending: 18, cancelled: 9 },
-  { label: 'Aug', completed: 445, assigned: 42, pending: 21, cancelled: 11 },
-  { label: 'Sep', completed: 480, assigned: 35, pending: 14, cancelled: 7 },
-  { label: 'Oct', completed: 520, assigned: 44, pending: 19, cancelled: 8 },
-  { label: 'Nov', completed: 560, assigned: 40, pending: 15, cancelled: 6 },
-  { label: 'Dec', completed: 598, assigned: 48, pending: 19, cancelled: 7 },
-];
+const formatDateTime = (iso) => {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return String(iso);
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
-const MONTHLY_REVENUE = [
-  { month: 'Jul', residential: 1.9, industrial: 1.3 },
-  { month: 'Aug', residential: 2.1, industrial: 1.5 },
-  { month: 'Sep', residential: 2.3, industrial: 1.6 },
-  { month: 'Oct', residential: 2.7, industrial: 1.9 },
-  { month: 'Nov', residential: 3.0, industrial: 2.1 },
-  { month: 'Dec', residential: 3.3, industrial: 2.4 },
-];
+const formatMonthLabel = (ym) => {
+  if (!ym) return '—';
+  const [y, m] = String(ym).split('-').map(Number);
+  if (!y || !m) return ym;
+  return new Date(y, m - 1, 1).toLocaleDateString('en-IN', {
+    month: 'short',
+    year: '2-digit',
+  });
+};
 
-const RECENT_ACTIVITIES = [
-  {
-    id: 'ACT-1',
-    type: 'registration',
-    title: 'New customer registered via Mobile App',
-    detail: 'Rohan Kulkarni · Vesu, Surat (14 Residential panels)',
-    time: '12 mins ago',
-    icon: UserPlus,
-    tone: 'bg-blue-50 text-[#00397F]',
-  },
-  {
-    id: 'ACT-2',
-    type: 'subscription',
-    title: 'New annual subscription activated',
-    detail: 'SUB-1001 · Priya Sharma · 20 panels × ₹50 × 12 + GST (₹14,160)',
-    time: '38 mins ago',
-    icon: CreditCard,
-    tone: 'bg-sky-50 text-sky-600',
-  },
-  {
-    id: 'ACT-3',
-    type: 'payment',
-    title: 'Payment received & verified',
-    detail: 'TXN-90221 · Apex Textile Mills · ₹74,659 via NEFT',
-    time: '1 hr ago',
-    icon: IndianRupee,
-    tone: 'bg-blue-50 text-[#00397F]',
-  },
-  {
-    id: 'ACT-4',
-    type: 'complaint',
-    title: 'Complaint ticket submitted',
-    detail: 'CMP-891 · Neha Mehta · Missed Visit (High Priority)',
-    time: '3 hrs ago',
-    icon: MessageSquareWarning,
-    tone: 'bg-rose-50 text-rose-600',
-  },
-  {
-    id: 'ACT-5',
-    type: 'subscription',
-    title: 'Subscription renewed for 12 months',
-    detail: 'SUB-1042 · Dhaval Patel · 120 Industrial panels',
-    time: '5 hrs ago',
-    icon: ShieldCheck,
-    tone: 'bg-amber-50 text-amber-600',
-  },
-];
+const getDefaultYearRange = () => {
+  const year = new Date().getFullYear();
+  return {
+    from_date: `${year}-01-01`,
+    to_date: `${year}-12-31`,
+  };
+};
 
-const CURRENT_DATE_LABEL = new Date().toLocaleDateString('en-IN', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-});
+const INITIAL_KPIS = {
+  active_customers: 0,
+  active_sites: 0,
+  active_subscriptions: 0,
+  total_panels_under_service: 0,
+  residential_panels: 0,
+  industrial_panels: 0,
+  today_jobs: 0,
+  upcoming_jobs: 0,
+  overdue_missed_jobs: 0,
+  open_complaints: 0,
+  collections: { currency: 'INR', gross: 0, refunds: 0, net: 0 },
+  renewals_due: 0,
+};
 
-const INITIAL_PENDING_ACTIONS = [
-  {
-    id: 'PA-1',
-    category: 'Unassigned Booking',
-    title: 'JOB-2049 · Neha Mehta (Piplod)',
-    detail: '12 panels · Today 05:00 PM slot needs technician assignment',
-    badge: 'Pending',
-    actionType: 'assign',
-    targetJobId: 'JOB-2049',
+const INITIAL_CHARTS = {
+  revenue: [],
+  new_subscriptions: [],
+  completed_visits: [],
+  complaint_trends: [],
+  complaints_by_category: {},
+  customer_retention: {
+    total_customers: 0,
+    unique_subscribers: 0,
+    active_subscribers: 0,
+    repeat_subscribers: 0,
+    retention_rate_percent: 0,
   },
-  {
-    id: 'PA-2',
-    category: 'Unresolved Complaint',
-    title: 'CMP-891 · Missed Visit (High Priority)',
-    detail: 'Neha Mehta · Sunview Bungalows 4B · Open for 3 hours',
-    badge: 'High',
-    to: '/complaints',
-  },
-  {
-    id: 'PA-3',
-    category: 'Pending Payment',
-    title: 'SUB-1051 · ₹8,496 Gateway Confirmation',
-    detail: 'Neha Mehta · 12 Residential panels · Awaiting webhook',
-    badge: 'Pending',
-    to: '/subscriptions',
-  },
-  {
-    id: 'PA-4',
-    category: 'Technician Assignment Request',
-    title: 'REQ-T18 · Zone Rebalance (GIDC Sachin)',
-    detail: 'Rohan Desai requested backup technician for 185-panel site',
-    badge: 'Scheduled',
-    to: '/jobs/calendar',
-  },
-];
+};
 
 const Dashboard = () => {
-  const [schedule, setSchedule] = useState(INITIAL_TODAYS_SCHEDULE);
-  const [pendingActions, setPendingActions] = useState(INITIAL_PENDING_ACTIONS);
-  const [bookingPeriod, setBookingPeriod] = useState('weekly');
+  const [currentDateLabel] = useState(() =>
+    new Date().toLocaleDateString('en-IN', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    })
+  );
+  const [defaultRange] = useState(getDefaultYearRange);
+  const [fromDate, setFromDate] = useState(defaultRange.from_date);
+  const [toDate, setToDate] = useState(defaultRange.to_date);
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [kpis, setKpis] = useState(INITIAL_KPIS);
+  const [charts, setCharts] = useState(INITIAL_CHARTS);
+  const [recent, setRecent] = useState({
+    today_schedule: [],
+    payments: [],
+    complaints: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  const [activityChartTab, setActivityChartTab] = useState('completed_visits');
   const [scheduleFilter, setScheduleFilter] = useState('All');
-  const [activityFilter, setActivityFilter] = useState('all');
-  const [hoveredMonth, setHoveredMonth] = useState('Dec');
+  const [selectedRevenueMonth, setSelectedRevenueMonth] = useState('');
 
-  const bookingSeries = bookingPeriod === 'weekly' ? WEEKLY_BOOKINGS : MONTHLY_BOOKINGS;
+  useEffect(() => {
+    const controller = new AbortController();
 
-  const maxBookingTotal = useMemo(
+    const loadDashboard = async () => {
+      setLoading(true);
+      setErrorMsg('');
+      try {
+        const res = await getDashboard(
+          {
+            from_date: fromDate,
+            to_date: toDate,
+            category: categoryFilter,
+          },
+          controller.signal
+        );
+        if (controller.signal.aborted) return;
+
+        const payload = res?.data || {};
+        if (payload.kpis) {
+          setKpis({
+            ...INITIAL_KPIS,
+            ...payload.kpis,
+            collections: {
+              ...INITIAL_KPIS.collections,
+              ...(payload.kpis.collections || {}),
+            },
+          });
+        }
+        if (payload.charts) {
+          setCharts({
+            ...INITIAL_CHARTS,
+            ...payload.charts,
+            revenue: Array.isArray(payload.charts.revenue) ? payload.charts.revenue : [],
+            new_subscriptions: Array.isArray(payload.charts.new_subscriptions)
+              ? payload.charts.new_subscriptions
+              : [],
+            completed_visits: Array.isArray(payload.charts.completed_visits)
+              ? payload.charts.completed_visits
+              : [],
+            complaint_trends: Array.isArray(payload.charts.complaint_trends)
+              ? payload.charts.complaint_trends
+              : [],
+            complaints_by_category:
+              payload.charts.complaints_by_category &&
+                typeof payload.charts.complaints_by_category === 'object'
+                ? payload.charts.complaints_by_category
+                : {},
+            customer_retention: {
+              ...INITIAL_CHARTS.customer_retention,
+              ...(payload.charts.customer_retention || {}),
+            },
+          });
+        }
+        if (payload.recent) {
+          setRecent({
+            today_schedule: Array.isArray(payload.recent.today_schedule)
+              ? payload.recent.today_schedule
+              : [],
+            payments: Array.isArray(payload.recent.payments) ? payload.recent.payments : [],
+            complaints: Array.isArray(payload.recent.complaints) ? payload.recent.complaints : [],
+          });
+        }
+      } catch (err) {
+        if (axios.isCancel(err) || err.name === 'CanceledError' || err.name === 'AbortError') {
+          return;
+        }
+        const msg = err.response?.data?.message || err.message || 'Failed to load dashboard data.';
+        setErrorMsg(msg);
+        toast.error(msg);
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDashboard();
+    return () => controller.abort();
+  }, [fromDate, toDate, categoryFilter, refreshKey]);
+
+  const scheduleRows = useMemo(
     () =>
-      Math.max(
-        1,
-        ...bookingSeries.map((b) => b.completed + b.assigned + b.pending + b.cancelled)
-      ),
-    [bookingSeries]
+      recent.today_schedule.map((item) => {
+        const property = item.address?.property_name || '';
+        const city = item.address?.city || '';
+        const zone = item.address?.service_zone || '';
+        const location = [property, zone || city].filter(Boolean).join(' · ') || '—';
+
+        return {
+          rawId: item.id,
+          id: item.service_number || `SRV-${item.id}`,
+          customerName: item.customer?.name || '—',
+          panels: Number(item.installation?.panel_count ?? 0),
+          category: formatEnum(item.installation?.category || item.subscription?.category),
+          location,
+          technician: item.technician?.name || 'Unassigned',
+          slot: item.scheduled_slot || 'Not Scheduled',
+          status: formatEnum(item.status, 'Scheduled'),
+        };
+      }),
+    [recent.today_schedule]
   );
 
   const filteredSchedule = useMemo(() => {
-    if (scheduleFilter === 'All') return schedule;
-    return schedule.filter((item) => item.status === scheduleFilter);
-  }, [schedule, scheduleFilter]);
+    if (scheduleFilter === 'All') return scheduleRows;
+    return scheduleRows.filter((item) => item.status === scheduleFilter);
+  }, [scheduleRows, scheduleFilter]);
 
-  const filteredActivities = useMemo(() => {
-    if (activityFilter === 'all') return RECENT_ACTIVITIES;
-    return RECENT_ACTIVITIES.filter((item) => item.type === activityFilter);
-  }, [activityFilter]);
+  const scheduleStatusTabs = useMemo(() => {
+    const unique = Array.from(new Set(scheduleRows.map((r) => r.status)));
+    return ['All', ...unique];
+  }, [scheduleRows]);
 
-  const activeMonthRevenue =
-    MONTHLY_REVENUE.find((m) => m.month === hoveredMonth) ||
-    MONTHLY_REVENUE[MONTHLY_REVENUE.length - 1];
+  const activitySeries = useMemo(() => {
+    const list = charts[activityChartTab];
+    return Array.isArray(list) ? list : [];
+  }, [charts, activityChartTab]);
+
+  const maxActivityCount = useMemo(
+    () => Math.max(1, ...activitySeries.map((d) => Number(d.count ?? 0))),
+    [activitySeries]
+  );
+
+  const maxRevenueValue = useMemo(
+    () => Math.max(1, ...charts.revenue.map((r) => Math.max(Number(r.gross ?? 0), Number(r.net ?? 0)))),
+    [charts.revenue]
+  );
+
+  const activeRevenueItem =
+    charts.revenue.find((r) => r.month === selectedRevenueMonth) ||
+    charts.revenue[charts.revenue.length - 1] ||
+    null;
+
+  const complaintCategories = useMemo(
+    () => Object.entries(charts.complaints_by_category || {}),
+    [charts.complaints_by_category]
+  );
 
   const scheduleColumns = [
     {
       key: 'id',
-      header: 'Booking',
+      header: 'Service #',
       render: (row) => (
         <span className="font-bold text-slate-800 whitespace-nowrap">{row.id}</span>
       ),
@@ -282,8 +300,9 @@ const Dashboard = () => {
     {
       key: 'technician',
       header: 'Assigned Technician',
-      render: (row) =>
+      render: (row) => (
         <span className="font-medium text-slate-700 whitespace-nowrap">{row.technician}</span>
+      ),
     },
     {
       key: 'slot',
@@ -302,325 +321,426 @@ const Dashboard = () => {
     },
   ];
 
+  const retention = charts.customer_retention;
+
   return (
     <div className="space-y-5">
       <PageHeader
         title="Welcome back, Admin"
-        subtitle={`${CURRENT_DATE_LABEL} · Solar Care Cleaning & Maintenance Control Center`}
+        subtitle={`${currentDateLabel} · Solar Care Cleaning & Maintenance Control Center`}
         actions={
-          <Link
-            to="/jobs/calendar"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs sm:text-sm font-medium text-slate-700 transition-colors"
-          >
-            <CalendarDays className="w-4 h-4 text-[#00397F]" />
-            <span>Full Calendar</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/jobs/calendar"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#00397F] hover:bg-[#002B61] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition-colors"
+            >
+              <CalendarDays className="w-4 h-4" />
+              <span>Full Calendar</span>
+            </Link>
+          </div>
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard
-          title="Total Customers"
-          value="2,480"
-          icon={Users}
-        />
-        <StatCard
-          title="Active Subscriptions"
-          value="2,315"
-          icon={ShieldCheck}
-        />
-        <StatCard
-          title="Total Properties"
-          value="2,890"
-          icon={Building2}
-        />
-        <StatCard
-          title="Total Solar Panels"
-          value="38,420"
-          subtitle="Across 3,140 installations"
-          icon={Layers}
-        />
-      </div>
+      {/* <div className="bg-white rounded-xl border border-slate-200/80 p-3.5 flex flex-wrap items-end gap-3 text-xs">
+        <div>
+          <label className="block font-semibold text-slate-500 mb-1">From Date</label>
+          <input
+            type="date"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-[#00397F] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block font-semibold text-slate-500 mb-1">To Date</label>
+          <input
+            type="date"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-[#00397F] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label className="block font-semibold text-slate-500 mb-1">Category</label>
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:border-[#00397F] focus:outline-none"
+          >
+            <option value="all">All Categories</option>
+            <option value="residential">Residential</option>
+            <option value="industrial">Industrial</option>
+          </select>
+        </div>
+        <div className="sm:ml-auto text-[11px] text-slate-500">
+          Retention Rate:{' '}
+          <strong className="text-[#00397F]">{retention.retention_rate_percent}%</strong> (
+          {retention.active_subscribers}/{retention.total_customers} customers active)
+        </div>
+      </div> */}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <StatCard
-          variant="compact"
-          title="Today's Bookings"
-          value={schedule.length}
-          subtitle="Scheduled & in progress"
-          icon={CalendarCheck}
-          color="emerald"
-        />
-        <StatCard
-          variant="compact"
-          title="Overdue / Missed Jobs"
-          value={19}
-          subtitle="Needs rebooking or dispatch"
+      {errorMsg && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs sm:text-sm text-rose-700"
+        >
+          {errorMsg}
+        </div>
+      )}
+
+      <div className="relative space-y-5">
+        {loading && (
+          <Loader variant="overlay" size="md" text="Loading dashboard metrics..." />
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <StatCard
+            title="Active Customers"
+            value={kpis.active_customers}
+            subtitle={`${retention.total_customers} total registered`}
+            icon={Users}
+          />
+          <StatCard
+            title="Active Subscriptions"
+            value={kpis.active_subscriptions}
+            subtitle={`${kpis.renewals_due} renewal(s) due`}
+            icon={ShieldCheck}
+          />
+          <StatCard
+            title="Active Sites"
+            value={kpis.active_sites}
+            subtitle="Active solar installations"
+            icon={Building2}
+          />
+          <StatCard
+            title="Panels Under Service"
+            value={kpis.total_panels_under_service}
+            subtitle={`${kpis.residential_panels} Res · ${kpis.industrial_panels} Ind`}
+            icon={Layers}
+          />
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <StatCard
+            variant="compact"
+            title="Today's Jobs"
+            value={kpis.today_jobs}
+            subtitle={`${kpis.upcoming_jobs} upcoming visit(s)`}
+            icon={CalendarCheck}
+            color="emerald"
+          />
+          <StatCard
+            variant="compact"
+            title="Overdue / Missed Jobs"
+            value={kpis.overdue_missed_jobs}
+            subtitle="Needs rebooking or dispatch"
+            icon={Wrench}
+            color="amber"
+          />
+          <StatCard
+            variant="compact"
+            title="Collections (Net)"
+            value={formatCurrency(kpis.collections.net)}
+            subtitle={`Gross ${formatCurrency(kpis.collections.gross)} · Refunds ${formatCurrency(kpis.collections.refunds)}`}
+            icon={IndianRupee}
+            color="sky"
+          />
+          <StatCard
+            variant="compact"
+            title="Open Complaints"
+            value={kpis.open_complaints}
+            subtitle={
+              complaintCategories.length > 0
+                ? complaintCategories
+                  .map(([cat, cnt]) => `${formatEnum(cat)}: ${cnt}`)
+                  .join(' · ')
+                : 'No open categories'
+            }
+            icon={MessageSquareWarning}
+            color="rose"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <Card
+            className="xl:col-span-6"
+            icon={CalendarDays}
+            title="Operations Trends"
+            subtitle="Monthly completed visits, new subscriptions & complaints"
+            action={
+              <div className="inline-flex flex-wrap p-1 rounded-lg bg-slate-100 gap-0.5">
+                {[
+                  { key: 'completed_visits', label: 'Visits' },
+                  { key: 'new_subscriptions', label: 'Subscriptions' },
+                  { key: 'complaint_trends', label: 'Complaints' },
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActivityChartTab(tab.key)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${activityChartTab === tab.key
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'}`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            }
+          >
+            {activitySeries.length === 0 ? (
+              <div className="h-44 flex items-center justify-center text-xs text-slate-400">
+                No trend data for selected range.
+              </div>
+            ) : (
+              <div className="flex items-end justify-center gap-4 sm:gap-6 h-44 pt-2 overflow-x-auto">
+                {activitySeries.map((item) => {
+                  const count = Number(item.count ?? 0);
+                  const barHeight = Math.max(12, Math.round((count / maxActivityCount) * 100));
+                  return (
+                    <div
+                      key={item.month}
+                      className="flex flex-col items-center gap-1.5 h-full justify-end min-w-[52px]"
+                    >
+                      <span className="text-[11px] font-bold text-slate-700">{count}</span>
+                      <div className="h-32 flex items-end">
+                        <div
+                          style={{ height: `${barHeight}%` }}
+                          className={`w-8 sm:w-10 rounded-t-md transition-all ${activityChartTab === 'complaint_trends'
+                            ? 'bg-rose-500'
+                            : activityChartTab === 'new_subscriptions'
+                              ? 'bg-sky-500'
+                              : 'bg-[#00397F]'
+                            }`}
+                        />
+                      </div>
+                      <span className="text-[11px] font-medium text-slate-500">
+                        {formatMonthLabel(item.month)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
+          <Card
+            className="xl:col-span-6"
+            icon={IndianRupee}
+            title="Revenue Overview"
+            subtitle="Gross vs net collections by month (INR)"
+          >
+            <div className="flex items-center justify-between text-xs mb-2">
+              <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#00397F]" /> Gross
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded-sm bg-sky-400" /> Net
+                </span>
+              </div>
+              {activeRevenueItem && (
+                <span className="font-bold text-slate-800">
+                  {formatMonthLabel(activeRevenueItem.month)}: {formatCurrency(activeRevenueItem.net)}
+                </span>
+              )}
+            </div>
+
+            {charts.revenue.length === 0 ? (
+              <div className="h-36 flex items-center justify-center text-xs text-slate-400">
+                No revenue records for selected range.
+              </div>
+            ) : (
+              <div className="flex items-end justify-center gap-5 sm:gap-7 h-36 overflow-x-auto">
+                {charts.revenue.map((item) => {
+                  const grossH = Math.max(10, Math.round((Number(item.gross ?? 0) / maxRevenueValue) * 100));
+                  const netH = Math.max(10, Math.round((Number(item.net ?? 0) / maxRevenueValue) * 100));
+                  const isSelected = activeRevenueItem?.month === item.month;
+                  return (
+                    <button
+                      key={item.month}
+                      type="button"
+                      onClick={() => setSelectedRevenueMonth(item.month)}
+                      className="flex flex-col items-center gap-1.5 h-full justify-end min-w-[64px] cursor-pointer"
+                    >
+                      <div className="flex items-end justify-center gap-1.5 h-28">
+                        <div
+                          style={{ height: `${grossH}%` }}
+                          className={`w-4 sm:w-5 rounded-t-md transition-all ${isSelected ? 'bg-[#00397F]' : 'bg-[#00397F]/75'
+                            }`}
+                          title={`Gross: ${formatCurrency(item.gross)}`}
+                        />
+                        <div
+                          style={{ height: `${netH}%` }}
+                          className={`w-4 sm:w-5 rounded-t-md transition-all ${isSelected ? 'bg-sky-500' : 'bg-sky-400/75'
+                            }`}
+                          title={`Net: ${formatCurrency(item.net)}`}
+                        />
+                      </div>
+                      <span
+                        className={`text-[11px] font-medium ${isSelected ? 'text-slate-900 font-bold' : 'text-slate-500'
+                          }`}
+                      >
+                        {formatMonthLabel(item.month)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        <DataTable
           icon={Wrench}
-          color="amber"
-        />
-        <StatCard
-          variant="compact"
-          title="Collections (Month)"
-          value="₹5.56L"
-          subtitle="84 renewals due soon"
-          icon={IndianRupee}
-          color="sky"
-        />
-        <StatCard
-          variant="compact"
-          title="Open Complaints"
-          value={14}
-          subtitle="4 high priority tickets"
-          icon={MessageSquareWarning}
-          color="rose"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <Card
-          className="xl:col-span-6"
-          icon={CalendarDays}
-          title="Booking Overview"
-          subtitle="Completed, Assigned, Pending & Cancelled bookings"
-          action={
-            <div className="inline-flex p-1 rounded-lg bg-slate-100">
-              {['weekly', 'monthly'].map((mode) => (
+          title="Today's Service Schedule"
+          subtitle="Customer visits scheduled for today with technician & booking status"
+          columns={scheduleColumns}
+          data={filteredSchedule}
+          paginated
+          initialPageSize={5}
+          itemLabel="bookings"
+          minTableWidth="min-w-[820px]"
+          emptyMessage="No visits scheduled for today."
+          headerRight={
+            <div className="flex flex-wrap items-center gap-1">
+              {scheduleStatusTabs.map((st) => (
                 <button
-                  key={mode}
+                  key={st}
                   type="button"
-                  onClick={() => setBookingPeriod(mode)}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold capitalize transition-all cursor-pointer ${bookingPeriod === mode
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800'}`}
+                  onClick={() => setScheduleFilter(st)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${scheduleFilter === st
+                    ? 'bg-[#00397F] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                    }`}
                 >
-                  {mode}
+                  {st}
                 </button>
               ))}
             </div>
           }
-        >
+        />
 
-          <div
-            className={`grid ${bookingPeriod === 'weekly' ? 'grid-cols-7' : 'grid-cols-6'} gap-2 sm:gap-3 items-end h-44 pt-2`}
-          >
-            {bookingSeries.map((item) => {
-              const total = item.completed + item.assigned + item.pending + item.cancelled;
-              const barHeight = Math.max(12, Math.round((total / maxBookingTotal) * 100));
-              const compPct = (item.completed / total) * 100;
-              const assignPct = (item.assigned / total) * 100;
-              const pendPct = (item.pending / total) * 100;
-              const cancPct = (item.cancelled / total) * 100;
-
-              return (
-                <div
-                  key={item.label}
-                  className="flex flex-col items-center gap-1.5 h-full justify-end"
-                  title={`${item.label}: ${item.completed} Completed, ${item.assigned} Assigned, ${item.pending} Pending, ${item.cancelled} Cancelled`}
-                >
-                  <span className="text-[10.5px] font-semibold text-slate-500">{total}</span>
-                  <div className="w-full flex justify-center h-32 items-end">
-                    <div
-                      style={{ height: `${barHeight}%` }}
-                      className="w-5 sm:w-7 rounded-t-md overflow-hidden flex flex-col-reverse bg-slate-100"
-                    >
-                      <div style={{ height: `${compPct}%` }} className="bg-[#00397F]" />
-                      <div style={{ height: `${assignPct}%` }} className="bg-sky-500" />
-                      <div style={{ height: `${pendPct}%` }} className="bg-amber-400" />
-                      <div style={{ height: `${cancPct}%` }} className="bg-rose-500" />
-                    </div>
-                  </div>
-                  <span className="text-[11px] font-medium text-slate-600">{item.label}</span>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card
-          className="xl:col-span-6"
-          icon={IndianRupee}
-          title="Revenue Overview"
-          subtitle="Total revenue, monthly collections & payment status"
-        >
-
-          <div className="flex items-center justify-between text-xs mb-2">
-            <span className="font-medium text-slate-500">Monthly Revenue (₹ Lakhs)</span>
-            <span className="font-bold text-slate-800">
-              {activeMonthRevenue.month}: ₹
-              {(activeMonthRevenue.residential + activeMonthRevenue.industrial).toFixed(1)}L
-            </span>
-          </div>
-
-          <div className="grid grid-cols-6 gap-2 sm:gap-3 items-end h-36">
-            {MONTHLY_REVENUE.map((item) => {
-              const resH = (item.residential / 3.5) * 100;
-              const indH = (item.industrial / 3.5) * 100;
-              const selected = hoveredMonth === item.month;
-              return (
-                <button
-                  key={item.month}
-                  type="button"
-                  onMouseEnter={() => setHoveredMonth(item.month)}
-                  onClick={() => setHoveredMonth(item.month)}
-                  className="flex flex-col items-center gap-1.5 h-full justify-end group cursor-pointer"
-                >
-                  <div className="w-full flex items-end justify-center gap-1 h-28">
-                    <div
-                      style={{ height: `${resH}%` }}
-                      className={`w-3 sm:w-4 rounded-t-md transition-all ${selected ? 'bg-[#00397F]' : 'bg-blue-500/80 group-hover:bg-[#00397F]'
-                        }`}
-                      title={`Residential: ₹${item.residential}L`}
-                    />
-                    <div
-                      style={{ height: `${indH}%` }}
-                      className={`w-3 sm:w-4 rounded-t-md transition-all ${selected ? 'bg-sky-500' : 'bg-sky-400/75 group-hover:bg-sky-500'
-                        }`}
-                      title={`Industrial: ₹${item.industrial}L`}
-                    />
-                  </div>
-                  <span
-                    className={`text-[11px] font-medium ${selected ? 'text-slate-900 font-bold' : 'text-slate-500'
-                      }`}
-                  >
-                    {item.month}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
-
-      <DataTable
-        icon={Wrench}
-        title="Today's Service Schedule"
-        subtitle="Customer visits scheduled for today with technician & booking status"
-        columns={scheduleColumns}
-        data={filteredSchedule}
-        paginated
-        initialPageSize={5}
-        itemLabel="bookings"
-        minTableWidth="min-w-[820px]"
-        emptyMessage="No bookings match the selected status."
-        headerRight={
-          <div className="flex flex-wrap items-center gap-1">
-            {['All', 'Completed', 'In Progress', 'Assigned', 'Pending', 'Cancelled'].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setScheduleFilter(st)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${scheduleFilter === st
-                  ? 'bg-[#00397F] text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
-                  }`}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+          <Card
+            className="xl:col-span-6"
+            icon={CreditCard}
+            title="Recent Payments"
+            subtitle="Latest subscription payments & invoices"
+            action={
+              <Link
+                to="/subscriptions"
+                className="text-xs font-semibold text-[#00397F] hover:underline inline-flex items-center gap-0.5"
               >
-                {st}
-              </button>
-            ))}
-          </div>
-        }
-      />
-
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-        <Card
-          className="xl:col-span-6"
-          title="Recent Activities"
-          subtitle="Registrations, subscriptions, payments & complaints"
-          action={
-            <select
-              aria-label="Filter activities"
-              value={activityFilter}
-              onChange={(e) => setActivityFilter(e.target.value)}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:border-[#00397F] focus:outline-none"
-            >
-              <option value="all">All Activity</option>
-              <option value="registration">Registrations</option>
-              <option value="subscription">Subscriptions</option>
-              <option value="payment">Payments</option>
-              <option value="complaint">Complaints</option>
-            </select>
-          }
-          noPadding
-        >
-          <div className="divide-y divide-slate-100">
-            {filteredActivities.map((act) => {
-              const Icon = act.icon;
-              return (
-                <div
-                  key={act.id}
-                  className="px-4 sm:px-5 py-3.5 flex items-start justify-between gap-3 hover:bg-slate-50/70"
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <span
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${act.tone}`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs sm:text-[13px] font-semibold text-slate-800">
-                        {act.title}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-0.5 truncate">{act.detail}</p>
-                    </div>
-                  </div>
-                  <span className="text-[11px] text-slate-400 whitespace-nowrap shrink-0">
-                    {act.time}
-                  </span>
+                <span>View Subscriptions</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            }
+            noPadding
+          >
+            <div className="divide-y divide-slate-100">
+              {recent.payments.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No recent payments found.
                 </div>
-              );
-            })}
-          </div>
-        </Card>
-
-        <Card
-          className="xl:col-span-6"
-          title="Pending Actions"
-          subtitle="Unassigned bookings, unresolved complaints, pending payments & technician requests"
-          action={
-            <span className="text-xs font-semibold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">
-              {pendingActions.length} action{pendingActions.length === 1 ? '' : 's'}
-            </span>
-          }
-          noPadding
-        >
-          <div className="divide-y divide-slate-100">
-            {pendingActions.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-400">
-                All pending actions have been addressed.
-              </div>
-            ) : (
-              pendingActions.map((item) => (
-                <div
-                  key={item.id}
-                  className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/70"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
-                        {item.category}
-                      </span>
-                      <StatusBadge status={item.badge} />
-                    </div>
-                    <p className="text-xs sm:text-[13px] font-semibold text-slate-800 mt-1">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-slate-500 mt-0.5">{item.detail}</p>
-                  </div>
-
-                  <Link
-                    to={item.to || '/'}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
+              ) : (
+                recent.payments.map((pay) => (
+                  <div
+                    key={pay.id}
+                    className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/70"
                   >
-                    <span>Review</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-bold text-slate-800">
+                          {pay.invoice_number || pay.transaction_id || `PAY-${pay.id}`}
+                        </span>
+                        <StatusBadge status={formatEnum(pay.status)} />
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5 truncate">
+                        {pay.customer?.name || '—'} · {formatEnum(pay.payment_method)}
+                        {pay.subscription?.subscription_number
+                          ? ` · ${pay.subscription.subscription_number}`
+                          : ''}
+                      </p>
+                      <p className="text-[11px] text-slate-400 mt-0.5">
+                        {formatDateTime(pay.paid_at || pay.created_at)}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-bold text-slate-900">
+                        {formatCurrency(pay.amount)}
+                      </span>
+                      <span className="block text-[10.5px] text-slate-400">
+                        Tax {formatCurrency(pay.tax_amount)}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
 
+          <Card
+            className="xl:col-span-6"
+            icon={MessageSquareWarning}
+            title="Recent Complaints"
+            subtitle="Open & recent customer complaint tickets"
+            action={
+              <Link
+                to="/complaints"
+                className="text-xs font-semibold text-[#00397F] hover:underline inline-flex items-center gap-0.5"
+              >
+                <span>View Complaints</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            }
+            noPadding
+          >
+            <div className="divide-y divide-slate-100">
+              {recent.complaints.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No recent complaints found.
                 </div>
-              ))
-            )}
-          </div>
-        </Card>
+              ) : (
+                recent.complaints.map((cmp) => (
+                  <div
+                    key={cmp.id}
+                    className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/70"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-bold text-slate-800">
+                          {cmp.ticket_number || `CMP-${cmp.id}`}
+                        </span>
+                        <StatusBadge status={formatEnum(cmp.priority)} />
+                        <StatusBadge status={formatEnum(cmp.status)} />
+                        {cmp.is_sla_breached && (
+                          <span className="rounded-full bg-rose-50 border border-rose-200 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                            SLA Breached
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs sm:text-[13px] font-semibold text-slate-800 mt-1 truncate">
+                        {cmp.subject}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {cmp.customer?.name || '—'} · {formatEnum(cmp.category)} ·{' '}
+                        {cmp.age_days > 0 ? `${cmp.age_days}d ago` : `${cmp.age_hours ?? 0}h ago`}
+                      </p>
+                    </div>
+                    <Link
+                      to="/complaints"
+                      className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
+                    >
+                      <span>Review</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        </div>
       </div>
     </div>
   );

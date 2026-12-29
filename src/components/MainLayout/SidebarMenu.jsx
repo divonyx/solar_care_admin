@@ -4,7 +4,7 @@ const SidebarMenu = ({
     activeKey = 'dashboard',
     currentPath,
     collapsed = false,
-    notificationCount = 3,
+    notificationCount = 0,
     userRole = 'Administrator',
     onSelect,
 }) => {
@@ -58,7 +58,7 @@ const SidebarMenu = ({
 
                             {!collapsed && badgeCount > 0 && (
                                 <span className="ml-2 inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full bg-[#EF4444] text-white text-[11px] font-bold leading-none shadow-sm">
-                                    {badgeCount}
+                                    {badgeCount > 99 ? '99+' : badgeCount}
                                 </span>
                             )}
                         </button>

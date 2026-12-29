@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { History } from 'lucide-react';
+import { History, Trash2 } from 'lucide-react';
 import Loader from '../../../UI/Loader';
 import SideModel from '../../../UI/SideModel';
 import StatusBadge from '../../../UI/StatusBadge';
@@ -17,7 +17,7 @@ const formatPayload = (val) => {
   }
 };
 
-const ViewAuditLog = ({ log, onClose }) => {
+const ViewAuditLog = ({ log, onClose, onDelete }) => {
   const [freshLog, setFreshLog] = useState(log);
   const [loading, setLoading] = useState(false);
 
@@ -78,6 +78,18 @@ const ViewAuditLog = ({ log, onClose }) => {
             </p>
           </div>
         </div>
+      }
+      headerActions={
+        onDelete && (
+          <button
+            type="button"
+            onClick={() => onDelete(active)}
+            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Delete</span>
+          </button>
+        )
       }
     >
       <div className="p-5 space-y-4 bg-[#F8FAFC] min-h-full text-xs">

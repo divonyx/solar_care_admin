@@ -18,6 +18,7 @@ import Subscriptions from '../Pages/Business/Subscription/Subscriptions';
 import Technicians from '../Pages/Operations/Technician/Technicians';
 import AuditLogs from '../Pages/Settings/AuditLogs/AuditLogs';
 import Complaints from '../Pages/Support/Ticket/Complaints';
+import Faqs from '../Pages/Support/Faqs/Faqs';
 import Invoices from '../Pages/Finance/Invoices/Invoices';
 import Notifications from '../Pages/Support/Notifications/Notifications';
 import Payments from '../Pages/Finance/Payments/Payments';
@@ -103,6 +104,7 @@ const AppRouter = () => {
                     <Route path="technicians" element={<RoleGuard menuKey="technicians" element={<Technicians />} />} />
                     <Route path="service-reports" element={<RoleGuard menuKey="service-reports" element={<ServiceReports />} />} />
                     <Route path="complaints" element={<RoleGuard menuKey="complaints" element={<Complaints />} />} />
+                    <Route path="faqs" element={<RoleGuard menuKey="faqs" element={<Faqs />} />} />
                     <Route path="notifications" element={<RoleGuard menuKey="notifications" element={<Notifications />} />} />
                     <Route path="payments" element={<RoleGuard menuKey="payments" element={<Payments />} />} />
                     <Route path="invoices" element={<RoleGuard menuKey="payments" element={<Invoices />} />} />
